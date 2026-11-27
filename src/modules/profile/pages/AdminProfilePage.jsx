@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import UsuarioService from "../../users/services/usuarioService.js";
+import CloudinaryService from "../../../services/cloudinaryService.js";
+import { useAuth } from "../../../contexts/AuthContext.jsx";
 import useModalA11y from "../../../hooks/useModalA11y.js";
 import PushAlertContainer from "../../../components/common/Toast/PushAlert.jsx";
-import { ONLY_DIGITS_REGEX, validateCorreo } from "../../../utils/validators.js";
+import { NAME_REGEX, ONLY_DIGITS_REGEX, validateCorreo } from "../../../utils/validators.js";
 
 // Helper to decode JWT payload safely
 function parseJwt(token) {
@@ -225,17 +227,45 @@ function ChangePasswordModal({ open, onClose, userId, userEmail }) {
   );
 }
 
+function validateNombreCampo(val, label) {
+  const trimmed = (val ?? "").toString().trim();
+  if (!trimmed) return `El ${label} es obligatorio.`;
+  if (trimmed.length < 2) return `El ${label} debe tener al menos 2 caracteres.`;
+  if (!NAME_REGEX.test(trimmed)) return `El ${label} solo debe contener letras y espacios.`;
+  return "";
+}
+
+function validateDocumento(val) {
+  const trimmed = (val ?? "").toString().trim();
+  if (!trimmed) return "El número de documento es obligatorio.";
+  if (trimmed.length < 5 || trimmed.length > 20) {
+    return "El documento debe tener entre 5 y 20 caracteres.";
+  }
+  return "";
+}
+
 export default function AdminProfilePage() {
   const navigate = useNavigate();
+  const { refreshPermissions } = useAuth();
+  const fileInputRef = useRef(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState("");
 
   const [contactForm, setContactForm] = useState({
+    nombre: "",
+    apellido: "",
+    tipoDocumento: "CC",
+    documento: "",
     correo: "",
     telefono: "",
   });
   const [fieldErrors, setFieldErrors] = useState({
+    nombre: "",
+    apellido: "",
+    documento: "",
     correo: "",
     telefono: "",
   });
@@ -300,7 +330,14 @@ export default function AdminProfilePage() {
 
         setProfile(currentUser || null);
         if (currentUser) {
+          const uid = currentUser._id || currentUser.id;
+          const savedLocalPhoto = uid ? localStorage.getItem(`mc_profile_photo_${uid}`) : "";
+          setPhotoUrl(currentUser.fotoPerfil || currentUser.foto || currentUser.avatar || savedLocalPhoto || "");
           setContactForm({
+            nombre: currentUser.nombre || "",
+            apellido: currentUser.apellido || "",
+            tipoDocumento: currentUser.tipoDocumento || "CC",
+            documento: currentUser.documento || "",
             correo: currentUser.correo || "",
             telefono: currentUser.telefono || "",
           });
@@ -316,47 +353,97 @@ export default function AdminProfilePage() {
     fetchAdminProfile();
   }, []);
 
-  const handleCorreoChange = (e) => {
+  const handleFieldChange = (field, validator) => (e) => {
     const val = e.target.value;
-    setContactForm((prev) => ({ ...prev, correo: val }));
-    if (fieldErrors.correo) {
-      setFieldErrors((prev) => ({ ...prev, correo: validateCorreo(val) }));
+    setContactForm((prev) => ({ ...prev, [field]: val }));
+    if (fieldErrors[field] && validator) {
+      setFieldErrors((prev) => ({ ...prev, [field]: validator(val) }));
     }
     if (saveError) setSaveError("");
     if (saveSuccess) setSaveSuccess("");
   };
 
-  const handleTelefonoChange = (e) => {
-    const val = e.target.value;
-    setContactForm((prev) => ({ ...prev, telefono: val }));
-    if (fieldErrors.telefono) {
-      setFieldErrors((prev) => ({ ...prev, telefono: validateTelefono(val) }));
+  const handleFieldBlur = (field, validator) => () => {
+    if (!validator) return;
+    setFieldErrors((prev) => ({ ...prev, [field]: validator(contactForm[field]) }));
+  };
+
+  const handlePhotoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      addAlert({
+        type: "warning",
+        title: "Archivo no válido",
+        message: "Selecciona una imagen válida (JPG, PNG o WEBP).",
+      });
+      e.target.value = "";
+      return;
     }
-    if (saveError) setSaveError("");
-    if (saveSuccess) setSaveSuccess("");
+
+    if (file.size > 5 * 1024 * 1024) {
+      addAlert({
+        type: "warning",
+        title: "Imagen muy pesada",
+        message: "La foto de perfil no debe superar los 5 MB.",
+      });
+      e.target.value = "";
+      return;
+    }
+
+    const profileId = profile?._id || profile?.id;
+    if (!profileId) return;
+
+    setUploadingPhoto(true);
+    try {
+      const uploaded = await CloudinaryService.uploadImage(file, { folder: "perfiles" });
+      const newUrl = uploaded.secure_url;
+
+      await UsuarioService.update(profileId, {
+        fotoPerfil: newUrl,
+        foto: newUrl,
+      });
+
+      localStorage.setItem(`mc_profile_photo_${profileId}`, newUrl);
+      setPhotoUrl(newUrl);
+      setProfile((prev) => (prev ? { ...prev, fotoPerfil: newUrl, foto: newUrl } : prev));
+      await refreshPermissions?.();
+
+      addAlert({
+        type: "success",
+        title: "Foto actualizada",
+        message: "Tu foto de perfil se actualizó correctamente.",
+      });
+    } catch (err) {
+      console.error("Error subiendo foto de perfil:", err);
+      addAlert({
+        type: "error",
+        title: "Error al subir foto",
+        message: err?.response?.data?.message || err?.message || "No se pudo actualizar la foto de perfil.",
+      });
+    } finally {
+      setUploadingPhoto(false);
+      e.target.value = "";
+    }
   };
 
-  const handleCorreoBlur = () => {
-    setFieldErrors((prev) => ({
-      ...prev,
-      correo: validateCorreo(contactForm.correo),
-    }));
-  };
-
-  const handleTelefonoBlur = () => {
-    setFieldErrors((prev) => ({
-      ...prev,
-      telefono: validateTelefono(contactForm.telefono),
-    }));
-  };
+  const handleCorreoChange = handleFieldChange("correo", validateCorreo);
+  const handleTelefonoChange = handleFieldChange("telefono", validateTelefono);
+  const handleCorreoBlur = handleFieldBlur("correo", validateCorreo);
+  const handleTelefonoBlur = handleFieldBlur("telefono", validateTelefono);
 
   const handleResetContact = () => {
     if (savingContact || !profile) return;
     setContactForm({
+      nombre: profile.nombre || "",
+      apellido: profile.apellido || "",
+      tipoDocumento: profile.tipoDocumento || "CC",
+      documento: profile.documento || "",
       correo: profile.correo || "",
       telefono: profile.telefono || "",
     });
-    setFieldErrors({ correo: "", telefono: "" });
+    setFieldErrors({ nombre: "", apellido: "", documento: "", correo: "", telefono: "" });
     setSaveError("");
     setSaveSuccess("");
   };
@@ -368,15 +455,20 @@ export default function AdminProfilePage() {
     setSaveError("");
     setSaveSuccess("");
 
+    const nombreError = validateNombreCampo(contactForm.nombre, "nombre");
+    const apellidoError = validateNombreCampo(contactForm.apellido, "apellido");
     const correoError = validateCorreo(contactForm.correo);
     const telefonoError = validateTelefono(contactForm.telefono);
 
-    if (correoError || telefonoError) {
+    if (nombreError || apellidoError || correoError || telefonoError) {
       setFieldErrors({
+        nombre: nombreError,
+        apellido: apellidoError,
+        documento: "",
         correo: correoError,
         telefono: telefonoError,
       });
-      const firstErr = correoError || telefonoError;
+      const firstErr = nombreError || apellidoError || correoError || telefonoError;
       setSaveError(firstErr);
       addAlert({
         type: "warning",
@@ -403,34 +495,48 @@ export default function AdminProfilePage() {
       return;
     }
 
+    const normalizedNombre = contactForm.nombre.trim();
+    const normalizedApellido = contactForm.apellido.trim();
     const normalizedCorreo = contactForm.correo.trim().toLowerCase();
     const normalizedTelefono = contactForm.telefono.trim();
 
     setSavingContact(true);
     try {
+      // Nota: nunca se envían `rol`, `tipoDocumento` ni `documento` desde el perfil
       const response = await UsuarioService.update(profileId, {
+        nombre: normalizedNombre,
+        apellido: normalizedApellido,
+        nombreCompleto: `${normalizedNombre} ${normalizedApellido}`.trim(),
         correo: normalizedCorreo,
         telefono: normalizedTelefono,
       });
 
       const updatedUser = response?.data || response;
+      const confirmedNombre = updatedUser?.nombre ?? normalizedNombre;
+      const confirmedApellido = updatedUser?.apellido ?? normalizedApellido;
       const confirmedCorreo = updatedUser?.correo ?? normalizedCorreo;
       const confirmedTelefono = updatedUser?.telefono ?? normalizedTelefono;
 
       setProfile((prev) => ({
         ...prev,
         ...(updatedUser && typeof updatedUser === "object" ? updatedUser : {}),
+        nombre: confirmedNombre,
+        apellido: confirmedApellido,
         correo: confirmedCorreo,
         telefono: confirmedTelefono,
       }));
 
-      setContactForm({
+      setContactForm((prev) => ({
+        ...prev,
+        nombre: confirmedNombre,
+        apellido: confirmedApellido,
         correo: confirmedCorreo,
         telefono: confirmedTelefono,
-      });
-      setFieldErrors({ correo: "", telefono: "" });
+      }));
+      setFieldErrors({ nombre: "", apellido: "", documento: "", correo: "", telefono: "" });
+      await refreshPermissions?.();
 
-      const confirmMsg = "Los cambios en el correo electrónico y el teléfono fueron guardados correctamente.";
+      const confirmMsg = "Tus datos personales y de contacto fueron actualizados correctamente.";
       setSaveSuccess(confirmMsg);
       addAlert({
         type: "success",
@@ -449,6 +555,8 @@ export default function AdminProfilePage() {
         setFieldErrors((prev) => ({ ...prev, correo: backendMsg }));
       } else if (backendMsg.toLowerCase().includes("teléfono") || backendMsg.toLowerCase().includes("telefono")) {
         setFieldErrors((prev) => ({ ...prev, telefono: backendMsg }));
+      } else if (backendMsg.toLowerCase().includes("documento")) {
+        setFieldErrors((prev) => ({ ...prev, documento: backendMsg }));
       }
 
       setSaveError(backendMsg);
@@ -477,7 +585,9 @@ export default function AdminProfilePage() {
 
   const hasUnsavedChanges =
     Boolean(profile) &&
-    (contactForm.correo !== (profile.correo || "") ||
+    (contactForm.nombre !== (profile.nombre || "") ||
+      contactForm.apellido !== (profile.apellido || "") ||
+      contactForm.correo !== (profile.correo || "") ||
       contactForm.telefono !== (profile.telefono || ""));
 
   return (
@@ -592,25 +702,89 @@ export default function AdminProfilePage() {
             }}
           >
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
-              <div
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoUpload}
+                style={{ display: "none" }}
+              />
+              <div style={{ position: "relative", marginBottom: 12 }}>
+                <div
+                  style={{
+                    width: 88,
+                    height: 88,
+                    borderRadius: "50%",
+                    background: "linear-gradient(135deg, #fb923c, #ea580c)",
+                    color: "#ffffff",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: 28,
+                    fontWeight: 800,
+                    letterSpacing: "0.02em",
+                    boxShadow: "0 8px 20px rgba(234, 88, 12, 0.25)",
+                    overflow: "hidden",
+                    border: "3px solid #ffffff",
+                  }}
+                >
+                  {photoUrl ? (
+                    <img
+                      src={photoUrl}
+                      alt={fullName}
+                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                    />
+                  ) : (
+                    initials
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadingPhoto}
+                  title="Cambiar foto de perfil"
+                  aria-label="Cambiar foto de perfil"
+                  style={{
+                    position: "absolute",
+                    right: -2,
+                    bottom: -2,
+                    width: 30,
+                    height: 30,
+                    borderRadius: "50%",
+                    background: "#0f172a",
+                    color: "#ffffff",
+                    border: "2px solid #ffffff",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: uploadingPhoto ? "wait" : "pointer",
+                    boxShadow: "0 4px 10px rgba(15, 23, 42, 0.25)",
+                    padding: 0,
+                  }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                    <circle cx="12" cy="13" r="4" />
+                  </svg>
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploadingPhoto}
                 style={{
-                  width: 74,
-                  height: 74,
-                  borderRadius: "50%",
-                  background: "linear-gradient(135deg, #fb923c, #ea580c)",
-                  color: "#ffffff",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 26,
-                  fontWeight: 800,
-                  letterSpacing: "0.02em",
-                  boxShadow: "0 8px 20px rgba(234, 88, 12, 0.25)",
-                  marginBottom: 12,
+                  background: "transparent",
+                  border: "none",
+                  color: "#ea580c",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: uploadingPhoto ? "wait" : "pointer",
+                  marginBottom: 8,
+                  padding: "2px 6px",
                 }}
               >
-                {initials}
-              </div>
+                {uploadingPhoto ? "Subiendo foto..." : "Cambiar foto de perfil"}
+              </button>
 
               <h1
                 style={{
@@ -835,38 +1009,113 @@ export default function AdminProfilePage() {
 
               {/* Grid de 6 campos estilizados en tarjetas individuales */}
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                {/* Nombre — EDITABLE */}
                 <div
                   style={{
                     background: "#f8fafc",
-                    border: "1px solid #e2e8f0",
+                    border: fieldErrors.nombre ? "1px solid #fca5a5" : "1px solid #e2e8f0",
                     borderRadius: 14,
                     padding: "12px 16px",
                   }}
                 >
-                  <div style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>
+                  <label
+                    htmlFor="admin-profile-nombre"
+                    style={{
+                      display: "block",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: fieldErrors.nombre ? "#dc2626" : "#94a3b8",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.05em",
+                      marginBottom: 6,
+                    }}
+                  >
                     Nombre
-                  </div>
-                  <div style={{ fontSize: 14.5, fontWeight: 700, color: "#0f172a" }}>
-                    {profile?.nombre || "—"}
-                  </div>
+                  </label>
+                  <input
+                    id="admin-profile-nombre"
+                    name="nombre"
+                    type="text"
+                    value={contactForm.nombre}
+                    onChange={handleFieldChange("nombre", (v) => validateNombreCampo(v, "nombre"))}
+                    onBlur={handleFieldBlur("nombre", (v) => validateNombreCampo(v, "nombre"))}
+                    placeholder="Tu nombre"
+                    disabled={savingContact}
+                    style={{
+                      width: "100%",
+                      height: 38,
+                      borderRadius: 10,
+                      border: fieldErrors.nombre ? "1px solid #ef4444" : "1px solid rgba(15, 23, 42, 0.14)",
+                      padding: "0 12px",
+                      fontSize: 14,
+                      fontWeight: 600,
+                      color: "#0f172a",
+                      background: "#ffffff",
+                      outline: "none",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                  {fieldErrors.nombre && (
+                    <p style={{ margin: "6px 0 0", fontSize: 12, color: "#dc2626", lineHeight: 1.35 }}>
+                      {fieldErrors.nombre}
+                    </p>
+                  )}
                 </div>
 
+                {/* Apellido — EDITABLE */}
                 <div
                   style={{
                     background: "#f8fafc",
-                    border: "1px solid #e2e8f0",
+                    border: fieldErrors.apellido ? "1px solid #fca5a5" : "1px solid #e2e8f0",
                     borderRadius: 14,
                     padding: "12px 16px",
                   }}
                 >
-                  <div style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>
+                  <label
+                    htmlFor="admin-profile-apellido"
+                    style={{
+                      display: "block",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: fieldErrors.apellido ? "#dc2626" : "#94a3b8",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.05em",
+                      marginBottom: 6,
+                    }}
+                  >
                     Apellido
-                  </div>
-                  <div style={{ fontSize: 14.5, fontWeight: 700, color: "#0f172a" }}>
-                    {profile?.apellido || "—"}
-                  </div>
+                  </label>
+                  <input
+                    id="admin-profile-apellido"
+                    name="apellido"
+                    type="text"
+                    value={contactForm.apellido}
+                    onChange={handleFieldChange("apellido", (v) => validateNombreCampo(v, "apellido"))}
+                    onBlur={handleFieldBlur("apellido", (v) => validateNombreCampo(v, "apellido"))}
+                    placeholder="Tu apellido"
+                    disabled={savingContact}
+                    style={{
+                      width: "100%",
+                      height: 38,
+                      borderRadius: 10,
+                      border: fieldErrors.apellido ? "1px solid #ef4444" : "1px solid rgba(15, 23, 42, 0.14)",
+                      padding: "0 12px",
+                      fontSize: 14,
+                      fontWeight: 600,
+                      color: "#0f172a",
+                      background: "#ffffff",
+                      outline: "none",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                  {fieldErrors.apellido && (
+                    <p style={{ margin: "6px 0 0", fontSize: 12, color: "#dc2626", lineHeight: 1.35 }}>
+                      {fieldErrors.apellido}
+                    </p>
+                  )}
                 </div>
 
+                {/* Tipo de Documento — SOLO LECTURA */}
                 <div
                   style={{
                     background: "#f8fafc",
@@ -883,6 +1132,7 @@ export default function AdminProfilePage() {
                   </div>
                 </div>
 
+                {/* Número de Documento — SOLO LECTURA */}
                 <div
                   style={{
                     background: "#f8fafc",

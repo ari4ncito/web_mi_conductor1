@@ -2904,10 +2904,6 @@ export default function ServiceRequestFormModal({
             </button>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Módulo de Solicitudes
-                </span>
-                <span className="text-slate-300">•</span>
                 <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${
                   readOnly
                     ? "bg-blue-100 text-blue-800"
