@@ -104,6 +104,21 @@ const UserTable = memo(function UserTable({
                 user.esSuperAdmin === true ||
                 String(nombreRol).trim().toUpperCase() === "SUPERADMINISTRADOR";
 
+              const isSelfRow =
+                (currentUserId && (user._id === currentUserId || user.id === currentUserId)) ||
+                (currentUserEmail && user.correo && currentUserEmail.toLowerCase() === user.correo.toLowerCase());
+
+              const isUserOnline = Boolean(
+                user.sesionActiva ||
+                user.enLinea ||
+                user.isOnline ||
+                user.online ||
+                user.hasActiveSession ||
+                user.activeSession
+              );
+
+              const avatarUrl = user.fotoPerfil || user.foto || user.avatar || "";
+
               return (
                 <tr
                   key={user._id}
@@ -133,9 +148,18 @@ const UserTable = memo(function UserTable({
                           fontSize: 14,
                           textTransform: "uppercase",
                           flexShrink: 0,
+                          overflow: "hidden",
                         }}
                       >
-                        {initials}
+                        {avatarUrl ? (
+                          <img
+                            src={avatarUrl}
+                            alt={nombreCompleto || "Usuario"}
+                            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                          />
+                        ) : (
+                          initials
+                        )}
                       </div>
 
                       <div style={{ textAlign: "left" }}>
@@ -143,6 +167,48 @@ const UserTable = memo(function UserTable({
                           <span style={{ color: "#0f172a", fontSize: 14, fontWeight: 600, lineHeight: 1.2 }}>
                             {nombreCompleto || "Sin nombre"}
                           </span>
+                          {isSelfRow && (
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                padding: '2px 7px',
+                                borderRadius: 999,
+                                background: '#e0f2fe',
+                                color: '#0369a1',
+                                fontSize: 10,
+                                fontWeight: 700,
+                                border: '1px solid #bae6fd',
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.04em',
+                              }}
+                              title="Tu cuenta actual (edita tus datos desde Mi Perfil)"
+                            >
+                              Tú
+                            </span>
+                          )}
+                          {!isSelfRow && isUserOnline && (
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                padding: '2px 7px',
+                                borderRadius: 999,
+                                background: '#dcfce7',
+                                color: '#15803d',
+                                fontSize: 10,
+                                fontWeight: 700,
+                                border: '1px solid #bbf7d0',
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.04em',
+                              }}
+                              title="Usuario con sesión activa (edición bloqueada)"
+                            >
+                              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#22c55e' }} />
+                              En línea
+                            </span>
+                          )}
                           {isSuperAdmin && (
                             <span
                               style={{
@@ -317,7 +383,7 @@ const UserTable = memo(function UserTable({
                           <button type="button" className="mc-icon-btn" title="Ver detalle" onClick={() => onViewDetails(user)}>
                             <EyeIcon />
                           </button>
-                          {canEdit && !isSuperAdmin && (
+                          {canEdit && !isSelf && !isSuperAdmin && !isUserOnline && (
                             <button type="button" className="mc-icon-btn" title="Editar" onClick={() => onEditUser(user)}>
                               <PencilIcon />
                             </button>

@@ -158,7 +158,7 @@ function FormField({
             } focus:border-orange-400 focus:ring-2 focus:ring-orange-100 outline-none transition text-xs sm:text-[13px] font-medium text-slate-700`}
           >
             {options.map((opt) => (
-              <option key={opt.value} value={opt.value}>
+              <option key={opt.value} value={opt.value} disabled={opt.disabled}>
                 {opt.label}
               </option>
             ))}
@@ -239,8 +239,8 @@ function LicenseDropzone({
 
   if (preview) {
     return (
-      <div className="relative rounded-xl overflow-hidden border border-slate-200 shadow-xs bg-slate-50 p-2">
-        <div className="flex items-center justify-between gap-3">
+      <div className="relative h-[88px] rounded-xl overflow-hidden border border-slate-200 shadow-xs bg-slate-50 px-3 flex items-center">
+        <div className="w-full flex items-center justify-between gap-3">
           <div
             className="flex items-center gap-2.5 cursor-pointer group min-w-0"
             onClick={() => onZoom && onZoom(preview)}
@@ -249,7 +249,7 @@ function LicenseDropzone({
             <img
               src={preview}
               alt="Licencia"
-              className="w-14 h-10 object-cover rounded-md border border-slate-200 group-hover:opacity-90 transition shrink-0"
+              className="w-16 h-12 object-cover rounded-md border border-slate-200 group-hover:opacity-90 transition shrink-0"
             />
             <div className="min-w-0">
               <p className="text-xs font-bold text-slate-800 truncate group-hover:text-orange-600 transition">
@@ -265,7 +265,7 @@ function LicenseDropzone({
             <button
               type="button"
               onClick={() => onZoom && onZoom(preview)}
-              className="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition"
+              className="px-2.5 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
             >
               Ver foto
             </button>
@@ -273,7 +273,7 @@ function LicenseDropzone({
               <button
                 type="button"
                 onClick={() => onFileChange(null)}
-                className="w-7 h-7 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center transition"
+                className="w-7 h-7 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center transition cursor-pointer"
                 title="Quitar foto"
               >
                 <TrashIcon className="w-3.5 h-3.5" />
@@ -287,7 +287,7 @@ function LicenseDropzone({
 
   if (readOnly) {
     return (
-      <div className="p-2.5 rounded-xl border border-dashed border-slate-200 bg-slate-50 text-center text-xs text-slate-400">
+      <div className="h-[88px] px-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 flex items-center justify-center text-center text-xs text-slate-400">
         Sin documento digital adjunto
       </div>
     );
@@ -296,13 +296,13 @@ function LicenseDropzone({
   return (
     <div
       {...getRootProps()}
-      className={`border-2 border-dashed rounded-xl p-3 sm:p-3.5 text-center cursor-pointer transition ${
+      className={`h-[88px] border-2 border-dashed rounded-xl px-3 flex flex-col items-center justify-center text-center cursor-pointer transition ${
         isDragActive ? 'border-orange-500 bg-orange-50/50' : 'border-slate-200 hover:border-slate-300 bg-white'
       }`}
     >
       <input {...getInputProps()} />
       <UploadIcon className="w-4 h-4 text-slate-400 mx-auto mb-1" />
-      <p className="text-xs text-slate-700 font-semibold">
+      <p className="text-xs text-slate-700 font-semibold leading-tight">
         Arrastra aquí la foto de la licencia o haz clic para subir
       </p>
       <p className="text-[10px] text-slate-400 mt-0.5">Formatos admitidos: PNG, JPG, JPEG, WEBP (hasta 5 MB)</p>
@@ -385,17 +385,24 @@ export default function DriverFormPage({ mode: propMode }) {
     experiencia: '', // Años de experiencia en conducción ubicado en Datos Personales
   });
 
-  // Estado de Licencias (Soporte múltiple completo)
+  // Estado de Licencia única con múltiples categorías (cada una con su fecha) y 2 fotos (frontal y trasera)
   const [licencias, setLicencias] = useState([
     {
       id: 1,
       numero: '',
-      categorias: ['B1'],
-      fechaExpedicion: '',
-      fechaVencimiento: '',
       lugarExpedicion: '',
-      fileObj: null,
-      fotoLicencia: null,
+      categoriasDetalle: [
+        {
+          id: 1,
+          categoria: 'B1',
+          fechaExpedicion: '',
+          fechaVencimiento: '',
+        },
+      ],
+      fileObjFrontal: null,
+      fotoLicenciaFrontal: null,
+      fileObjTrasera: null,
+      fotoLicenciaTrasera: null,
     },
   ]);
 
@@ -459,48 +466,92 @@ export default function DriverFormPage({ mode: propMode }) {
             setFotoPerfilFile(null);
           }
 
-          // Poblar lista de licencias múltiples
+          // Poblar licencia única con sus categorías y fotos (frontal y trasera)
           if (Array.isArray(driver.licencias) && driver.licencias.length > 0) {
-            setLicencias(
-              driver.licencias.map((l, idx) => {
-                let cats = [];
-                if (Array.isArray(l.categorias) && l.categorias.length > 0) cats = l.categorias;
-                else if (Array.isArray(l.categoriasLicencia) && l.categoriasLicencia.length > 0) cats = l.categoriasLicencia;
-                else if (l.categoria) cats = [l.categoria];
-                else cats = ['B1'];
+            const principal = driver.licencias[0];
+            let categoriasDetalle = [];
 
-                return {
-                  id: idx + 1,
-                  numero: l.numero || l.licencia || '',
-                  categorias: cats,
-                  fechaExpedicion: l.fechaExpedicion ? l.fechaExpedicion.split('T')[0] : '',
-                  fechaVencimiento: l.fechaVencimiento ? l.fechaVencimiento.split('T')[0] : '',
-                  lugarExpedicion: l.lugarExpedicion || '',
-                  fileObj: null,
-                  fotoLicencia: l.fotoLicencia || (idx === 0 ? driver.fotoLicencia : null),
-                };
-              })
-            );
+            if (Array.isArray(principal.categoriasDetalle) && principal.categoriasDetalle.length > 0) {
+              categoriasDetalle = principal.categoriasDetalle.map((cd, i) => ({
+                id: i + 1,
+                categoria: cd.categoria || 'B1',
+                fechaExpedicion: cd.fechaExpedicion ? String(cd.fechaExpedicion).split('T')[0] : '',
+                fechaVencimiento: cd.fechaVencimiento ? String(cd.fechaVencimiento).split('T')[0] : '',
+              }));
+            } else {
+              // Compatibilidad con registros anteriores (múltiples licencias o arreglo de strings)
+              const mapByCat = new Map();
+              driver.licencias.forEach((l) => {
+                const cats =
+                  Array.isArray(l.categorias) && l.categorias.length > 0
+                    ? l.categorias
+                    : Array.isArray(l.categoriasLicencia) && l.categoriasLicencia.length > 0
+                    ? l.categoriasLicencia
+                    : [l.categoria || 'B1'];
+                cats.forEach((c) => {
+                  if (!mapByCat.has(c)) {
+                    mapByCat.set(c, {
+                      id: mapByCat.size + 1,
+                      categoria: c,
+                      fechaExpedicion: l.fechaExpedicion ? String(l.fechaExpedicion).split('T')[0] : '',
+                      fechaVencimiento: l.fechaVencimiento ? String(l.fechaVencimiento).split('T')[0] : '',
+                    });
+                  }
+                });
+              });
+              categoriasDetalle = Array.from(mapByCat.values());
+            }
+
+            if (categoriasDetalle.length === 0) {
+              categoriasDetalle = [{ id: 1, categoria: 'B1', fechaExpedicion: '', fechaVencimiento: '' }];
+            }
+
+            setLicencias([
+              {
+                id: 1,
+                numero: principal.numero || principal.licencia || driver.licencia || '',
+                lugarExpedicion: principal.lugarExpedicion || driver.lugarExpedicion || '',
+                categoriasDetalle,
+                fileObjFrontal: null,
+                fotoLicenciaFrontal: principal.fotoLicenciaFrontal || principal.fotoLicencia || driver.fotoLicenciaFrontal || driver.fotoLicencia || null,
+                fileObjTrasera: null,
+                fotoLicenciaTrasera: principal.fotoLicenciaTrasera || driver.fotoLicenciaTrasera || null,
+              },
+            ]);
           } else if (driver.licencia) {
             let cats = [];
-            if (Array.isArray(driver.categoriasLicencia) && driver.categoriasLicencia.length > 0) {
-              cats = driver.categoriasLicencia;
-            } else if (driver.categoriaLicencia) {
-              cats = [driver.categoriaLicencia];
+            if (Array.isArray(driver.categoriasDetalle) && driver.categoriasDetalle.length > 0) {
+              cats = driver.categoriasDetalle.map((cd, i) => ({
+                id: i + 1,
+                categoria: cd.categoria || 'B1',
+                fechaExpedicion: cd.fechaExpedicion ? String(cd.fechaExpedicion).split('T')[0] : '',
+                fechaVencimiento: cd.fechaVencimiento ? String(cd.fechaVencimiento).split('T')[0] : '',
+              }));
             } else {
-              cats = ['B1'];
+              const catList =
+                Array.isArray(driver.categoriasLicencia) && driver.categoriasLicencia.length > 0
+                  ? driver.categoriasLicencia
+                  : driver.categoriaLicencia
+                  ? [driver.categoriaLicencia]
+                  : ['B1'];
+              cats = catList.map((c, i) => ({
+                id: i + 1,
+                categoria: c,
+                fechaExpedicion: driver.fechaExpedicion ? String(driver.fechaExpedicion).split('T')[0] : '',
+                fechaVencimiento: driver.fechaVencimiento ? String(driver.fechaVencimiento).split('T')[0] : '',
+              }));
             }
 
             setLicencias([
               {
                 id: 1,
                 numero: driver.licencia,
-                categorias: cats,
-                fechaExpedicion: driver.fechaExpedicion ? driver.fechaExpedicion.split('T')[0] : '',
-                fechaVencimiento: driver.fechaVencimiento ? driver.fechaVencimiento.split('T')[0] : '',
                 lugarExpedicion: driver.lugarExpedicion || '',
-                fileObj: null,
-                fotoLicencia: driver.fotoLicencia || null,
+                categoriasDetalle: cats,
+                fileObjFrontal: null,
+                fotoLicenciaFrontal: driver.fotoLicenciaFrontal || driver.fotoLicencia || null,
+                fileObjTrasera: null,
+                fotoLicenciaTrasera: driver.fotoLicenciaTrasera || null,
               },
             ]);
           }
@@ -728,41 +779,93 @@ export default function DriverFormPage({ mode: propMode }) {
     }));
   };
 
-  // Manejo de licencias múltiples
-  const handleAddLicense = () => {
-    setLicencias((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        numero: '',
-        categorias: ['B1'],
-        fechaExpedicion: '',
-        fechaVencimiento: '',
-        lugarExpedicion: '',
-        fileObj: null,
-        fotoLicencia: null,
-      },
-    ]);
-  };
+  // Manejo de categorías dentro de la licencia única
+  const handleAddCategory = () => {
+    const lic = licencias[0];
+    const usadas = new Set((lic?.categoriasDetalle || []).map((c) => c.categoria));
+    const siguiente = CATEGORIAS_COLOMBIA.find((c) => !usadas.has(c.id));
 
-  const handleRemoveLicense = (index) => {
-    if (licencias.length <= 1) {
+    if (!siguiente) {
       addAlert({
-        type: 'warning',
-        title: 'Mínimo requerido',
-        message: 'El conductor debe contar con al menos una licencia registrada.',
+        type: 'info',
+        title: 'Todas las categorías agregadas',
+        message: 'Ya se encuentran agregadas todas las categorías disponibles.',
       });
       return;
     }
-    setLicencias((prev) => prev.filter((_, i) => i !== index));
-    // Limpiar errores asociados a esa licencia
+
+    setLicencias((prev) => {
+      const updated = [...prev];
+      updated[0] = {
+        ...updated[0],
+        categoriasDetalle: [
+          ...(updated[0].categoriasDetalle || []),
+          {
+            id: Date.now(),
+            categoria: siguiente.id,
+            fechaExpedicion: '',
+            fechaVencimiento: '',
+          },
+        ],
+      };
+      return updated;
+    });
+  };
+
+  const handleRemoveCategory = (catIndex) => {
+    const actuales = licencias[0]?.categoriasDetalle || [];
+    if (actuales.length <= 1) {
+      addAlert({
+        type: 'warning',
+        title: 'Mínimo requerido',
+        message: 'La licencia debe tener al menos una categoría registrada.',
+      });
+      return;
+    }
+
+    setLicencias((prev) => {
+      const updated = [...prev];
+      updated[0] = {
+        ...updated[0],
+        categoriasDetalle: updated[0].categoriasDetalle.filter((_, i) => i !== catIndex),
+      };
+      return updated;
+    });
+
     setErrors((prev) => {
       const copy = { ...prev };
       Object.keys(copy).forEach((k) => {
-        if (k.startsWith(`lic_${index}_`)) delete copy[k];
+        if (k.startsWith(`lic_cat_${catIndex}_`)) delete copy[k];
       });
       return copy;
     });
+  };
+
+  const handleCategoryFieldChange = (catIndex, field, value) => {
+    setLicencias((prev) => {
+      const updated = [...prev];
+      const cats = [...(updated[0].categoriasDetalle || [])];
+      cats[catIndex] = { ...cats[catIndex], [field]: value };
+      updated[0] = { ...updated[0], categoriasDetalle: cats };
+      return updated;
+    });
+
+    if (field === 'fechaExpedicion' || field === 'fechaVencimiento') {
+      const cat = licencias[0]?.categoriasDetalle?.[catIndex] || {};
+      const fExp = field === 'fechaExpedicion' ? value : cat.fechaExpedicion;
+      const fVenc = field === 'fechaVencimiento' ? value : cat.fechaVencimiento;
+      const errMsg =
+        fExp && fVenc && new Date(fVenc) <= new Date(fExp)
+          ? 'La fecha de vencimiento debe ser posterior a la de expedición.'
+          : '';
+      setErrors((prev) => ({
+        ...prev,
+        [`lic_cat_${catIndex}_${field}`]: field === 'fechaVencimiento' ? errMsg : '',
+        [`lic_cat_${catIndex}_fechaVencimiento`]: errMsg,
+      }));
+    } else {
+      setErrors((prev) => ({ ...prev, [`lic_cat_${catIndex}_${field}`]: '' }));
+    }
   };
 
   const handleLicenseFieldChange = (index, field, value) => {
@@ -776,25 +879,7 @@ export default function DriverFormPage({ mode: propMode }) {
     setLicencias(updatedLicencias);
 
     const errorMsg = validateSingleLicenseField(index, field, sanitizedValue, updatedLicencias);
-    setErrors((prev) => {
-      const next = { ...prev, [`lic_${index}_${field}`]: errorMsg };
-      if (field === 'fechaExpedicion' || field === 'fechaVencimiento') {
-        next[`lic_${index}_fechaVencimiento`] = errorMsg;
-      }
-      return next;
-    });
-  };
-
-  const toggleLicenseCategory = (index, catId) => {
-    const updated = [...licencias];
-    const actual = updated[index].categorias || [];
-    const existe = actual.includes(catId);
-    const nuevas = existe ? actual.filter((c) => c !== catId) : [...actual, catId];
-    updated[index] = { ...updated[index], categorias: nuevas };
-    setLicencias(updated);
-
-    const errorMsg = nuevas.length === 0 ? 'Selecciona al menos una categoría autorizada.' : '';
-    setErrors((prev) => ({ ...prev, [`lic_${index}_categorias`]: errorMsg }));
+    setErrors((prev) => ({ ...prev, [`lic_${index}_${field}`]: errorMsg }));
   };
 
   // Validaciones completas de formulario
@@ -835,23 +920,33 @@ export default function DriverFormPage({ mode: propMode }) {
       errs.experiencia = 'Rango válido: 0 a 60 años.';
     }
 
-    // Validar cada licencia
-    for (let i = 0; i < licencias.length; i++) {
-      const lic = licencias[i];
-      if (!lic.numero?.trim()) {
-        errs[`lic_${i}_numero`] = 'El número de licencia es obligatorio.';
-      }
-      if (!lic.categorias || lic.categorias.length === 0) {
-        errs[`lic_${i}_categorias`] = 'Selecciona al menos una categoría autorizada.';
-      }
-      if (!lic.fechaExpedicion) {
-        errs[`lic_${i}_fechaExpedicion`] = 'La fecha de expedición es obligatoria.';
-      }
-      if (!lic.fechaVencimiento) {
-        errs[`lic_${i}_fechaVencimiento`] = 'La fecha de vencimiento es obligatoria.';
-      } else if (lic.fechaExpedicion && new Date(lic.fechaVencimiento) <= new Date(lic.fechaExpedicion)) {
-        errs[`lic_${i}_fechaVencimiento`] = 'La fecha de vencimiento debe ser posterior a la de expedición.';
-      }
+    // Validar la licencia única y sus categorías
+    const lic = licencias[0];
+    if (!lic?.numero?.trim()) {
+      errs.lic_0_numero = 'El número de licencia es obligatorio.';
+    }
+    const catsDetalle = lic?.categoriasDetalle || [];
+    if (catsDetalle.length === 0) {
+      errs.lic_0_categorias = 'Agrega al menos una categoría autorizada.';
+    } else {
+      const vistas = new Set();
+      catsDetalle.forEach((cat, idx) => {
+        if (!cat.categoria) {
+          errs[`lic_cat_${idx}_categoria`] = 'Selecciona una categoría.';
+        } else if (vistas.has(cat.categoria)) {
+          errs[`lic_cat_${idx}_categoria`] = 'Esta categoría está duplicada.';
+        } else {
+          vistas.add(cat.categoria);
+        }
+        if (!cat.fechaExpedicion) {
+          errs[`lic_cat_${idx}_fechaExpedicion`] = 'La fecha de expedición es obligatoria.';
+        }
+        if (!cat.fechaVencimiento) {
+          errs[`lic_cat_${idx}_fechaVencimiento`] = 'La fecha de vencimiento es obligatoria.';
+        } else if (cat.fechaExpedicion && new Date(cat.fechaVencimiento) <= new Date(cat.fechaExpedicion)) {
+          errs[`lic_cat_${idx}_fechaVencimiento`] = 'La fecha de vencimiento debe ser posterior a la de expedición.';
+        }
+      });
     }
 
     setErrors(errs);
@@ -875,34 +970,60 @@ export default function DriverFormPage({ mode: propMode }) {
       setIsSubmitting(true);
       setUploadStatus('Procesando imágenes de licencias en Cloudinary...');
 
-      // 1. Subir a Cloudinary las fotos de licencias que tengan archivo nuevo
-      const licenciasFinales = [];
-      for (let i = 0; i < licencias.length; i++) {
-        const lic = licencias[i];
-        let fotoUrl = lic.fotoLicencia || null;
+      // 1. Subir a Cloudinary las fotos de la licencia (frontal y trasera)
+      const lic = licencias[0];
+      let fotoFrontalUrl = lic.fotoLicenciaFrontal || null;
+      let fotoTraseraUrl = lic.fotoLicenciaTrasera || null;
 
-        if (lic.fileObj?.file) {
-          setUploadStatus(`Subiendo imagen de Licencia #${i + 1} a Cloudinary...`);
-          try {
-            const uploadRes = await CloudinaryService.uploadImage(lic.fileObj.file, {
-              folder: 'conductores/licencias',
-            });
-            fotoUrl = uploadRes?.secure_url || uploadRes?.url || fotoUrl;
-          } catch (uploadErr) {
-            console.error('Error subiendo imagen a Cloudinary:', uploadErr);
-          }
+      if (lic.fileObjFrontal?.file) {
+        setUploadStatus('Subiendo foto frontal de la licencia a Cloudinary...');
+        try {
+          const uploadRes = await CloudinaryService.uploadImage(lic.fileObjFrontal.file, {
+            folder: 'conductores/licencias',
+          });
+          fotoFrontalUrl = uploadRes?.secure_url || uploadRes?.url || fotoFrontalUrl;
+        } catch (uploadErr) {
+          console.error('Error subiendo foto frontal a Cloudinary:', uploadErr);
         }
-
-        licenciasFinales.push({
-          numero: lic.numero.trim().toUpperCase(),
-          categoria: lic.categorias[0] || 'B1',
-          categorias: lic.categorias,
-          fechaExpedicion: lic.fechaExpedicion,
-          fechaVencimiento: lic.fechaVencimiento,
-          lugarExpedicion: (lic.lugarExpedicion || '').trim(),
-          fotoLicencia: fotoUrl,
-        });
+      } else if (lic.fileObjFrontal === null && !lic.fotoLicenciaFrontal) {
+        fotoFrontalUrl = null;
       }
+
+      if (lic.fileObjTrasera?.file) {
+        setUploadStatus('Subiendo foto trasera de la licencia a Cloudinary...');
+        try {
+          const uploadRes = await CloudinaryService.uploadImage(lic.fileObjTrasera.file, {
+            folder: 'conductores/licencias',
+          });
+          fotoTraseraUrl = uploadRes?.secure_url || uploadRes?.url || fotoTraseraUrl;
+        } catch (uploadErr) {
+          console.error('Error subiendo foto trasera a Cloudinary:', uploadErr);
+        }
+      } else if (lic.fileObjTrasera === null && !lic.fotoLicenciaTrasera) {
+        fotoTraseraUrl = null;
+      }
+
+      const categoriasDetalleFinal = (lic.categoriasDetalle || []).map((c) => ({
+        categoria: c.categoria,
+        fechaExpedicion: c.fechaExpedicion,
+        fechaVencimiento: c.fechaVencimiento,
+      }));
+      const categoriasNombres = categoriasDetalleFinal.map((c) => c.categoria);
+      const primeraCat = categoriasDetalleFinal[0] || {};
+
+      const licenciaUnicaFinal = {
+        numero: lic.numero.trim().toUpperCase(),
+        categoria: primeraCat.categoria || 'B1',
+        categorias: categoriasNombres,
+        categoriasDetalle: categoriasDetalleFinal,
+        fechaExpedicion: primeraCat.fechaExpedicion || '',
+        fechaVencimiento: primeraCat.fechaVencimiento || '',
+        lugarExpedicion: (lic.lugarExpedicion || '').trim(),
+        fotoLicencia: fotoFrontalUrl,
+        fotoLicenciaFrontal: fotoFrontalUrl,
+        fotoLicenciaTrasera: fotoTraseraUrl,
+      };
+      const licenciasFinales = [licenciaUnicaFinal];
 
       // Subida de foto de perfil opcional a Cloudinary
       let fotoPerfilUrl = rawDriver?.fotoPerfil || null;
@@ -945,9 +1066,13 @@ export default function DriverFormPage({ mode: propMode }) {
         licencia: licenciasFinales[0]?.numero,
         categoriaLicencia: licenciasFinales[0]?.categoria,
         categoriasLicencia: licenciasFinales[0]?.categorias,
+        categoriasDetalle: licenciasFinales[0]?.categoriasDetalle,
         fechaExpedicion: licenciasFinales[0]?.fechaExpedicion,
         fechaVencimiento: licenciasFinales[0]?.fechaVencimiento,
-        fotoLicencia: licenciasFinales[0]?.fotoLicencia,
+        lugarExpedicion: licenciasFinales[0]?.lugarExpedicion,
+        fotoLicencia: licenciasFinales[0]?.fotoLicenciaFrontal,
+        fotoLicenciaFrontal: licenciasFinales[0]?.fotoLicenciaFrontal,
+        fotoLicenciaTrasera: licenciasFinales[0]?.fotoLicenciaTrasera,
       };
 
       if (mode === 'create') {
@@ -1385,189 +1510,191 @@ export default function DriverFormPage({ mode: propMode }) {
               )}
             </div>
 
-            {/* SECCIÓN 2: LICENCIAS DE CONDUCCIÓN (FULL WIDTH) */}
+            {/* SECCIÓN 2: LICENCIA DE CONDUCCIÓN (ÚNICA CON MÚLTIPLES CATEGORÍAS Y 2 FOTOS) */}
             <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-xs w-full">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                 <div className="flex items-center gap-2">
                   <div className="w-1.5 h-4 bg-cyan-600 rounded-full" />
-                  <h2 className="text-base font-bold text-[#11384a]" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>Licencias de Conducción</h2>
+                  <h2 className="text-base font-bold text-[#11384a]" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>Licencia de Conducción</h2>
                   <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-100 text-cyan-800">
-                    {licencias.length} {licencias.length === 1 ? 'licencia' : 'licencias'}
+                    {(licencias[0]?.categoriasDetalle || []).length}{' '}
+                    {(licencias[0]?.categoriasDetalle || []).length === 1 ? 'categoría' : 'categorías'}
                   </span>
                 </div>
-
-                {!isReadOnly && (
-                  <button
-                    type="button"
-                    onClick={handleAddLicense}
-                    className="px-3.5 py-2 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
-                  >
-                    <PlusIcon className="w-3.5 h-3.5" />
-                    <span>Agregar otra licencia</span>
-                  </button>
-                )}
               </div>
               <p className="text-xs text-slate-500 mb-6 ml-3.5">
-                Licencias vigentes y categorías autorizadas para conducir en Colombia.
+                Licencia única del conductor, sus categorías autorizadas con vigencia individual y fotos frontal y trasera.
               </p>
 
-              {/* LISTA DE TARJETAS DE LICENCIAS (FULL WIDTH) */}
-              <div className="space-y-6">
-                {licencias.map((lic, index) => {
-                  const diasParaVencer = lic.fechaVencimiento
-                    ? Math.ceil((new Date(lic.fechaVencimiento) - hoy) / (1000 * 60 * 60 * 24))
-                    : null;
+              {(() => {
+                const lic = licencias[0] || {};
+                const categoriasDetalle = lic.categoriasDetalle || [];
+                const categoriasUsadas = new Set(categoriasDetalle.map((c) => c.categoria));
 
-                  return (
-                    <div
-                      key={lic.id || index}
-                      className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/60 hover:border-slate-300 transition"
-                    >
-                      {/* Header de la tarjeta de licencia */}
-                      <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-200/80">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                            {index === 0 ? 'Licencia Principal' : `Licencia #${index + 1}`}
-                          </span>
-                          {index === 0 && (
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                              ★ Principal
-                            </span>
-                          )}
-                          {diasParaVencer !== null && (
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                diasParaVencer <= 0
-                                  ? 'bg-rose-100 text-rose-700'
-                                  : diasParaVencer <= 30
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-emerald-100 text-emerald-800'
-                              }`}
-                            >
-                              {diasParaVencer <= 0 ? 'Expirada' : `${diasParaVencer}d vigentes`}
-                            </span>
-                          )}
-                        </div>
+                return (
+                  <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-6">
+                    {/* Datos generales de la licencia */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <FormField
+                        label="Número de licencia"
+                        required
+                        placeholder="Ej. QWE1234567"
+                        value={lic.numero || ''}
+                        onChange={(e) => handleLicenseFieldChange(0, 'numero', e.target.value)}
+                        readOnly={isReadOnly}
+                        error={errors.lic_0_numero}
+                      />
 
-                        {!isReadOnly && licencias.length > 1 && (
+                      <FormField
+                        label="Organismo / Secretaría de expedición"
+                        placeholder="Ej. Movilidad de Bogotá"
+                        value={lic.lugarExpedicion || ''}
+                        onChange={(e) => handleLicenseFieldChange(0, 'lugarExpedicion', e.target.value)}
+                        readOnly={isReadOnly}
+                      />
+                    </div>
+
+                    {/* Categorías con sus fechas */}
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                          Categorías y vigencias <span className="text-red-500">*</span>
+                        </label>
+                        {!isReadOnly && categoriasDetalle.length < CATEGORIAS_COLOMBIA.length && (
                           <button
                             type="button"
-                            onClick={() => handleRemoveLicense(index)}
-                            className="px-2.5 py-1 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 flex items-center gap-1 transition cursor-pointer"
+                            onClick={handleAddCategory}
+                            className="px-3.5 py-1.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                           >
-                            <TrashIcon className="w-3 h-3" />
-                            <span>Quitar</span>
+                            <PlusIcon className="w-3.5 h-3.5" />
+                            <span>Agregar categoría</span>
                           </button>
                         )}
                       </div>
 
-                      {/* Campos de la Licencia: 4 columnas en desktop */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-                        <FormField
-                          label="Número de licencia"
-                          required
-                          placeholder="Ej. QWE1234567"
-                          value={lic.numero}
-                          onChange={(e) => handleLicenseFieldChange(index, 'numero', e.target.value)}
-                          readOnly={isReadOnly}
-                          error={errors[`lic_${index}_numero`]}
-                        />
+                      <div className="space-y-3">
+                        {categoriasDetalle.map((catItem, catIndex) => {
+                          const diasParaVencer = catItem.fechaVencimiento
+                            ? Math.ceil((new Date(catItem.fechaVencimiento) - hoy) / (1000 * 60 * 60 * 24))
+                            : null;
 
-                        <FormField
-                          label="Organismo / Secretaría de expedición"
-                          placeholder="Ej. Movilidad de Bogotá"
-                          value={lic.lugarExpedicion}
-                          onChange={(e) => handleLicenseFieldChange(index, 'lugarExpedicion', e.target.value)}
-                          readOnly={isReadOnly}
-                        />
+                          return (
+                            <div
+                              key={catItem.id || catIndex}
+                              className="p-4 rounded-xl border border-slate-200 bg-white shadow-2xs"
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-3">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                                    Categoría #{catIndex + 1}
+                                  </span>
+                                  {diasParaVencer !== null && (
+                                    <span
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                        diasParaVencer <= 0
+                                          ? 'bg-rose-100 text-rose-700'
+                                          : diasParaVencer <= 30
+                                          ? 'bg-amber-100 text-amber-800'
+                                          : 'bg-emerald-100 text-emerald-800'
+                                      }`}
+                                    >
+                                      {diasParaVencer <= 0 ? 'Expirada' : `${diasParaVencer}d vigentes`}
+                                    </span>
+                                  )}
+                                </div>
 
-                        <FormField
-                          label="Fecha de expedición"
-                          type="date"
-                          required
-                          value={lic.fechaExpedicion}
-                          onChange={(e) => handleLicenseFieldChange(index, 'fechaExpedicion', e.target.value)}
-                          readOnly={isReadOnly}
-                          error={errors[`lic_${index}_fechaExpedicion`]}
-                        />
+                                {!isReadOnly && categoriasDetalle.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveCategory(catIndex)}
+                                    className="px-2.5 py-1 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 flex items-center gap-1 transition cursor-pointer"
+                                  >
+                                    <TrashIcon className="w-3 h-3" />
+                                    <span>Quitar</span>
+                                  </button>
+                                )}
+                              </div>
 
-                        <FormField
-                          label="Fecha de vencimiento"
-                          type="date"
-                          required
-                          value={lic.fechaVencimiento}
-                          onChange={(e) => handleLicenseFieldChange(index, 'fechaVencimiento', e.target.value)}
-                          readOnly={isReadOnly}
-                          error={errors[`lic_${index}_fechaVencimiento`]}
-                        />
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start pt-1">
+                                <FormField
+                                  label="Categoría"
+                                  required
+                                  value={catItem.categoria}
+                                  onChange={(e) => handleCategoryFieldChange(catIndex, 'categoria', e.target.value)}
+                                  readOnly={isReadOnly}
+                                  error={errors[`lic_cat_${catIndex}_categoria`]}
+                                  options={CATEGORIAS_COLOMBIA.map((opt) => ({
+                                    value: opt.id,
+                                    label: `${opt.nombre} — ${opt.descripcion}`,
+                                    disabled: categoriasUsadas.has(opt.id) && opt.id !== catItem.categoria,
+                                  }))}
+                                />
+
+                                <FormField
+                                  label="Fecha de expedición"
+                                  type="date"
+                                  required
+                                  value={catItem.fechaExpedicion}
+                                  onChange={(e) => handleCategoryFieldChange(catIndex, 'fechaExpedicion', e.target.value)}
+                                  readOnly={isReadOnly}
+                                  error={errors[`lic_cat_${catIndex}_fechaExpedicion`]}
+                                />
+
+                                <FormField
+                                  label="Fecha de vencimiento"
+                                  type="date"
+                                  required
+                                  value={catItem.fechaVencimiento}
+                                  onChange={(e) => handleCategoryFieldChange(catIndex, 'fechaVencimiento', e.target.value)}
+                                  readOnly={isReadOnly}
+                                  error={errors[`lic_cat_${catIndex}_fechaVencimiento`]}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
+                      {errors.lic_0_categorias && (
+                        <p className="text-xs text-red-500 mt-1 ml-1">{errors.lic_0_categorias}</p>
+                      )}
+                    </div>
 
-                      {/* Categorías Autorizadas: 4 columnas con espacio amplio */}
-                      <div className="mb-4">
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2">
-                          Categorías autorizadas en Colombia <span className="text-red-500">*</span>{' '}
-                          <span className="text-slate-400 font-normal lowercase">(selecciona una o varias categorías vigentes en el documento físico)</span>
-                        </label>
+                    {/* Fotos de la licencia: Frontal y Trasera */}
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2">
+                        Fotos de la licencia de conducción (Frontal y Trasera)
+                      </label>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-xs font-semibold text-slate-700 mb-1.5">Foto frontal</p>
+                          <LicenseDropzone
+                            file={lic.fileObjFrontal || lic.fotoLicenciaFrontal}
+                            readOnly={isReadOnly}
+                            onFileChange={(newFile) => {
+                              handleLicenseFieldChange(0, 'fileObjFrontal', newFile);
+                              if (!newFile) handleLicenseFieldChange(0, 'fotoLicenciaFrontal', null);
+                            }}
+                            onZoom={(imgUrl) => setZoomImage(imgUrl)}
+                          />
+                        </div>
 
-                        {isReadOnly ? (
-                          <div className="flex flex-wrap gap-2">
-                            {lic.categorias.map((c) => (
-                              <span
-                                key={c}
-                                className="px-3 py-1 rounded-lg text-xs font-bold bg-cyan-100 text-cyan-900 border border-cyan-200"
-                              >
-                                {c}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-3">
-                            {CATEGORIAS_COLOMBIA.map((cat) => {
-                              const isSelected = lic.categorias?.includes(cat.id);
-                              return (
-                                <button
-                                  key={cat.id}
-                                  type="button"
-                                  onClick={() => toggleLicenseCategory(index, cat.id)}
-                                  className={`p-3 rounded-xl text-left border transition cursor-pointer ${
-                                    isSelected
-                                      ? 'bg-cyan-50 border-cyan-500 text-cyan-900 ring-2 ring-cyan-400/30'
-                                      : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
-                                  }`}
-                                >
-                                  <div className="flex items-center justify-between">
-                                    <span className="font-bold text-sm text-slate-900">{cat.nombre}</span>
-                                    {isSelected && <CheckIcon className="w-4 h-4 text-cyan-600" />}
-                                  </div>
-                                  <p className="text-xs text-slate-500 mt-1 leading-snug">
-                                    {cat.descripcion}
-                                  </p>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                        {errors[`lic_${index}_categorias`] && (
-                          <p className="text-xs text-red-500 mt-1 ml-1">{errors[`lic_${index}_categorias`]}</p>
-                        )}
-                      </div>
-
-                      {/* Foto o documento digital */}
-                      <div>
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                          Documento digital o foto de la licencia
-                        </label>
-                        <LicenseDropzone
-                          file={lic.fileObj || lic.fotoLicencia}
-                          readOnly={isReadOnly}
-                          onFileChange={(newFile) => handleLicenseFieldChange(index, 'fileObj', newFile)}
-                          onZoom={(imgUrl) => setZoomImage(imgUrl)}
-                        />
+                        <div>
+                          <p className="text-xs font-semibold text-slate-700 mb-1.5">Foto trasera</p>
+                          <LicenseDropzone
+                            file={lic.fileObjTrasera || lic.fotoLicenciaTrasera}
+                            readOnly={isReadOnly}
+                            onFileChange={(newFile) => {
+                              handleLicenseFieldChange(0, 'fileObjTrasera', newFile);
+                              if (!newFile) handleLicenseFieldChange(0, 'fotoLicenciaTrasera', null);
+                            }}
+                            onZoom={(imgUrl) => setZoomImage(imgUrl)}
+                          />
+                        </div>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+                  </div>
+                );
+              })()}
             </div>
 
           </div>

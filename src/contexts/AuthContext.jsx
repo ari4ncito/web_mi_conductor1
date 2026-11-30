@@ -70,6 +70,7 @@ export function AuthProvider({ children }) {
                     nombre: data.nombre,
                     apellido: data.apellido,
                     correo: data.correo,
+                    fotoPerfil: data.fotoPerfil || data.foto || data.avatar || "",
                     rol: rolStr,
                     permisos: combinedPermisos
                 });

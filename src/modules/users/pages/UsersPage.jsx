@@ -142,6 +142,29 @@ export default function UsersPage() {
         return String(nombreRol).trim().toUpperCase() === "SUPERADMINISTRADOR";
     }, []);
 
+    const isSelfUser = useCallback((u) => {
+        if (!u || !currentUser) return false;
+        const currentId = currentUser?.id || currentUser?._id;
+        const currentEmail = currentUser?.correo?.toLowerCase();
+        const userEmail = u?.correo?.toLowerCase();
+        return Boolean(
+            (currentId && (u._id === currentId || u.id === currentId)) ||
+            (currentEmail && userEmail && currentEmail === userEmail)
+        );
+    }, [currentUser]);
+
+    const hasActiveSession = useCallback((u) => {
+        if (!u) return false;
+        return Boolean(
+            u.sesionActiva ||
+            u.enLinea ||
+            u.isOnline ||
+            u.online ||
+            u.hasActiveSession ||
+            u.activeSession
+        );
+    }, []);
+
     const handleView = useCallback((user) => {
         setSelectedUser(user);
         setShowDetails(true);
@@ -156,9 +179,25 @@ export default function UsersPage() {
             });
             return;
         }
+        if (isSelfUser(user)) {
+            addAlert({
+                type: "warning",
+                title: "Acción no permitida",
+                message: "No puedes editar tus propios datos desde la tabla de usuarios. Hazlo desde tu perfil.",
+            });
+            return;
+        }
+        if (hasActiveSession(user)) {
+            addAlert({
+                type: "warning",
+                title: "Usuario con sesión activa",
+                message: "No se pueden editar los datos personales de un usuario que tiene la sesión iniciada.",
+            });
+            return;
+        }
         setSelectedUser(user);
         setShowEdit(true);
-    }, [isSuperAdminUser, addAlert]);
+    }, [isSuperAdminUser, isSelfUser, hasActiveSession, addAlert]);
 
     const handleDelete = useCallback((user) => {
         if (isSuperAdminUser(user)) {
