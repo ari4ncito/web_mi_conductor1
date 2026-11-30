@@ -306,7 +306,7 @@ const DriverTable = memo(function DriverTable({
               Conductor
             </th>
             <th style={{ padding: "12px 18px", fontSize: 12, fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: "0.05em", textAlign: "center" }}>
-              Licencias
+              Licencia
             </th>
             <th style={{ padding: "12px 18px", fontSize: 12, fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: "0.05em", textAlign: "center" }}>
               Estado Licencia
@@ -487,10 +487,10 @@ const DriverTable = memo(function DriverTable({
                         e.currentTarget.style.background = "#fff7ed";
                         e.currentTarget.style.borderColor = "#ffedd5";
                       }}
-                      title="Ver todas las licencias del conductor"
+                      title="Ver licencia del conductor"
                     >
                       <DocumentIconSm />
-                      <span>Ver licencias</span>
+                      <span>Ver licencia</span>
                     </button>
                   </td>
 

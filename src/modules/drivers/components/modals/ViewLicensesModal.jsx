@@ -45,34 +45,87 @@ export default function ViewLicensesModal({ driver, open, onClose }) {
   const tipoDoc = usr.tipoDocumento || driver.tipoDocumento || 'CC';
   const doc = usr.documento || driver.documento || 'N/A';
 
-  // Consolidar lista de licencias
-  let listaLicencias = [];
-  if (Array.isArray(driver.licencias) && driver.licencias.length > 0) {
-    listaLicencias = driver.licencias;
-  } else if (driver.licencia) {
-    let cats = [];
-    if (Array.isArray(driver.categoriasLicencia) && driver.categoriasLicencia.length > 0) {
-      cats = driver.categoriasLicencia;
-    } else if (driver.categoriaLicencia) {
-      cats = [driver.categoriaLicencia];
-    } else {
-      cats = ['B1'];
-    }
+  // Consolidar licencia única con sus categorías y fotos (frontal y trasera)
+  const licBase = Array.isArray(driver.licencias) && driver.licencias.length > 0 ? driver.licencias[0] : null;
+  const numero = licBase?.numero || licBase?.licencia || driver.licencia || '';
+  const lugarExpedicion = licBase?.lugarExpedicion || driver.lugarExpedicion || '';
+  const fotoFrontal = licBase?.fotoLicenciaFrontal || licBase?.fotoLicencia || driver.fotoLicenciaFrontal || driver.fotoLicencia || null;
+  const fotoTrasera = licBase?.fotoLicenciaTrasera || driver.fotoLicenciaTrasera || null;
 
-    listaLicencias = [
-      {
-        numero: driver.licencia,
-        categoria: driver.categoriaLicencia || cats[0] || 'B1',
-        categorias: cats,
-        fechaExpedicion: driver.fechaExpedicion,
-        fechaVencimiento: driver.fechaVencimiento,
-        lugarExpedicion: driver.lugarExpedicion || '',
-        fotoLicencia: driver.fotoLicencia || null,
-      },
-    ];
+  let categoriasDetalle = [];
+  if (Array.isArray(licBase?.categoriasDetalle) && licBase.categoriasDetalle.length > 0) {
+    categoriasDetalle = licBase.categoriasDetalle;
+  } else if (Array.isArray(driver.categoriasDetalle) && driver.categoriasDetalle.length > 0) {
+    categoriasDetalle = driver.categoriasDetalle;
+  } else if (Array.isArray(driver.licencias) && driver.licencias.length > 0) {
+    const mapByCat = new Map();
+    driver.licencias.forEach((l) => {
+      const cats =
+        Array.isArray(l.categorias) && l.categorias.length > 0
+          ? l.categorias
+          : Array.isArray(l.categoriasLicencia) && l.categoriasLicencia.length > 0
+          ? l.categoriasLicencia
+          : [l.categoria || 'B1'];
+      cats.forEach((c) => {
+        if (!mapByCat.has(c)) {
+          mapByCat.set(c, {
+            categoria: c,
+            fechaExpedicion: l.fechaExpedicion,
+            fechaVencimiento: l.fechaVencimiento,
+          });
+        }
+      });
+    });
+    categoriasDetalle = Array.from(mapByCat.values());
+  } else if (numero) {
+    const cats =
+      Array.isArray(driver.categoriasLicencia) && driver.categoriasLicencia.length > 0
+        ? driver.categoriasLicencia
+        : driver.categoriaLicencia
+        ? [driver.categoriaLicencia]
+        : ['B1'];
+    categoriasDetalle = cats.map((c) => ({
+      categoria: c,
+      fechaExpedicion: driver.fechaExpedicion,
+      fechaVencimiento: driver.fechaVencimiento,
+    }));
   }
 
   const hoy = new Date();
+
+  const renderVigenciaBadge = (fechaVencimiento) => {
+    const fechaVenc = fechaVencimiento ? new Date(fechaVencimiento) : null;
+    const dias = fechaVenc && !Number.isNaN(fechaVenc.getTime())
+      ? Math.ceil((fechaVenc - hoy) / (1000 * 60 * 60 * 24))
+      : null;
+
+    if (dias === null) {
+      return (
+        <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600">
+          Sin vigencia
+        </span>
+      );
+    }
+    if (dias <= 0) {
+      return (
+        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-200 inline-flex items-center gap-1">
+          ✕ Vencida hace {Math.abs(dias)}d
+        </span>
+      );
+    }
+    if (dias <= 30) {
+      return (
+        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200 inline-flex items-center gap-1">
+          <MdWarning className="text-amber-600 text-xs" /> Vence en {dias}d
+        </span>
+      );
+    }
+    return (
+      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+        ✓ Válida ({dias}d vigentes)
+      </span>
+    );
+  };
 
   return (
     <>
@@ -96,10 +149,10 @@ export default function ViewLicensesModal({ driver, open, onClose }) {
               <div>
                 <div className="flex items-center gap-2">
                   <h2 id="modal-title-view-licenses" className="text-lg font-bold text-[#11384a]" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
-                    Licencias de Conducción
+                    Licencia de Conducción
                   </h2>
                   <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-cyan-100 text-cyan-800">
-                    {listaLicencias.length} {listaLicencias.length === 1 ? 'licencia' : 'licencias'}
+                    {categoriasDetalle.length} {categoriasDetalle.length === 1 ? 'categoría' : 'categorías'}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -118,131 +171,134 @@ export default function ViewLicensesModal({ driver, open, onClose }) {
             </button>
           </div>
 
-          {/* LISTA DE LICENCIAS */}
+          {/* CONTENIDO DE LA LICENCIA ÚNICA */}
           <div className="px-6 py-5 space-y-4">
-            {listaLicencias.length === 0 ? (
+            {!numero ? (
               <div className="p-8 text-center text-slate-400 text-xs">
-                No hay licencias registradas para este conductor.
+                No hay licencia registrada para este conductor.
               </div>
             ) : (
-              listaLicencias.map((lic, index) => {
-                const numero = lic.numero || lic.licencia || 'N/A';
+              <div className="p-5 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-5">
+                {/* Datos generales */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-slate-100">
+                  <div>
+                    <span className="text-slate-400 font-semibold block text-[10.5px] uppercase tracking-wider">
+                      Número de licencia
+                    </span>
+                    <span className="text-slate-900 font-bold text-base tracking-wide mt-0.5 block">
+                      {numero}
+                    </span>
+                  </div>
 
-                let cats = [];
-                if (Array.isArray(lic.categorias) && lic.categorias.length > 0) cats = lic.categorias;
-                else if (Array.isArray(lic.categoriasLicencia) && lic.categoriasLicencia.length > 0) cats = lic.categoriasLicencia;
-                else if (lic.categoria) cats = [lic.categoria];
-                else cats = ['B1'];
+                  <div>
+                    <span className="text-slate-400 font-semibold block text-[10.5px] uppercase tracking-wider">
+                      Secretaría / Organismo de expedición
+                    </span>
+                    <span className="text-slate-700 font-semibold text-sm mt-0.5 block">
+                      {lugarExpedicion || 'No registrado'}
+                    </span>
+                  </div>
+                </div>
 
-                const fechaVenc = lic.fechaVencimiento ? new Date(lic.fechaVencimiento) : null;
-                const diasParaVencer = fechaVenc ? Math.ceil((fechaVenc - hoy) / (1000 * 60 * 60 * 24)) : null;
-
-                const foto = lic.fotoLicencia || (index === 0 ? driver.fotoLicencia : null);
-
-                return (
-                  <div
-                    key={index}
-                    className="p-4 rounded-2xl border border-slate-200 bg-white shadow-2xs hover:border-slate-300 transition"
-                  >
-                    {/* Header de la tarjeta */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-100">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                          {index === 0 ? 'Licencia Principal' : `Licencia #${index + 1}`}
-                        </span>
-                        {index === 0 && (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                            ★ Principal
+                {/* Categorías y vigencias */}
+                <div>
+                  <span className="text-slate-500 font-bold block text-[11px] uppercase tracking-wider mb-2.5">
+                    Categorías autorizadas y vigencias
+                  </span>
+                  <div className="space-y-2.5">
+                    {categoriasDetalle.map((cat, idx) => (
+                      <div
+                        key={`${cat.categoria}-${idx}`}
+                        className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-4 gap-3 items-center text-xs"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-cyan-100 text-cyan-900 border border-cyan-200">
+                            {cat.categoria}
                           </span>
-                        )}
-                      </div>
+                        </div>
 
-                      {/* Estado de vigencia */}
-                      <div>
-                        {diasParaVencer === null ? (
-                          <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-600">
-                            Sin vigencia
-                          </span>
-                        ) : diasParaVencer <= 0 ? (
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700 border border-rose-200 flex items-center gap-1">
-                            ✕ Vencida hace {Math.abs(diasParaVencer)} días
-                          </span>
-                        ) : diasParaVencer <= 30 ? (
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200 inline-flex items-center gap-1">
-                            <MdWarning className="text-amber-600 text-xs" /> Vence en {diasParaVencer} días
-                          </span>
-                        ) : (
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                            ✓ Válida ({diasParaVencer}d vigentes)
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                        <div>
+                          <span className="text-slate-400 font-medium block text-[10px] uppercase">Expedición</span>
+                          <span className="text-slate-700 font-semibold">{formatearFecha(cat.fechaExpedicion)}</span>
+                        </div>
 
-                    {/* Datos de la licencia */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs mb-3">
-                      <div>
-                        <span className="text-slate-400 font-medium block text-[10.5px]">NÚMERO DE LICENCIA</span>
-                        <span className="text-slate-900 font-bold text-sm tracking-wide">{numero}</span>
-                      </div>
+                        <div>
+                          <span className="text-slate-400 font-medium block text-[10px] uppercase">Vencimiento</span>
+                          <span className="text-slate-900 font-bold">{formatearFecha(cat.fechaVencimiento)}</span>
+                        </div>
 
-                      <div>
-                        <span className="text-slate-400 font-medium block text-[10.5px]">CATEGORÍAS AUTORIZADAS</span>
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {cats.map((c) => (
-                            <span
-                              key={c}
-                              className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-cyan-50 text-cyan-800 border border-cyan-200"
-                            >
-                              {c}
-                            </span>
-                          ))}
+                        <div className="sm:text-right">
+                          {renderVigenciaBadge(cat.fechaVencimiento)}
                         </div>
                       </div>
+                    ))}
+                  </div>
+                </div>
 
-                      <div>
-                        <span className="text-slate-400 font-medium block text-[10.5px]">FECHA DE EXPEDICIÓN</span>
-                        <span className="text-slate-700 font-medium">{formatearFecha(lic.fechaExpedicion)}</span>
+                {/* Fotos de la licencia: Frontal y Trasera */}
+                <div className="pt-4 border-t border-slate-100">
+                  <span className="text-slate-500 font-bold block text-[11px] uppercase tracking-wider mb-3">
+                    Documento digital de la licencia (Frontal y Trasera)
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {fotoFrontal ? (
+                      <div className="min-h-[82px] p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center gap-3">
+                        <img
+                          src={fotoFrontal}
+                          alt={`Licencia ${numero} frontal`}
+                          className="w-20 h-14 object-cover rounded-lg border border-slate-200 cursor-pointer hover:opacity-90 transition shrink-0"
+                          onClick={() => setZoomImg(fotoFrontal)}
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-slate-800">Foto frontal</p>
+                          <button
+                            type="button"
+                            onClick={() => setZoomImg(fotoFrontal)}
+                            className="text-xs text-orange-600 hover:text-orange-700 font-semibold cursor-pointer underline mt-0.5"
+                          >
+                            Ver completa
+                          </button>
+                        </div>
                       </div>
-
-                      <div>
-                        <span className="text-slate-400 font-medium block text-[10.5px]">FECHA DE VENCIMIENTO</span>
-                        <span className="text-slate-800 font-bold">{formatearFecha(lic.fechaVencimiento)}</span>
-                      </div>
-                    </div>
-
-                    {/* Lugar de expedición si existe */}
-                    {lic.lugarExpedicion && (
-                      <div className="text-xs mb-2 text-slate-500">
-                        <span className="text-slate-400 font-medium mr-1 text-[10.5px]">SECRETARÍA / ORGANISMO:</span>
-                        <span className="font-medium text-slate-700">{lic.lugarExpedicion}</span>
+                    ) : (
+                      <div className="min-h-[82px] p-3 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 flex items-center justify-center text-center">
+                        <div>
+                          <p className="text-xs font-bold text-slate-600">Foto frontal</p>
+                          <p className="text-[11px] text-slate-400 mt-0.5">Sin foto adjunta</p>
+                        </div>
                       </div>
                     )}
 
-                    {/* Foto de la licencia si existe */}
-                    {foto && (
-                      <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center gap-3">
+                    {fotoTrasera ? (
+                      <div className="min-h-[82px] p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center gap-3">
                         <img
-                          src={foto}
-                          alt={`Licencia ${numero}`}
-                          className="w-20 h-14 object-cover rounded-lg border border-slate-200 cursor-pointer hover:opacity-90 transition"
-                          onClick={() => setZoomImg(foto)}
+                          src={fotoTrasera}
+                          alt={`Licencia ${numero} trasera`}
+                          className="w-20 h-14 object-cover rounded-lg border border-slate-200 cursor-pointer hover:opacity-90 transition shrink-0"
+                          onClick={() => setZoomImg(fotoTrasera)}
                         />
-                        <div>
-                          <p className="text-xs font-bold text-slate-700">Documento digital adjunto</p>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-slate-800">Foto trasera</p>
                           <button
                             type="button"
-                            onClick={() => setZoomImg(foto)}
+                            onClick={() => setZoomImg(fotoTrasera)}
                             className="text-xs text-orange-600 hover:text-orange-700 font-semibold cursor-pointer underline mt-0.5"
                           >
-                            Ver documento completo
+                            Ver completa
                           </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="min-h-[82px] p-3 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 flex items-center justify-center text-center">
+                        <div>
+                          <p className="text-xs font-bold text-slate-600">Foto trasera</p>
+                          <p className="text-[11px] text-slate-400 mt-0.5">Sin foto adjunta</p>
                         </div>
                       </div>
                     )}
                   </div>
-                );
-              })
+                </div>
+              </div>
             )}
           </div>
 

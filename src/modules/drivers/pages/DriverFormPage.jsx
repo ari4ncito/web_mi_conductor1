@@ -239,8 +239,8 @@ function LicenseDropzone({
 
   if (preview) {
     return (
-      <div className="relative rounded-xl overflow-hidden border border-slate-200 shadow-xs bg-slate-50 p-2">
-        <div className="flex items-center justify-between gap-3">
+      <div className="relative h-[88px] rounded-xl overflow-hidden border border-slate-200 shadow-xs bg-slate-50 px-3 flex items-center">
+        <div className="w-full flex items-center justify-between gap-3">
           <div
             className="flex items-center gap-2.5 cursor-pointer group min-w-0"
             onClick={() => onZoom && onZoom(preview)}
@@ -249,7 +249,7 @@ function LicenseDropzone({
             <img
               src={preview}
               alt="Licencia"
-              className="w-14 h-10 object-cover rounded-md border border-slate-200 group-hover:opacity-90 transition shrink-0"
+              className="w-16 h-12 object-cover rounded-md border border-slate-200 group-hover:opacity-90 transition shrink-0"
             />
             <div className="min-w-0">
               <p className="text-xs font-bold text-slate-800 truncate group-hover:text-orange-600 transition">
@@ -265,7 +265,7 @@ function LicenseDropzone({
             <button
               type="button"
               onClick={() => onZoom && onZoom(preview)}
-              className="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition"
+              className="px-2.5 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
             >
               Ver foto
             </button>
@@ -273,7 +273,7 @@ function LicenseDropzone({
               <button
                 type="button"
                 onClick={() => onFileChange(null)}
-                className="w-7 h-7 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center transition"
+                className="w-7 h-7 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center transition cursor-pointer"
                 title="Quitar foto"
               >
                 <TrashIcon className="w-3.5 h-3.5" />
@@ -287,7 +287,7 @@ function LicenseDropzone({
 
   if (readOnly) {
     return (
-      <div className="p-2.5 rounded-xl border border-dashed border-slate-200 bg-slate-50 text-center text-xs text-slate-400">
+      <div className="h-[88px] px-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 flex items-center justify-center text-center text-xs text-slate-400">
         Sin documento digital adjunto
       </div>
     );
@@ -296,13 +296,13 @@ function LicenseDropzone({
   return (
     <div
       {...getRootProps()}
-      className={`border-2 border-dashed rounded-xl p-3 sm:p-3.5 text-center cursor-pointer transition ${
+      className={`h-[88px] border-2 border-dashed rounded-xl px-3 flex flex-col items-center justify-center text-center cursor-pointer transition ${
         isDragActive ? 'border-orange-500 bg-orange-50/50' : 'border-slate-200 hover:border-slate-300 bg-white'
       }`}
     >
       <input {...getInputProps()} />
       <UploadIcon className="w-4 h-4 text-slate-400 mx-auto mb-1" />
-      <p className="text-xs text-slate-700 font-semibold">
+      <p className="text-xs text-slate-700 font-semibold leading-tight">
         Arrastra aquí la foto de la licencia o haz clic para subir
       </p>
       <p className="text-[10px] text-slate-400 mt-0.5">Formatos admitidos: PNG, JPG, JPEG, WEBP (hasta 5 MB)</p>
