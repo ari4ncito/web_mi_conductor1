@@ -749,15 +749,25 @@ function DriverSelectField({
 
         {/* Floating Label */}
         {label && (
-          <label
-            htmlFor={id}
-            className={`absolute -top-2 left-3 bg-white px-1.5 text-[10px] font-bold uppercase tracking-wider rounded ${
-              hasError ? "text-red-500 font-extrabold" : "text-slate-500"
-            }`}
-          >
-            {label}
-            {required && !readOnly && <span className="text-red-500 ml-1 font-extrabold">*</span>}
-          </label>
+          readOnly ? (
+            <span
+              className={`absolute -top-2 left-3 bg-white px-1.5 text-[10px] font-bold uppercase tracking-wider rounded ${
+                hasError ? "text-red-500 font-extrabold" : "text-slate-500"
+              }`}
+            >
+              {label}
+            </span>
+          ) : (
+            <label
+              htmlFor={id}
+              className={`absolute -top-2 left-3 bg-white px-1.5 text-[10px] font-bold uppercase tracking-wider rounded ${
+                hasError ? "text-red-500 font-extrabold" : "text-slate-500"
+              }`}
+            >
+              {label}
+              {required && !readOnly && <span className="text-red-500 ml-1 font-extrabold">*</span>}
+            </label>
+          )
         )}
       </div>
 
