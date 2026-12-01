@@ -112,6 +112,9 @@ function SearchPill({ value, onChange }) {
       </span>
 
       <input
+        id="sr-search-input"
+        name="searchRequest"
+        aria-label="Buscar solicitud"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Buscar solicitud..."
@@ -216,6 +219,9 @@ export default function ServiceRequestsPage({
 
             <div style={{ position: 'relative', minWidth: 160 }}>
               <select
+                id="sr-filter-status"
+                name="filterStatus"
+                aria-label="Filtrar solicitudes por estado"
                 value={filterStatus}
                 onChange={(e) => {
                   onFilterStatusChange(e.target.value);

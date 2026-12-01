@@ -1003,14 +1003,14 @@ export default function IncidentRegisterView({
     if (field === "motivoOtro") {
       if (nextForm.tipo === "OTRO") {
         if (!trimmed) return "Escribe el motivo de la novedad.";
+        if (/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s.,-]/.test(trimmed)) {
+          return "No se admiten caracteres especiales en este campo.";
+        }
         if (trimmed.length < MIN_MOTIVO_OTRO) {
           return `Ingresa al menos ${MIN_MOTIVO_OTRO} caracteres.`;
         }
         if (trimmed.length > MAX_MOTIVO_OTRO) {
           return `Máximo ${MAX_MOTIVO_OTRO} caracteres.`;
-        }
-        if (/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s.,-]/.test(trimmed)) {
-          return "No se admiten caracteres especiales en este campo.";
         }
       }
       return "";
@@ -1064,12 +1064,27 @@ export default function IncidentRegisterView({
 
   const handleFieldChange = (field) => (e) => {
     const rawValue = e.target.value;
-    const value = field === "motivoOtro" ? rawValue.slice(0, MAX_MOTIVO_OTRO) : rawValue;
-    const nextForm = { ...form, [field]: value };
+    if (field === "motivoOtro") {
+      const hadInvalidChars = /[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s.,-]/.test(rawValue);
+      const sanitized = rawValue
+        .replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s.,-]/g, "")
+        .slice(0, MAX_MOTIVO_OTRO);
+      const nextForm = { ...form, motivoOtro: sanitized };
+      setForm(nextForm);
+      setErrors((prev) => ({
+        ...prev,
+        motivoOtro: hadInvalidChars
+          ? "No se admiten caracteres especiales en este campo."
+          : validarCampo("motivoOtro", sanitized, nextForm),
+      }));
+      return;
+    }
+
+    const nextForm = { ...form, [field]: rawValue };
     setForm(nextForm);
     setErrors((prev) => ({
       ...prev,
-      [field]: validarCampo(field, value, nextForm),
+      [field]: validarCampo(field, rawValue, nextForm),
     }));
   };
 
@@ -1648,11 +1663,16 @@ export default function IncidentRegisterView({
 
             {/* Carga de Fotos de Evidencia (subida de archivos, no URL) */}
             <div className="mt-2">
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+              <label
+                htmlFor="inc-field-fotos"
+                className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2"
+              >
                 FOTOS DE EVIDENCIA (OPCIONAL · MÁX. {MAX_FOTOS} IMÁGENES)
               </label>
 
               <input
+                id="inc-field-fotos"
+                name="fotosEvidencia"
                 ref={fileInputRef}
                 type="file"
                 accept="image/*"

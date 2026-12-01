@@ -556,9 +556,9 @@ export default function IncidentDetailMainView({
           </div>
 
           <div className="mt-2">
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
               DESCRIPCIÓN DEL INCIDENTE
-            </label>
+            </span>
             <div className="w-full p-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-sm font-medium leading-relaxed select-all">
               {incident?.descripcion || "Sin descripción adicional."}
             </div>

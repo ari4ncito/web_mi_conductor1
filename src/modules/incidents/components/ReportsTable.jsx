@@ -243,6 +243,9 @@ const ReportsTable = ({
               </span>
 
               <input
+                id="inc-search-input"
+                name="searchIncident"
+                aria-label="Buscar novedad"
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
@@ -265,6 +268,9 @@ const ReportsTable = ({
           {/* Selector de estado exactamente como en Vehículos */}
           <div style={{ position: 'relative', minWidth: 160 }}>
             <select
+              id="inc-filter-status"
+              name="filterStatus"
+              aria-label="Filtrar novedades por estado"
               value={filterStatus}
               onChange={(e) => {
                 setFilterStatus(e.target.value);
