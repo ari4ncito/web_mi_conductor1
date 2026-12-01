@@ -282,6 +282,8 @@ export default function Login() {
 
           <label className="flex items-center gap-2 text-[#FCEFEF]/60 [.auth-light_&]:text-[#4D555B] cursor-pointer">
             <input
+              id="login-remember-me"
+              name="rememberMe"
               type="checkbox"
               checked={rememberMe}
               onChange={(e) => {
