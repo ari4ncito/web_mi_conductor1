@@ -1,19 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext.jsx'
+import logoMiConductor from '../../../assets/logo-mi-conductor.png'
 
 const colors = {
   background: '#06293a',
   backgroundDeep: '#041c2a',
-  surfaceActive: '#0a3042',
-  text: '#8aa3b0',
-  textStrong: '#dfe9ec',
-  textMuted: '#6f8793',
+  surfaceActive: 'rgba(255, 165, 61, 0.12)',
+  text: '#a3bac6',
+  textStrong: '#f1f5f9',
+  textMuted: '#94aebc',
   accent: '#ffa53d',
-  border: 'rgba(255, 255, 255, 0.05)',
-  borderSoft: 'rgba(255, 255, 255, 0.08)',
-  icon: '#6f8b96',
-  iconStrong: '#cfe5ef',
+  border: 'rgba(255, 255, 255, 0.07)',
+  borderSoft: 'rgba(255, 255, 255, 0.1)',
+  icon: '#7f9ca8',
+  iconStrong: '#ffa53d',
 }
 
 function IconShell({ children, size = 24, color = colors.icon, style }) {
@@ -41,7 +42,7 @@ function ChevronIcon({ direction = 'down', color = colors.icon, size = 14 }) {
 
   return (
     <IconShell size={size} color={color}>
-      <svg viewBox="0 0 14 14" width={size} height={size} style={{ transform: rotate }}>
+      <svg viewBox="0 0 14 14" width={size} height={size} style={{ transform: rotate, transition: 'transform 0.22s ease' }}>
         <path
           d="M3 5.25L7 9.25L11 5.25"
           fill="none"
@@ -228,44 +229,36 @@ function PlusCircleIcon({ color = colors.backgroundDeep }) {
 
 function BrandMark({ collapsed }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: collapsed ? 'center' : undefined, position: 'relative' }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
       <div
         style={{
-          width: 40,
-          height: 40,
-          borderRadius: 10,
-          background: colors.accent,
-          color: colors.backgroundDeep,
+          width: collapsed ? 42 : 128,
+          height: collapsed ? 42 : 128,
+          borderRadius: '50%',
+          overflow: 'hidden',
+          border: '3px solid #ffa53d',
+          boxShadow: '0 12px 28px rgba(0, 0, 0, 0.45), 0 0 22px rgba(255, 165, 61, 0.24)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          fontSize: 15,
-          fontWeight: 800,
-          letterSpacing: '0.02em',
           flex: '0 0 auto',
-          boxShadow: '0 10px 22px rgba(255, 165, 61, 0.18)',
+          background: colors.backgroundDeep,
         }}
       >
-        MC
+        <img
+          src={logoMiConductor}
+          alt="Mi Conductor"
+          width={collapsed ? 42 : 128}
+          height={collapsed ? 42 : 128}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            transform: 'scale(1.07)',
+            display: 'block',
+          }}
+        />
       </div>
-      {!collapsed && (
-        <div style={{ minWidth: 0 }}>
-          <div
-            style={{
-              fontFamily: 'Arial, Helvetica, sans-serif',
-              color: colors.accent,
-              fontSize: 22,
-              lineHeight: 0.95,
-              fontWeight: 700,
-              letterSpacing: '-0.03em',
-            }}
-          >
-            Mi
-            <br />
-            Conductor
-          </div>
-        </div>
-      )}
     </div>
   )
 }
@@ -274,6 +267,7 @@ function SectionToggle({ icon, label, expanded = false, onToggle, collapsed, act
   return (
     <div>
       <div
+        className="mc-nav-item"
         onClick={onToggle}
         role="button"
         tabIndex={0}
@@ -282,17 +276,17 @@ function SectionToggle({ icon, label, expanded = false, onToggle, collapsed, act
         aria-expanded={expanded}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle?.(); } }}
         style={{
-          minHeight: 36,
+          minHeight: 42,
           display: 'flex',
           alignItems: 'center',
           justifyContent: collapsed ? 'center' : 'space-between',
           gap: 10,
-          padding: collapsed ? '0' : '0 0 0 12px',
-          paddingRight: collapsed ? 0 : 10,
+          padding: collapsed ? '0' : '0 12px',
           cursor: 'pointer',
           borderRadius: 12,
-          background: active ? 'rgba(255,255,255,0.04)' : 'transparent',
-          transition: 'background 0.2s ease',
+          background: active ? 'rgba(255, 165, 61, 0.1)' : 'transparent',
+          border: active ? '1px solid rgba(255, 165, 61, 0.2)' : '1px solid transparent',
+          transition: 'background 0.2s ease, border-color 0.2s ease',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: collapsed ? 0 : 10, justifyContent: collapsed ? 'center' : undefined, minWidth: 0 }}>
@@ -325,6 +319,7 @@ function SubLink({ icon, label, to, end = false, collapsed }) {
     <NavLink
       to={to}
       end={end}
+      className="mc-sub-link"
       title={collapsed ? label : undefined}
       aria-label={collapsed ? label : undefined}
       style={({ isActive }) => ({
@@ -383,11 +378,11 @@ function SubLink({ icon, label, to, end = false, collapsed }) {
 function SectionButton({ icon, label, to, collapsed, active = false, onClick }) {
   const sharedStyle = {
     width: '100%',
-    minHeight: 38,
-    border: 0,
-    background: active ? 'rgba(255,255,255,0.04)' : 'transparent',
+    minHeight: 42,
+    border: active ? '1px solid rgba(255, 165, 61, 0.22)' : '1px solid transparent',
+    background: active ? colors.surfaceActive : 'transparent',
     color: active ? colors.textStrong : colors.text,
-    padding: collapsed ? '0' : '0 0 0 12px',
+    padding: collapsed ? '0' : '0 12px',
     margin: 0,
     font: 'inherit',
     textAlign: 'left',
@@ -395,10 +390,11 @@ function SectionButton({ icon, label, to, collapsed, active = false, onClick }) 
     alignItems: 'center',
     justifyContent: collapsed ? 'center' : 'space-between',
     cursor: 'pointer',
-    paddingRight: collapsed ? 0 : 12,
     textDecoration: 'none',
     borderRadius: 12,
-    transition: 'background 0.2s ease, color 0.2s ease',
+    position: 'relative',
+    overflow: 'hidden',
+    transition: 'background 0.2s ease, color 0.2s ease, border-color 0.2s ease',
   }
 
   if (to) {
@@ -406,23 +402,46 @@ function SectionButton({ icon, label, to, collapsed, active = false, onClick }) 
       <NavLink
         to={to}
         onClick={onClick}
+        className="mc-nav-item"
         title={collapsed ? label : undefined}
         aria-label={collapsed ? label : undefined}
         style={({ isActive }) => ({
           ...sharedStyle,
           color: isActive || active ? colors.textStrong : colors.text,
           background: isActive || active ? colors.surfaceActive : 'transparent',
-          boxShadow: isActive || active ? '0 8px 20px rgba(0, 0, 0, 0.18)' : 'none',
+          border: isActive || active ? '1px solid rgba(255, 165, 61, 0.22)' : '1px solid transparent',
+          boxShadow: isActive || active ? '0 8px 20px rgba(0, 0, 0, 0.2)' : 'none',
         })}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: collapsed ? 0 : 10, justifyContent: collapsed ? 'center' : undefined, minWidth: 0 }}>
-          {icon}
-          {!collapsed && (
-            <span style={{ fontSize: 11, lineHeight: 1, letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 700, color: active ? colors.textStrong : colors.textMuted, whiteSpace: 'nowrap' }}>
-              {label}
-            </span>
-          )}
-        </div>
+        {({ isActive }) => (
+          <>
+            {(isActive || active) && (
+              <span
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  top: 6,
+                  bottom: 6,
+                  width: 3,
+                  background: colors.accent,
+                  borderRadius: '0 3px 3px 0',
+                  boxShadow: '0 0 10px rgba(255, 165, 61, 0.6)',
+                }}
+              />
+            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: collapsed ? 0 : 10, justifyContent: collapsed ? 'center' : undefined, minWidth: 0 }}>
+              <span style={{ color: isActive || active ? colors.iconStrong : colors.icon, display: 'inline-flex' }}>
+                {icon}
+              </span>
+              {!collapsed && (
+                <span style={{ fontSize: 11, lineHeight: 1, letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 700, color: isActive || active ? colors.textStrong : colors.textMuted, whiteSpace: 'nowrap' }}>
+                  {label}
+                </span>
+              )}
+            </div>
+          </>
+        )}
       </NavLink>
     )
   }
@@ -467,10 +486,12 @@ const Sidebar = React.memo(function Sidebar({ mobileOpen = false, onCloseMobile,
     return null;
   }, [location.pathname]);
 
-  // Auto-abrir la sección que contiene la ruta activa
+  // Auto-abrir la sección que contiene la ruta activa y cerrar las demás
   useEffect(() => {
     if (activeSection === 'Configuración' || activeSection === 'Servicios' || activeSection === 'Operación') {
       setOpenSection(activeSection);
+    } else {
+      setOpenSection(null);
     }
   }, [activeSection]);
 
@@ -500,6 +521,8 @@ const Sidebar = React.memo(function Sidebar({ mobileOpen = false, onCloseMobile,
       <style>{`
         .mc-sidebar{ scrollbar-width: none; -ms-overflow-style: none; }
         .mc-sidebar::-webkit-scrollbar{ display: none; width: 0; height: 0; }
+        .mc-nav-item:hover { background: rgba(255, 255, 255, 0.06) !important; }
+        .mc-sub-link:hover { background: rgba(255, 255, 255, 0.05) !important; color: #f1f5f9 !important; }
         
         /* En PC / Desktop (>= 1024px): NO mostrar botón de cerrar, SÍ mostrar colapso */
         .mc-sidebar-close-btn {
@@ -575,7 +598,7 @@ const Sidebar = React.memo(function Sidebar({ mobileOpen = false, onCloseMobile,
           flexShrink: 0,
         }}
       >
-        <div style={{ display: 'flex', justifyContent: collapsed ? 'center' : 'flex-end', marginBottom: 6, flexShrink: 0 }}>
+        <div style={{ display: 'flex', justifyContent: collapsed ? 'center' : 'flex-end', marginBottom: collapsed ? 16 : 10, flexShrink: 0 }}>
           {/* Botón cerrar SOLO para móvil/tablet */}
           <button
             type="button"
@@ -640,7 +663,17 @@ const Sidebar = React.memo(function Sidebar({ mobileOpen = false, onCloseMobile,
           <BrandMark collapsed={collapsed} />
         </div>
 
-        <nav style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 6, width: '100%', flex: 1 }}>
+        <div
+          aria-hidden="true"
+          style={{
+            height: 1,
+            margin: collapsed ? '16px 6px 14px' : '18px 8px 16px',
+            background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.14), transparent)',
+            flexShrink: 0,
+          }}
+        />
+
+        <nav style={{ display: 'flex', flexDirection: 'column', gap: 6, width: '100%', flex: 1 }}>
           <SectionButton
             icon={<LayoutDashboardIcon />}
             label="Dashboard"

@@ -298,15 +298,15 @@ const DriverTable = memo(function DriverTable({
   };
 
   return (
-    <div style={{ overflowX: "auto", background: "#ffffff", borderRadius: 16, border: "1px solid #e2e8f0" }}>
-      <table style={{ width: "100%", minWidth: 920, borderCollapse: "collapse", textAlign: "left" }}>
+    <div style={{ overflowX: "hidden", background: "#ffffff", borderRadius: 16, border: "1px solid #e2e8f0" }}>
+      <table style={{ width: "100%", minWidth: 0, borderCollapse: "collapse", textAlign: "left" }}>
         <thead>
           <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
             <th style={{ padding: "12px 18px", fontSize: 12, fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: "0.05em" }}>
               Conductor
             </th>
             <th style={{ padding: "12px 18px", fontSize: 12, fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: "0.05em", textAlign: "center" }}>
-              Licencias
+              Licencia
             </th>
             <th style={{ padding: "12px 18px", fontSize: 12, fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: "0.05em", textAlign: "center" }}>
               Estado Licencia
@@ -487,10 +487,10 @@ const DriverTable = memo(function DriverTable({
                         e.currentTarget.style.background = "#fff7ed";
                         e.currentTarget.style.borderColor = "#ffedd5";
                       }}
-                      title="Ver todas las licencias del conductor"
+                      title="Ver licencia del conductor"
                     >
                       <DocumentIconSm />
-                      <span>Ver licencias</span>
+                      <span>Ver licencia</span>
                     </button>
                   </td>
 
