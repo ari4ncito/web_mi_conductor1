@@ -681,7 +681,7 @@ export default function IncidentManagementPage() {
     // ========================================================
     return (
         <ModulePage
-            label="Módulo de Novedades"
+            label=""
             title="Gestión de Novedades"
         >
             <div className="space-y-4">

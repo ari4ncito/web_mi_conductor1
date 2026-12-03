@@ -1366,10 +1366,6 @@ export default function IncidentRegisterView({
           </button>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Módulo de Novedades
-              </span>
-              <span className="text-slate-300">•</span>
               <span className="text-xs px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider bg-orange-100 text-orange-700">
                 Nuevo Registro
               </span>
