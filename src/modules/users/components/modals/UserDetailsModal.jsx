@@ -248,13 +248,7 @@ export default function UserDetailsModal({
               </h3>
             </div>
 
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: "10px 18px",
-              }}
-            >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4.5 gap-y-2.5">
               {/* 1. Tipo de documento y Documento */}
               <div>
                 <p style={fieldLabelStyle}>Tipo de documento</p>

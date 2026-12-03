@@ -840,6 +840,7 @@ export default function IncidentRegisterView({
     ubicacion: "",
     nuevoDestino: "",
     descripcion: "",
+    observaciones: "",
   });
 
   const [photoItems, setPhotoItems] = useState([]); // [{ id, file, previewUrl }]
@@ -983,7 +984,7 @@ export default function IncidentRegisterView({
   const validarCampo = (field, value, nextForm = form) => {
     const trimmed = String(value ?? "").trim();
 
-    if (field !== "descripcion" && contieneCodigo(String(value ?? ""))) {
+    if (field !== "descripcion" && field !== "observaciones" && contieneCodigo(String(value ?? ""))) {
       return "No se permite ingresar código en este campo.";
     }
 
@@ -1039,6 +1040,16 @@ export default function IncidentRegisterView({
       }
       if (trimmed.length < 5) return "Ingresa al menos 5 caracteres.";
       if (trimmed.length > 1000) return "La descripción no puede superar los 1000 caracteres.";
+      return "";
+    }
+
+    if (field === "observaciones") {
+      if (!trimmed) return "Por favor, describe la solución aplicada a la novedad.";
+      if (contieneInyeccionCodigo(String(value ?? ""))) {
+        return "No se permite ingresar código o scripts en la solución.";
+      }
+      if (trimmed.length < 5) return "Ingresa al menos 5 caracteres.";
+      if (trimmed.length > 1000) return "La solución no puede superar los 1000 caracteres.";
       return "";
     }
 
@@ -1171,6 +1182,7 @@ export default function IncidentRegisterView({
       motivoOtro: "inc-field-motivoOtro",
       ubicacion: "inc-field-ubicacion",
       descripcion: "inc-field-descripcion",
+      observaciones: "admin-incident-notes",
     };
     const elementId = fieldIds[campo];
     if (!elementId) return;
@@ -1204,6 +1216,7 @@ export default function IncidentRegisterView({
       "motivoOtro",
       "ubicacion",
       "descripcion",
+      "observaciones",
     ];
     const nuevosErrores = {};
     camposValidar.forEach((campo) => {
@@ -1293,6 +1306,7 @@ export default function IncidentRegisterView({
       severidad: form.severidad,
       titulo: tituloGenerado,
       descripcion: form.descripcion.trim(),
+      observaciones: form.observaciones.trim(),
       estadoNovedad: "POR_REVISAR",
       solicitud: form.solicitud,
       ubicacion: {
@@ -1338,7 +1352,7 @@ export default function IncidentRegisterView({
   };
 
   return (
-    <div className="p-6 md:p-8 mx-auto">
+    <div className="p-3 sm:p-6 md:p-8 mx-auto max-w-full overflow-x-hidden">
       {/* Top Header & Breadcrumb (idéntico a Registrar Nueva Solicitud) */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div className="flex items-center gap-3">
@@ -1585,7 +1599,7 @@ export default function IncidentRegisterView({
               </div>
 
               <div className="md:col-span-2 my-3">
-                <div className="w-full h-[400px] rounded-2xl overflow-hidden border border-slate-200 shadow-inner relative z-0">
+                <div className="w-full h-[280px] sm:h-[400px] rounded-2xl overflow-hidden border border-slate-200 shadow-inner relative z-0">
                   <MapContainer
                     center={DEFAULT_MAP_CENTER}
                     zoom={13}
@@ -1732,15 +1746,52 @@ export default function IncidentRegisterView({
               )}
             </div>
           </div>
+
+          {/* Card 4: Descripción de la solución de la novedad (idéntico a IncidentDetailMainView) */}
+          <div className="col-span-1 lg:col-span-2 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs flex flex-col">
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+              <h2 className="text-base font-bold text-slate-800">Descripción de la solución de la novedad.</h2>
+            </div>
+            <p className="text-xs text-slate-500 mb-5 ml-3.5">
+              Registro de la solución aplicada y observaciones del administrador para la novedad.
+            </p>
+
+            <div>
+              <label htmlFor="admin-incident-notes" className="block text-[10px] font-bold uppercase tracking-wider text-slate-700 mb-2">
+                NOTAS DEL ADMINISTRADOR *
+              </label>
+              <textarea
+                id="admin-incident-notes"
+                rows={4}
+                value={form.observaciones}
+                onChange={handleFieldChange("observaciones")}
+                onBlur={handleFieldBlur("observaciones")}
+                disabled={isBusy}
+                placeholder="Descripción de la solución de la novedad."
+                className={`w-full p-3.5 rounded-xl border text-xs sm:text-sm text-slate-800 outline-none transition resize-y font-medium ${
+                  errors.observaciones
+                    ? "border-red-500 bg-red-50/40 focus:ring-4 focus:ring-red-100"
+                    : "border-slate-200 bg-white focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                }`}
+              />
+              {errors.observaciones && (
+                <p className="text-xs text-red-600 font-bold mt-1.5 flex items-center gap-1">
+                  <AlertTriangleIcon className="w-3.5 h-3.5 shrink-0" />
+                  {errors.observaciones}
+                </p>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Sticky Bottom Actions Bar (idéntica a Registrar Nueva Solicitud) */}
-        <div className="sticky bottom-4 mt-8 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200/80 shadow-lg flex items-center justify-between gap-4">
+        <div className="sticky bottom-4 mt-8 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200/80 shadow-lg flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={onCancel}
             disabled={isBusy}
-            className="px-6 h-12 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition cursor-pointer disabled:opacity-50"
+            className="w-full sm:w-auto px-6 h-12 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition cursor-pointer disabled:opacity-50"
           >
             Cancelar
           </button>
@@ -1748,7 +1799,7 @@ export default function IncidentRegisterView({
           <button
             type="submit"
             disabled={isBusy}
-            className={`px-8 h-12 rounded-xl border-0 text-white text-sm font-bold transition flex items-center gap-2 cursor-pointer shadow-md ${
+            className={`w-full sm:w-auto justify-center px-8 h-12 rounded-xl border-0 text-white text-sm font-bold transition flex items-center gap-2 cursor-pointer shadow-md ${
               isBusy
                 ? "bg-slate-400 cursor-not-allowed"
                 : "bg-[#ff9a2f] hover:bg-[#f08c23] shadow-[0_4px_14px_rgba(255,154,47,0.35)]"

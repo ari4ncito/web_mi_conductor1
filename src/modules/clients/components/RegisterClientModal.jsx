@@ -10,9 +10,145 @@ import {
   validateDireccion,
   validateFechaNacimientoYEdad,
   validateTipoDocumentoCliente,
+  calcularEdadDesdeFecha,
   normalizeTipoDocumento,
   normalizeDocumento,
 } from '../utils/clientValidators.js';
+import {
+  validarSintaxisDireccion,
+  verificarDireccionTiempoReal,
+  obtenerCoordenadasDireccion,
+} from '../../tracking/services/routing/geocodingService.js';
+
+function useDireccionRealtimeValidation(direccion = '', { enabled = true } = {}) {
+  const normalized = String(direccion || '').trim();
+  const syncResult = validarSintaxisDireccion(normalized, { required: false });
+  const shouldCheck = Boolean(enabled && normalized && syncResult.isValid);
+
+  const [asyncState, setAsyncState] = useState({
+    address: '',
+    status: 'idle',
+    info: null,
+    apiError: '',
+  });
+
+  useEffect(() => {
+    if (!shouldCheck) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await verificarDireccionTiempoReal(normalized, {
+          required: true,
+          signal: controller.signal,
+        });
+
+        if (controller.signal.aborted) return;
+
+        if (res.status === 'verified' && res.verified) {
+          setAsyncState({
+            address: normalized,
+            status: 'verified',
+            info: res,
+            apiError: '',
+          });
+        } else if (res.status === 'provider_error' || res.providerError) {
+          setAsyncState({
+            address: normalized,
+            status: 'provider_error',
+            info: res,
+            apiError: res.error || 'Fallo temporal del proveedor de geocodificación.',
+          });
+        } else {
+          setAsyncState({
+            address: normalized,
+            status: 'invalid',
+            info: null,
+            apiError:
+              res.error ||
+              'No encontramos esa dirección en la malla vial. Verifica la vía y el número.',
+          });
+        }
+      } catch (err) {
+        if (controller.signal.aborted || err?.name === 'AbortError') return;
+        setAsyncState({
+          address: normalized,
+          status: 'provider_error',
+          info: null,
+          apiError: 'Fallo temporal de conexión con el proveedor de geocodificación.',
+        });
+      }
+    }, 400);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [normalized, shouldCheck]);
+
+  const effectiveStatus = !shouldCheck
+    ? 'idle'
+    : asyncState.address === normalized
+      ? asyncState.status
+      : 'checking';
+  const effectiveInfo =
+    shouldCheck && asyncState.address === normalized ? asyncState.info : null;
+  const effectiveApiError =
+    shouldCheck && asyncState.address === normalized ? asyncState.apiError : '';
+
+  return {
+    status: effectiveStatus,
+    syntaxValid: syncResult.syntaxValid,
+    verified: effectiveStatus === 'verified',
+    providerError: effectiveStatus === 'provider_error',
+    isInvalid:
+      (Boolean(normalized) && !syncResult.isValid) ||
+      effectiveStatus === 'invalid',
+    error: syncResult.error || (effectiveStatus === 'invalid' ? effectiveApiError : ''),
+    providerErrorMessage:
+      effectiveStatus === 'provider_error' ? effectiveApiError : '',
+    verifiedInfo: effectiveInfo,
+  };
+}
+
+function AddressVerificationStatus({ validation }) {
+  if (!validation) return null;
+  const { status, verifiedInfo, providerErrorMessage } = validation;
+
+  if (status === 'checking') {
+    return (
+      <span style={{ fontSize: 11, color: '#2563eb', marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 600 }}>
+        <FiClock size={12} style={{ flexShrink: 0 }} />
+        <span>Verificando dirección en tiempo real (ArcGIS + Nominatim)...</span>
+      </span>
+    );
+  }
+
+  if (status === 'verified' && verifiedInfo) {
+    const ciudad = verifiedInfo.ciudad || 'Medellín';
+    const barrioText = verifiedInfo.barrio ? ` · Barrio ${verifiedInfo.barrio}` : '';
+    return (
+      <span style={{ fontSize: 11, color: '#16a34a', marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 600 }}>
+        <FiCheckCircle size={12} style={{ flexShrink: 0 }} />
+        <span>Dirección verificada geográficamente en {ciudad}{barrioText}</span>
+      </span>
+    );
+  }
+
+  if (status === 'provider_error') {
+    return (
+      <span style={{ fontSize: 11, color: '#d97706', marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 600 }}>
+        <FiAlertCircle size={12} style={{ flexShrink: 0 }} />
+        <span>Sintaxis vial válida · {providerErrorMessage || 'Fallo temporal del proveedor (no verificada geográficamente)'}</span>
+      </span>
+    );
+  }
+
+  return null;
+}
 function parseNombreCompleto(fullName = '') {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return { nombre: '', apellido: '' };
@@ -54,11 +190,22 @@ export default function RegisterClientModal({ onSuccess, onError }) {
   const [generalError, setGeneralError] = useState('');
   const [roleId, setRoleId] = useState('');
 
-  // Fecha máxima permitida para ser mayor de edad (18 años atrás desde hoy)
+  // Fecha máxima permitida (18 años atrás para CC/CE/PPT/PAS; 16 años atrás para TI)
   const today = new Date();
   const maxAdultDate = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate())
     .toISOString()
     .split('T')[0];
+  const maxTiDate = new Date(today.getFullYear() - 16, today.getMonth(), today.getDate())
+    .toISOString()
+    .split('T')[0];
+
+  const edadActual = calcularEdadDesdeFecha(form.fechaNacimiento);
+  const canUseTI = edadActual === null || edadActual >= 16;
+
+  // Validación geográfica en tiempo real de "Dirección de la casa" (igual a Origen en Solicitud)
+  const direccionValidation = useDireccionRealtimeValidation(form.direccion, {
+    enabled: Boolean(form.direccion && form.direccion.trim()),
+  });
 
   // Cargar rol CLIENTE y clientes existentes para validar no repetidos en tiempo real
   useEffect(() => {
@@ -109,7 +256,7 @@ export default function RegisterClientModal({ onSuccess, onError }) {
   const validateField = (fieldName, value, currentForm = form) => {
     switch (fieldName) {
       case 'tipoDocumento':
-        return validateTipoDocumentoCliente(value);
+        return validateTipoDocumentoCliente(value, currentForm.fechaNacimiento);
       case 'documento':
         return validateDocumento(value, currentForm.tipoDocumento);
       case 'nombreCompleto':
@@ -117,7 +264,7 @@ export default function RegisterClientModal({ onSuccess, onError }) {
       case 'correo':
         return validateCorreo(value);
       case 'fechaNacimiento': {
-        const check = validateFechaNacimientoYEdad(value);
+        const check = validateFechaNacimientoYEdad(value, currentForm.tipoDocumento);
         return check.error;
       }
       case 'telefono':
@@ -133,7 +280,7 @@ export default function RegisterClientModal({ onSuccess, onError }) {
   const validateAll = (data = form) => {
     const newErrors = {};
 
-    const tipoDocErr = validateTipoDocumentoCliente(data.tipoDocumento);
+    const tipoDocErr = validateTipoDocumentoCliente(data.tipoDocumento, data.fechaNacimiento);
     if (tipoDocErr) newErrors.tipoDocumento = tipoDocErr;
 
     const docErr = validateDocumento(data.documento, data.tipoDocumento);
@@ -145,7 +292,7 @@ export default function RegisterClientModal({ onSuccess, onError }) {
     const emailErr = validateCorreo(data.correo);
     if (emailErr) newErrors.correo = emailErr;
 
-    const ageCheck = validateFechaNacimientoYEdad(data.fechaNacimiento);
+    const ageCheck = validateFechaNacimientoYEdad(data.fechaNacimiento, data.tipoDocumento);
     if (ageCheck.error) {
       newErrors.fechaNacimiento = ageCheck.error;
     }
@@ -165,10 +312,12 @@ export default function RegisterClientModal({ onSuccess, onError }) {
     const docLegalErr = validateDocumento(docClean, form.tipoDocumento);
 
     if (!docClean || docLegalErr) {
-      setDocError('');
-      setDocAvailable(false);
-      setDocVerifying(false);
-      return;
+      const resetTimer = setTimeout(() => {
+        setDocError('');
+        setDocAvailable(false);
+        setDocVerifying(false);
+      }, 0);
+      return () => clearTimeout(resetTimer);
     }
 
     // Verificación inmediata contra los clientes existentes en memoria
@@ -178,17 +327,18 @@ export default function RegisterClientModal({ onSuccess, onError }) {
     });
 
     if (repeatedLocal) {
-      setDocError(`El documento ${docClean} ya se encuentra registrado.`);
-      setDocAvailable(false);
-      setDocVerifying(false);
-      return;
+      const dupTimer = setTimeout(() => {
+        setDocError(`El documento ${docClean} ya se encuentra registrado.`);
+        setDocAvailable(false);
+        setDocVerifying(false);
+      }, 0);
+      return () => clearTimeout(dupTimer);
     }
 
-    setDocVerifying(true);
-    setDocError('');
-    setDocAvailable(false);
-
     const timer = setTimeout(async () => {
+      setDocVerifying(true);
+      setDocError('');
+      setDocAvailable(false);
       try {
         const res = await ClienteService.verificarDocumento(docClean);
         const data = res?.data || res;
@@ -215,9 +365,11 @@ export default function RegisterClientModal({ onSuccess, onError }) {
     const emailFormatErr = validateCorreo(emailClean);
 
     if (!emailClean || emailFormatErr) {
-      setEmailDupError('');
-      setEmailVerifying(false);
-      return;
+      const resetTimer = setTimeout(() => {
+        setEmailDupError('');
+        setEmailVerifying(false);
+      }, 0);
+      return () => clearTimeout(resetTimer);
     }
 
     const repeatedEmail = existingClients.some((c) => {
@@ -226,15 +378,17 @@ export default function RegisterClientModal({ onSuccess, onError }) {
     });
 
     if (repeatedEmail) {
-      setEmailDupError('Este correo electrónico ya se encuentra registrado.');
-      setEmailVerifying(false);
-      return;
+      const dupTimer = setTimeout(() => {
+        setEmailDupError('Este correo electrónico ya se encuentra registrado.');
+        setEmailVerifying(false);
+      }, 0);
+      return () => clearTimeout(dupTimer);
     }
 
     // La lista local solo contiene clientes; el backend valida contra todos los usuarios
-    setEmailDupError('');
-    setEmailVerifying(true);
     const timer = setTimeout(async () => {
+      setEmailDupError('');
+      setEmailVerifying(true);
       try {
         const res = await ClienteService.verificarCorreo(emailClean);
         const data = res?.data || res;
@@ -251,12 +405,23 @@ export default function RegisterClientModal({ onSuccess, onError }) {
 
   // Cambios en inputs con validación en tiempo real mientras escribe
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name } = e.target;
+    let value = e.target.value;
+
+    // Límites estrictos para impedir seguir escribiendo o pegar más caracteres
+    if (name === 'documento') {
+      value = value.slice(0, 10);
+    } else if (name === 'telefono') {
+      value = value.slice(0, 10);
+    } else if (name === 'nombreCompleto') {
+      value = value.slice(0, 45);
+    }
+
     setGeneralError('');
     setTouched((prev) => (prev[name] ? prev : { ...prev, [name]: true }));
 
     if (name === 'fechaNacimiento') {
-      const ageCheck = validateFechaNacimientoYEdad(value);
+      const ageCheck = validateFechaNacimientoYEdad(value, form.tipoDocumento);
       let edadDisplay = '';
       if (ageCheck.edad !== null) {
         edadDisplay = ageCheck.esMayorDeEdad
@@ -273,14 +438,25 @@ export default function RegisterClientModal({ onSuccess, onError }) {
       setErrors((prev) => ({
         ...prev,
         fechaNacimiento: ageCheck.error,
+        tipoDocumento: validateTipoDocumentoCliente(form.tipoDocumento, value),
       }));
     } else if (name === 'tipoDocumento') {
-      const updatedForm = { ...form, tipoDocumento: value };
+      const ageCheck = form.fechaNacimiento
+        ? validateFechaNacimientoYEdad(form.fechaNacimiento, value)
+        : null;
+      const updatedForm = {
+        ...form,
+        tipoDocumento: value,
+        edad: ageCheck && ageCheck.edad !== null
+          ? (ageCheck.esMayorDeEdad ? `${ageCheck.edad} años` : `${ageCheck.edad} años (Menor de edad)`)
+          : form.edad,
+      };
       setForm(updatedForm);
       setErrors((prev) => ({
         ...prev,
-        tipoDocumento: validateTipoDocumentoCliente(value),
+        tipoDocumento: validateTipoDocumentoCliente(value, form.fechaNacimiento),
         documento: form.documento ? validateDocumento(form.documento, value) : prev.documento,
+        fechaNacimiento: form.fechaNacimiento && ageCheck ? ageCheck.error : prev.fechaNacimiento,
       }));
     } else {
       const updatedForm = { ...form, [name]: value };
@@ -318,11 +494,14 @@ export default function RegisterClientModal({ onSuccess, onError }) {
     setTouched(allTouched);
 
     const formErrors = validateAll(form);
+    if (form.direccion.trim() && !formErrors.direccion && direccionValidation.status === 'invalid') {
+      formErrors.direccion = direccionValidation.error || 'No encontramos esa dirección en la malla vial.';
+    }
     setErrors(formErrors);
 
     if (Object.keys(formErrors).length > 0) {
-      if (formErrors.fechaNacimiento && formErrors.fechaNacimiento.includes('menor de edad')) {
-        setGeneralError('Acción no permitida: el cliente debe ser mayor de edad (mínimo 18 años).');
+      if (formErrors.fechaNacimiento) {
+        setGeneralError(formErrors.fechaNacimiento);
       } else {
         setGeneralError('Por favor corrige los errores resaltados antes de registrar.');
       }
@@ -344,8 +523,22 @@ export default function RegisterClientModal({ onSuccess, onError }) {
     setLoading(true);
 
     try {
+      if (form.direccion.trim()) {
+        try {
+          await obtenerCoordenadasDireccion(form.direccion.trim());
+        } catch (geoErr) {
+          const geoMsg =
+            geoErr?.message ||
+            'No encontramos esa dirección en la malla vial. Verifica la vía y el número.';
+          setErrors((prev) => ({ ...prev, direccion: geoMsg }));
+          setGeneralError(geoMsg);
+          setLoading(false);
+          return;
+        }
+      }
+
       const { nombre, apellido } = parseNombreCompleto(form.nombreCompleto);
-      const ageCheck = validateFechaNacimientoYEdad(form.fechaNacimiento);
+      const ageCheck = validateFechaNacimientoYEdad(form.fechaNacimiento, form.tipoDocumento);
       const normTipo = normalizeTipoDocumento(form.tipoDocumento);
       const normDoc = normalizeDocumento(form.documento, normTipo);
 
@@ -418,6 +611,10 @@ export default function RegisterClientModal({ onSuccess, onError }) {
     };
   };
 
+  const direccionErrorMessage =
+    (touched.direccion && errors.direccion) ||
+    (form.direccion.trim() && direccionValidation.status === 'invalid' ? direccionValidation.error : '');
+
   const isMinor = form.edad && form.edad.includes('Menor de edad');
   const isAdult = form.edad && !isMinor && form.fechaNacimiento;
   const currentFormErrors = validateAll(form);
@@ -427,7 +624,8 @@ export default function RegisterClientModal({ onSuccess, onError }) {
     !emailDupError &&
     !docVerifying &&
     !emailVerifying &&
-    !isMinor;
+    !isMinor &&
+    !(form.direccion.trim() && direccionValidation.status === 'invalid');
 
   return (
     <div
@@ -532,7 +730,11 @@ export default function RegisterClientModal({ onSuccess, onError }) {
                   <option value="CE">Cédula de extranjería</option>
                   <option value="PPT">Permiso por Protección Temporal (PPT)</option>
                   <option value="PAS">Pasaporte</option>
-                  <option value="TI" disabled>Tarjeta de identidad (Solo menores de edad — No permitido)</option>
+                  <option value="TI" disabled={!canUseTI}>
+                    {canUseTI
+                      ? 'Tarjeta de identidad'
+                      : 'Tarjeta de identidad (Solo 16 años o más)'}
+                  </option>
                 </select>
                 {touched.tipoDocumento && errors.tipoDocumento && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 4, color: '#dc2626', fontSize: 12, fontWeight: 500 }}>
@@ -549,6 +751,7 @@ export default function RegisterClientModal({ onSuccess, onError }) {
                 <input
                   name="documento"
                   placeholder="Número de documento"
+                  maxLength={10}
                   value={form.documento}
                   onChange={handleChange}
                   onBlur={handleBlur}
@@ -585,6 +788,7 @@ export default function RegisterClientModal({ onSuccess, onError }) {
                 <input
                   name="nombreCompleto"
                   placeholder="Ej. Juan Carlos Pérez Gómez"
+                  maxLength={45}
                   value={form.nombreCompleto}
                   onChange={handleChange}
                   onBlur={handleBlur}
@@ -631,7 +835,7 @@ export default function RegisterClientModal({ onSuccess, onError }) {
                   value={form.fechaNacimiento}
                   onChange={handleChange}
                   onBlur={handleBlur}
-                  max={maxAdultDate}
+                  max={form.tipoDocumento === 'TI' ? maxTiDate : maxAdultDate}
                   style={{
                     ...getInputStyle('fechaNacimiento'),
                     color: form.fechaNacimiento ? '#1b1b1b' : '#94a3b8',
@@ -645,7 +849,9 @@ export default function RegisterClientModal({ onSuccess, onError }) {
                 )}
                 {!errors.fechaNacimiento && (
                   <span style={{ fontSize: 11, color: '#64748b', marginTop: 3, display: 'block' }}>
-                    Requisito legal: Mayor de edad (18 años o más).
+                    {form.tipoDocumento === 'TI'
+                      ? 'Requisito legal: Mínimo 16 años para Tarjeta de identidad.'
+                      : 'Requisito legal: Mayor de edad (18 años o más).'}
                   </span>
                 )}
               </div>
@@ -718,6 +924,7 @@ export default function RegisterClientModal({ onSuccess, onError }) {
                   type="tel"
                   name="telefono"
                   placeholder="Ej. 3001234567"
+                  maxLength={10}
                   value={form.telefono}
                   onChange={handleChange}
                   onBlur={handleBlur}
@@ -733,21 +940,31 @@ export default function RegisterClientModal({ onSuccess, onError }) {
 
               <div>
                 <label style={labelStyle}>
-                  Dirección
+                  Dirección de la casa
                 </label>
                 <input
                   name="direccion"
-                  placeholder="Ej. Calle 30 # 20-15 (opcional)"
+                  placeholder="Ej: Calle 10 # 43A-30, Medellín (opcional)"
                   value={form.direccion}
                   onChange={handleChange}
                   onBlur={handleBlur}
-                  style={getInputStyle('direccion')}
+                  style={{
+                    ...getInputStyle('direccion'),
+                    border: direccionErrorMessage
+                      ? '1.5px solid #ef4444'
+                      : form.direccion.trim() && direccionValidation.verified
+                      ? '1.5px solid #22c55e'
+                      : getInputStyle('direccion').border,
+                    background: direccionErrorMessage ? '#fef2f2' : getInputStyle('direccion').background,
+                  }}
                 />
-                {touched.direccion && errors.direccion && (
+                {direccionErrorMessage ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 4, color: '#dc2626', fontSize: 12, fontWeight: 500 }}>
                     <FiAlertCircle size={13} style={{ flexShrink: 0 }} />
-                    <span>{errors.direccion}</span>
+                    <span>{direccionErrorMessage}</span>
                   </div>
+                ) : (
+                  <AddressVerificationStatus validation={direccionValidation} />
                 )}
               </div>
             </div>
