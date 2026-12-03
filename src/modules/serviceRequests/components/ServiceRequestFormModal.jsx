@@ -5,6 +5,15 @@ import {
   verificarDireccionTiempoReal,
 } from "../../tracking/services/routing/geocodingService.js";
 import ServiceRouteDetailSection from "./ServiceRouteDetailSection.jsx";
+import DynamicSelectField from "../../vehicles/components/DynamicSelectField.jsx";
+import {
+  VEHICLE_BRANDS_MODELS,
+  VEHICLE_COLORS,
+  VEHICLE_TYPES,
+} from "../../vehicles/data/vehicleData.js";
+
+const VEHICLE_PLACA_REGEX = /^[A-Z]{3}\d{2}[0-9A-Z]$/;
+const VEHICLE_BRAND_NAMES = Object.keys(VEHICLE_BRANDS_MODELS).sort();
 
 function useDireccionRealtimeValidation(direccion = "", { enabled = true } = {}) {
   const normalized = String(direccion || "").trim();
@@ -272,22 +281,6 @@ function ColorIcon({ className = "w-5 h-5" }) {
   );
 }
 
-function BriefcaseIcon({ className = "w-5 h-5" }) {
-  return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-    </svg>
-  );
-}
-
-function FlagIcon({ className = "w-5 h-5" }) {
-  return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" />
-    </svg>
-  );
-}
-
 function MapPinIcon({ className = "w-5 h-5" }) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
@@ -324,6 +317,9 @@ function FormField({
   readOnly = false,
   textarea = false,
   rows = 3,
+  maxLength,
+  min,
+  max,
   required = false,
   children
 }) {
@@ -386,6 +382,7 @@ function FormField({
             onBlur={onBlur}
             placeholder={placeholder}
             rows={rows}
+            maxLength={maxLength}
             readOnly={readOnly}
             aria-required={required}
             className={`w-full ${icon ? "pl-11" : "pl-4"} pr-4 py-3 rounded-xl border ${
@@ -404,6 +401,9 @@ function FormField({
             onFocus={onFocus}
             onBlur={onBlur}
             placeholder={placeholder}
+            maxLength={maxLength}
+            min={min}
+            max={max}
             readOnly={readOnly}
             aria-required={required}
             className={`w-full ${icon ? "pl-11" : "pl-4"} pr-4 py-3 rounded-xl border ${
@@ -1910,6 +1910,9 @@ export default function ServiceRequestFormModal({
         if (/[^0-9]/.test(trimmed)) {
           return "No se admiten signos especiales en este campo.";
         }
+        if (trimmed.length < 6 || trimmed.length > 10) {
+          return "El documento debe tener entre 6 y 10 números.";
+        }
       }
       return "";
     }
@@ -1922,6 +1925,12 @@ export default function ServiceRequestFormModal({
         }
         if (/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/.test(value)) {
           return "No se admiten signos especiales en este campo.";
+        }
+        if (trimmed.length < 5) {
+          return "El nombre completo debe tener mínimo 5 caracteres.";
+        }
+        if (trimmed.length > 45) {
+          return "El nombre completo no puede superar los 45 caracteres.";
         }
         if (matchedClient) {
           const nombreExistente = getClientName(matchedClient);
@@ -1942,8 +1951,8 @@ export default function ServiceRequestFormModal({
         if (/[^0-9]/.test(value)) {
           return "No se admiten signos especiales en este campo.";
         }
-        if (trimmed.length < 7 || trimmed.length > 15) {
-          return "El teléfono debe tener entre 7 y 15 números.";
+        if (trimmed.length !== 10) {
+          return "El teléfono debe tener exactamente 10 números.";
         }
         if (matchedClient) {
           const telExistente = limpiarDigitos(
@@ -2051,11 +2060,23 @@ export default function ServiceRequestFormModal({
       return "";
     }
 
+    if (field === "vehicleTipoVehiculo") {
+      if (isGuest && trimmed) {
+        if (trimmed.length < 2 || trimmed.length > 40) {
+          return "El tipo de vehículo debe tener entre 2 y 40 caracteres.";
+        }
+        if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s/-]+$/.test(trimmed)) {
+          return "El tipo de vehículo solo debe contener letras.";
+        }
+      }
+      return "";
+    }
+
     if (field === "vehicleMarca") {
       if (isGuest) {
         if (!trimmed) return "La marca del vehículo es obligatoria.";
-        if (/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s-]/.test(value)) {
-          return "No se admiten signos especiales en este campo.";
+        if (trimmed.length < 2 || trimmed.length > 50) {
+          return "La marca debe tener entre 2 y 50 caracteres.";
         }
       }
       return "";
@@ -2063,9 +2084,14 @@ export default function ServiceRequestFormModal({
 
     if (field === "vehicleModelo") {
       if (isGuest) {
+        if (!nextForm.vehicleMarca || !nextForm.vehicleMarca.trim()) {
+          return trimmed
+            ? "Primero debes seleccionar la marca del vehículo."
+            : "El modelo del vehículo es obligatorio.";
+        }
         if (!trimmed) return "El modelo del vehículo es obligatorio.";
-        if (/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s-]/.test(value)) {
-          return "No se admiten signos especiales en este campo.";
+        if (trimmed.length < 2 || trimmed.length > 60) {
+          return "El modelo debe tener entre 2 y 60 caracteres.";
         }
       }
       return "";
@@ -2074,13 +2100,13 @@ export default function ServiceRequestFormModal({
     if (field === "vehiclePlaca") {
       if (isGuest) {
         if (!trimmed) return "La placa del vehículo es obligatoria.";
-        if (/[^a-zA-Z0-9]/.test(trimmed)) {
-          return "No se admiten signos especiales en la placa.";
-        }
-        if (trimmed.length < 5 || trimmed.length > 7) {
-          return "La placa debe tener entre 5 y 7 caracteres.";
-        }
         const placaUpper = trimmed.toUpperCase();
+        if (!VEHICLE_PLACA_REGEX.test(placaUpper)) {
+          return "La placa debe estar en mayúsculas con formato ABC123 (carro) o ABC12D (moto).";
+        }
+        if (busyVehiclePlacas.has(placaUpper)) {
+          return "Este vehículo se encuentra actualmente en servicio.";
+        }
         const vehExistente = vehicles.find(
           v => (v.placa || "").trim().toUpperCase() === placaUpper
         );
@@ -2103,16 +2129,13 @@ export default function ServiceRequestFormModal({
 
     if (field === "vehicleAnio") {
       if (isGuest && trimmed) {
-        if (/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]/.test(trimmed)) {
-          return "No se permiten letras en este campo (solo números).";
-        }
-        if (/[^0-9]/.test(trimmed)) {
-          return "No se admiten signos especiales en este campo.";
+        if (!/^\d{4}$/.test(trimmed)) {
+          return "El año debe tener exactamente 4 dígitos numéricos.";
         }
         const anioNum = Number(trimmed);
         const maxAnio = new Date().getFullYear() + 1;
-        if (anioNum < 1900 || anioNum > maxAnio) {
-          return `El año debe estar entre 1900 y ${maxAnio}.`;
+        if (anioNum < 1980 || anioNum > maxAnio) {
+          return `El año debe estar entre 1980 y ${maxAnio}.`;
         }
       }
       return "";
@@ -2120,11 +2143,11 @@ export default function ServiceRequestFormModal({
 
     if (field === "vehicleColor") {
       if (isGuest && trimmed) {
-        if (/[0-9]/.test(trimmed)) {
-          return "No se permiten números en este campo (solo letras).";
+        if (trimmed.length < 3 || trimmed.length > 40) {
+          return "El color debe tener entre 3 y 40 caracteres.";
         }
-        if (/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/.test(trimmed)) {
-          return "No se admiten signos especiales en este campo.";
+        if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s/,-]+$/.test(trimmed)) {
+          return "El color solo debe contener letras (ej. Negro, Blanco).";
         }
       }
       return "";
@@ -2175,7 +2198,7 @@ export default function ServiceRequestFormModal({
   };
 
   const handleGuestDocumentChange = e => {
-    const query = e.target.value;
+    const query = String(e.target.value || "").slice(0, 10);
     const nextForm = {
       ...form,
       documento: query
@@ -2192,13 +2215,12 @@ export default function ServiceRequestFormModal({
       documento: docError
     }));
 
-    if (docError) {
+    const trimmed = query.trim();
+    if (!/^\d+$/.test(trimmed)) {
       setDocSuggestions([]);
       setShowDocSuggestions(false);
       return;
     }
-
-    const trimmed = query.trim();
     if (trimmed.length >= 2) {
       const matches = clients.filter(c => {
         const doc = String(c.documento || c.usuario?.documento || "").toLowerCase();
@@ -2240,7 +2262,12 @@ export default function ServiceRequestFormModal({
   };
 
   const updateField = (field, { uppercase = false } = {}) => event => {
-    const raw = event.target.value;
+    let raw = event.target.value;
+    if (isGuest && field === "clientPhone") {
+      raw = String(raw || "").slice(0, 10);
+    } else if (isGuest && field === "clientName") {
+      raw = String(raw || "").slice(0, 45);
+    }
     const value = uppercase ? raw.toUpperCase() : raw;
     const nextForm = {
       ...form,
@@ -2286,6 +2313,57 @@ export default function ServiceRequestFormModal({
       ...current,
       [field]: liveError
     }));
+  };
+
+  // Handlers de Datos Básicos del Vehículo en modo Invitado (idénticos al módulo Vehículo)
+  const isKnownVehicleBrand = Object.keys(VEHICLE_BRANDS_MODELS).includes(form.vehicleMarca);
+  const currentVehicleModels = isKnownVehicleBrand
+    ? VEHICLE_BRANDS_MODELS[form.vehicleMarca]
+    : [];
+
+  const handleGuestVehicleFieldValue = (field, val) => {
+    const nextForm = { ...form, [field]: val };
+    setForm(current => ({ ...current, [field]: val }));
+    setErrors(current => ({
+      ...current,
+      [field]: validarCampoEnTiempoReal(field, val, nextForm),
+    }));
+  };
+
+  const handleGuestVehicleMarcaChange = newMarca => {
+    const allowedModels = VEHICLE_BRANDS_MODELS[newMarca] || [];
+    const shouldResetModel =
+      form.vehicleModelo &&
+      allowedModels.length > 0 &&
+      !allowedModels.includes(form.vehicleModelo);
+    const nextModelo = shouldResetModel ? "" : form.vehicleModelo;
+    const nextForm = {
+      ...form,
+      vehicleMarca: newMarca,
+      vehicleModelo: nextModelo,
+    };
+    setForm(current => ({
+      ...current,
+      vehicleMarca: newMarca,
+      vehicleModelo: nextModelo,
+    }));
+    setErrors(current => ({
+      ...current,
+      vehicleMarca: validarCampoEnTiempoReal("vehicleMarca", newMarca, nextForm),
+      vehicleModelo: nextModelo
+        ? validarCampoEnTiempoReal("vehicleModelo", nextModelo, nextForm)
+        : "",
+    }));
+  };
+
+  const handleGuestVehiclePlacaChange = e => {
+    const val = e.target.value.replace(/[\s-]/g, "").toUpperCase().slice(0, 6);
+    handleGuestVehicleFieldValue("vehiclePlaca", val);
+  };
+
+  const handleGuestVehicleAnioChange = e => {
+    const val = e.target.value.replace(/[^\d]/g, "").slice(0, 4);
+    handleGuestVehicleFieldValue("vehicleAnio", val);
   };
 
   // Auto-fill Tipo de documento y Documento al seleccionar cliente
@@ -2502,82 +2580,29 @@ export default function ServiceRequestFormModal({
         }
       }
 
-      // 7. Marca del vehículo (alfanumérico y guion, sin código ni signos)
-      if (!form.vehicleMarca?.trim()) {
-        siguientesErrores.vehicleMarca = "La marca del vehículo es obligatoria.";
-      } else if (contieneCodigo(form.vehicleMarca)) {
-        siguientesErrores.vehicleMarca = "No se permite ingresar código en este campo.";
-      } else if (/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s-]/.test(form.vehicleMarca.trim())) {
-        siguientesErrores.vehicleMarca = "No se admiten signos especiales en este campo.";
-      }
+      // 7. Marca del vehículo (idéntico al módulo Vehículo)
+      const marcaErr = validarCampoEnTiempoReal("vehicleMarca", form.vehicleMarca, form);
+      if (marcaErr) siguientesErrores.vehicleMarca = marcaErr;
 
-      // 8. Modelo del vehículo (alfanumérico y guion, sin código ni signos)
-      if (!form.vehicleModelo?.trim()) {
-        siguientesErrores.vehicleModelo = "El modelo del vehículo es obligatorio.";
-      } else if (contieneCodigo(form.vehicleModelo)) {
-        siguientesErrores.vehicleModelo = "No se permite ingresar código en este campo.";
-      } else if (/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s-]/.test(form.vehicleModelo.trim())) {
-        siguientesErrores.vehicleModelo = "No se admiten signos especiales en este campo.";
-      }
+      // 8. Modelo del vehículo (idéntico al módulo Vehículo)
+      const modeloErr = validarCampoEnTiempoReal("vehicleModelo", form.vehicleModelo, form);
+      if (modeloErr) siguientesErrores.vehicleModelo = modeloErr;
 
-      // 9. Placa del vehículo (solo letras y números, sin signos especiales ni código)
-      if (!form.vehiclePlaca?.trim()) {
-        siguientesErrores.vehiclePlaca = "La placa del vehículo es obligatoria.";
-      } else if (contieneCodigo(form.vehiclePlaca)) {
-        siguientesErrores.vehiclePlaca = "No se permite ingresar código en la placa.";
-      } else if (/[^a-zA-Z0-9]/.test(form.vehiclePlaca.trim())) {
-        siguientesErrores.vehiclePlaca = "No se admiten signos especiales en la placa.";
-      } else if (form.vehiclePlaca.trim().length < 5 || form.vehiclePlaca.trim().length > 7) {
-        siguientesErrores.vehiclePlaca = "La placa debe tener entre 5 y 7 caracteres.";
-      } else {
-        const placaUpper = form.vehiclePlaca.trim().toUpperCase();
-        if (busyVehiclePlacas.has(placaUpper)) {
-          siguientesErrores.vehiclePlaca = "Este vehículo se encuentra actualmente en servicio.";
-        } else {
-          const vehExistente = vehicles.find(
-            v => (v.placa || "").trim().toUpperCase() === placaUpper
-          );
-          if (vehExistente) {
-            const ownerId = getVehicleClientId(vehExistente);
-            const currentClientId = String(form.clientId || getClientId(matchedClient) || "");
-            if (ownerId && (!currentClientId || ownerId !== currentClientId)) {
-              const dueno = clients.find(c => getClientId(c) === ownerId);
-              const nombreDueno = dueno ? getClientName(dueno) : "otro cliente registrado";
-              siguientesErrores.vehiclePlaca = `Esta placa ya está asociada a ${nombreDueno} y no puede ser utilizada por otro cliente.`;
-            }
-          }
-        }
-      }
+      // 9. Placa del vehículo (formato RUNT ABC123 / ABC12D + verificación de propietario y servicio activo)
+      const placaErr = validarCampoEnTiempoReal("vehiclePlaca", form.vehiclePlaca, form);
+      if (placaErr) siguientesErrores.vehiclePlaca = placaErr;
 
-      // 10. Año (opcional, solo números)
-      if (form.vehicleAnio) {
-        const anioStr = String(form.vehicleAnio).trim();
-        if (contieneCodigo(anioStr)) {
-          siguientesErrores.vehicleAnio = "No se permite ingresar código en este campo.";
-        } else if (/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]/.test(anioStr)) {
-          siguientesErrores.vehicleAnio = "No se permiten letras en este campo (solo números).";
-        } else if (/[^0-9]/.test(anioStr)) {
-          siguientesErrores.vehicleAnio = "No se admiten signos especiales en este campo.";
-        } else {
-          const anioNum = Number(anioStr);
-          const maxAnio = new Date().getFullYear() + 1;
-          if (anioNum < 1900 || anioNum > maxAnio) {
-            siguientesErrores.vehicleAnio = `El año debe estar entre 1900 y ${maxAnio}.`;
-          }
-        }
-      }
+      // 10. Año (4 dígitos entre 1980 y año actual + 1)
+      const anioErr = validarCampoEnTiempoReal("vehicleAnio", form.vehicleAnio, form);
+      if (anioErr) siguientesErrores.vehicleAnio = anioErr;
 
-      // 11. Color (opcional, solo letras)
-      if (form.vehicleColor?.trim()) {
-        const colorStr = form.vehicleColor.trim();
-        if (contieneCodigo(colorStr)) {
-          siguientesErrores.vehicleColor = "No se permite ingresar código en este campo.";
-        } else if (/[0-9]/.test(colorStr)) {
-          siguientesErrores.vehicleColor = "No se permiten números en este campo (solo letras).";
-        } else if (/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/.test(colorStr)) {
-          siguientesErrores.vehicleColor = "No se admiten signos especiales en este campo.";
-        }
-      }
+      // 11. Color (solo letras y separadores válidos)
+      const colorErr = validarCampoEnTiempoReal("vehicleColor", form.vehicleColor, form);
+      if (colorErr) siguientesErrores.vehicleColor = colorErr;
+
+      // 12. Tipo de vehículo
+      const tipoVehErr = validarCampoEnTiempoReal("vehicleTipoVehiculo", form.vehicleTipoVehiculo, form);
+      if (tipoVehErr) siguientesErrores.vehicleTipoVehiculo = tipoVehErr;
     } else {
       // Validaciones formulario estándar
       if (!form.clientId) {
@@ -2822,15 +2847,6 @@ export default function ServiceRequestFormModal({
     }
   };
 
-  const serviceTypes = [
-    "Transporte Ejecutivo",
-    "Servicio Empresarial",
-    "Servicio Día Completo",
-    "Traslado Aeropuerto"
-  ];
-
-  const priorities = ["Alta", "Media", "Baja", "Urgente"];
-
   const tipoDocumentoOptions = [
     { value: "", label: "Seleccionar tipo" },
     { value: "CC", label: "Cédula de Ciudadanía (CC)" },
@@ -2838,14 +2854,6 @@ export default function ServiceRequestFormModal({
     { value: "TI", label: "Tarjeta de Identidad (TI)" },
     { value: "NIT", label: "NIT" },
     { value: "PASAPORTE", label: "Pasaporte" }
-  ];
-
-  const vehicleTypeOptions = [
-    { label: "Selecciona el tipo", value: "" },
-    { label: "Sedán", value: "Sedán" },
-    { label: "SUV", value: "SUV" },
-    { label: "Camioneta", value: "Camioneta" },
-    { label: "Hatchback", value: "Hatchback" }
   ];
 
   // Regla: si el cliente seleccionado no tiene vehículos o todos están en servicio
@@ -3018,6 +3026,7 @@ export default function ServiceRequestFormModal({
                       name="documento"
                       label="DOCUMENTO"
                       type="text"
+                      maxLength={10}
                       value={form.documento}
                       onChange={handleGuestDocumentChange}
                       onBlur={handleFieldBlur("documento")}
@@ -3082,6 +3091,7 @@ export default function ServiceRequestFormModal({
                       name="clientName"
                       label="NOMBRE COMPLETO"
                       type="text"
+                      maxLength={45}
                       value={form.clientName}
                       onChange={updateField("clientName")}
                       onBlur={handleFieldBlur("clientName")}
@@ -3116,6 +3126,7 @@ export default function ServiceRequestFormModal({
                       name="clientPhone"
                       label="TELÉFONO"
                       type="tel"
+                      maxLength={10}
                       value={form.clientPhone}
                       onChange={updateField("clientPhone")}
                       onBlur={handleFieldBlur("clientPhone")}
@@ -3190,100 +3201,106 @@ export default function ServiceRequestFormModal({
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4">
-                  {/* Marca */}
-                  <div ref={el => { fieldRefs.current.vehicleMarca = el; }}>
-                    <FormField
-                      id="sr-guest-marca"
-                      name="vehicleMarca"
-                      label="MARCA"
-                      type="text"
-                      value={form.vehicleMarca}
-                      onChange={updateField("vehicleMarca")}
-                      onBlur={handleFieldBlur("vehicleMarca")}
-                      placeholder="Ej. Toyota, Chevrolet, Mazda"
-                      error={errors.vehicleMarca}
-                      icon={<ArrowsIcon />}
-                      required
+                  {/* Tipo de vehículo (idéntico al módulo Vehículo) */}
+                  <div ref={el => { fieldRefs.current.vehicleTipoVehiculo = el; }}>
+                    <DynamicSelectField
+                      label="TIPO DE VEHÍCULO"
+                      value={form.vehicleTipoVehiculo}
+                      options={VEHICLE_TYPES}
+                      error={errors.vehicleTipoVehiculo}
+                      onChange={val => handleGuestVehicleFieldValue("vehicleTipoVehiculo", val)}
+                      onBlur={handleFieldBlur("vehicleTipoVehiculo")}
+                      placeholder="Selecciona o busca el tipo..."
+                      customPlaceholder="Escribe el tipo de vehículo (ej. Camioneta, Sedán)..."
+                      icon={<CarIcon />}
                     />
                   </div>
 
-                  {/* Modelo */}
-                  <div ref={el => { fieldRefs.current.vehicleModelo = el; }}>
-                    <FormField
-                      id="sr-guest-modelo"
-                      name="vehicleModelo"
-                      label="MODELO"
-                      type="text"
-                      value={form.vehicleModelo}
-                      onChange={updateField("vehicleModelo")}
-                      onBlur={handleFieldBlur("vehicleModelo")}
-                      placeholder="Ej. Corolla, Tracker, Mazda 3"
-                      error={errors.vehicleModelo}
-                      icon={<CarFrontIcon />}
-                      required
-                    />
-                  </div>
-
-                  {/* Placa */}
+                  {/* Placa (idéntico al módulo Vehículo) */}
                   <div ref={el => { fieldRefs.current.vehiclePlaca = el; }}>
                     <FormField
                       id="sr-guest-placa"
                       name="vehiclePlaca"
                       label="PLACA"
                       type="text"
+                      maxLength={6}
                       value={form.vehiclePlaca}
-                      onChange={updateField("vehiclePlaca", { uppercase: true })}
+                      onChange={handleGuestVehiclePlacaChange}
                       onBlur={handleFieldBlur("vehiclePlaca")}
-                      placeholder="Ej. ABC123"
+                      placeholder="Ej. ABC123 o ABC12D"
                       error={errors.vehiclePlaca}
                       icon={<PlateIcon />}
                       required
                     />
                   </div>
 
-                  {/* Año */}
+                  {/* Marca (idéntico al módulo Vehículo) */}
+                  <div ref={el => { fieldRefs.current.vehicleMarca = el; }}>
+                    <DynamicSelectField
+                      label="MARCA"
+                      required
+                      value={form.vehicleMarca}
+                      options={VEHICLE_BRAND_NAMES}
+                      error={errors.vehicleMarca}
+                      onChange={handleGuestVehicleMarcaChange}
+                      onBlur={handleFieldBlur("vehicleMarca")}
+                      placeholder="Selecciona o busca la marca..."
+                      customPlaceholder="Escribe la marca del vehículo..."
+                      icon={<ArrowsIcon />}
+                    />
+                  </div>
+
+                  {/* Modelo (idéntico al módulo Vehículo) */}
+                  <div ref={el => { fieldRefs.current.vehicleModelo = el; }}>
+                    <DynamicSelectField
+                      label="MODELO"
+                      required
+                      value={form.vehicleModelo}
+                      options={currentVehicleModels}
+                      forceManual={!isKnownVehicleBrand && Boolean(form.vehicleMarca)}
+                      error={errors.vehicleModelo}
+                      onChange={val => handleGuestVehicleFieldValue("vehicleModelo", val)}
+                      onBlur={handleFieldBlur("vehicleModelo")}
+                      placeholder={
+                        !form.vehicleMarca
+                          ? "Primero selecciona una marca"
+                          : "Selecciona o busca el modelo..."
+                      }
+                      customPlaceholder="Escribe el modelo o línea del vehículo..."
+                      icon={<CarFrontIcon />}
+                    />
+                  </div>
+
+                  {/* Año (idéntico al módulo Vehículo) */}
                   <div ref={el => { fieldRefs.current.vehicleAnio = el; }}>
                     <FormField
                       id="sr-guest-anio"
                       name="vehicleAnio"
                       label="AÑO"
                       type="number"
+                      min="1980"
+                      max={new Date().getFullYear() + 1}
                       value={form.vehicleAnio}
-                      onChange={updateField("vehicleAnio")}
+                      onChange={handleGuestVehicleAnioChange}
                       onBlur={handleFieldBlur("vehicleAnio")}
                       error={errors.vehicleAnio}
-                      placeholder="Ej. 2023"
+                      placeholder="Ej. 2024"
                       icon={<CalendarIcon />}
                     />
                   </div>
 
-                  {/* Color */}
+                  {/* Color (idéntico al módulo Vehículo) */}
                   <div ref={el => { fieldRefs.current.vehicleColor = el; }}>
-                    <FormField
-                      id="sr-guest-color"
-                      name="vehicleColor"
+                    <DynamicSelectField
                       label="COLOR"
-                      type="text"
                       value={form.vehicleColor}
-                      onChange={updateField("vehicleColor")}
-                      onBlur={handleFieldBlur("vehicleColor")}
+                      options={VEHICLE_COLORS}
                       error={errors.vehicleColor}
-                      placeholder="Ej. Blanco, Gris, Negro"
+                      onChange={val => handleGuestVehicleFieldValue("vehicleColor", val)}
+                      onBlur={handleFieldBlur("vehicleColor")}
+                      placeholder="Selecciona o busca el color..."
+                      customPlaceholder="Escribe el color (ej. Blanco perlado)..."
                       icon={<ColorIcon />}
-                    />
-                  </div>
-
-                  {/* Tipo de vehículo */}
-                  <div ref={el => { fieldRefs.current.vehicleTipoVehiculo = el; }}>
-                    <FormField
-                      id="sr-guest-tipoVehiculo"
-                      name="vehicleTipoVehiculo"
-                      label="TIPO DE VEHÍCULO"
-                      type="select"
-                      value={form.vehicleTipoVehiculo}
-                      onChange={updateField("vehicleTipoVehiculo")}
-                      options={vehicleTypeOptions}
-                      icon={<CarIcon />}
                     />
                   </div>
                 </div>
@@ -3923,7 +3940,7 @@ export default function ServiceRequestFormModal({
         <div className="mc-modal-body" style={{ padding: "16px 28px 24px" }}>
           {isGuest ? (
             /* Modal - Modo Invitado */
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "16px 14px" }}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-[14px] gap-y-4">
               <div ref={el => { fieldRefs.current.tipoDocumento = el; }}>
                 <FormField
                   id="sr-modal-guest-tipoDocumento"
@@ -3951,6 +3968,7 @@ export default function ServiceRequestFormModal({
                   name="documento"
                   label="Documento"
                   type="text"
+                  maxLength={10}
                   value={form.documento}
                   onChange={handleGuestDocumentChange}
                   onBlur={handleFieldBlur("documento")}
@@ -4014,6 +4032,7 @@ export default function ServiceRequestFormModal({
                   name="clientName"
                   label="Nombre completo"
                   type="text"
+                  maxLength={45}
                   value={form.clientName}
                   onChange={updateField("clientName")}
                   onBlur={handleFieldBlur("clientName")}
@@ -4046,6 +4065,7 @@ export default function ServiceRequestFormModal({
                   name="clientPhone"
                   label="Teléfono"
                   type="tel"
+                  maxLength={10}
                   value={form.clientPhone}
                   onChange={updateField("clientPhone")}
                   onBlur={handleFieldBlur("clientPhone")}
@@ -4095,36 +4115,18 @@ export default function ServiceRequestFormModal({
                 </div>
               )}
 
-              {/* Datos del vehículo */}
-              <div ref={el => { fieldRefs.current.vehicleMarca = el; }}>
-                <FormField
-                  id="sr-modal-guest-marca"
-                  name="vehicleMarca"
-                  label="Marca"
-                  type="text"
-                  value={form.vehicleMarca}
-                  onChange={updateField("vehicleMarca")}
-                  onBlur={handleFieldBlur("vehicleMarca")}
-                  placeholder="Ej. Toyota, Chevrolet, Mazda"
-                  error={errors.vehicleMarca}
-                  icon={<ArrowsIcon />}
-                  required
-                />
-              </div>
-
-              <div ref={el => { fieldRefs.current.vehicleModelo = el; }}>
-                <FormField
-                  id="sr-modal-guest-modelo"
-                  name="vehicleModelo"
-                  label="Modelo"
-                  type="text"
-                  value={form.vehicleModelo}
-                  onChange={updateField("vehicleModelo")}
-                  onBlur={handleFieldBlur("vehicleModelo")}
-                  placeholder="Ej. Corolla, Tracker, Mazda 3"
-                  error={errors.vehicleModelo}
-                  icon={<CarFrontIcon />}
-                  required
+              {/* Datos del vehículo (idénticos al módulo Vehículo) */}
+              <div ref={el => { fieldRefs.current.vehicleTipoVehiculo = el; }}>
+                <DynamicSelectField
+                  label="TIPO DE VEHÍCULO"
+                  value={form.vehicleTipoVehiculo}
+                  options={VEHICLE_TYPES}
+                  error={errors.vehicleTipoVehiculo}
+                  onChange={val => handleGuestVehicleFieldValue("vehicleTipoVehiculo", val)}
+                  onBlur={handleFieldBlur("vehicleTipoVehiculo")}
+                  placeholder="Selecciona o busca el tipo..."
+                  customPlaceholder="Escribe el tipo de vehículo (ej. Camioneta, Sedán)..."
+                  icon={<CarIcon />}
                 />
               </div>
 
@@ -4132,15 +4134,51 @@ export default function ServiceRequestFormModal({
                 <FormField
                   id="sr-modal-guest-placa"
                   name="vehiclePlaca"
-                  label="Placa"
+                  label="PLACA"
                   type="text"
+                  maxLength={6}
                   value={form.vehiclePlaca}
-                  onChange={updateField("vehiclePlaca", { uppercase: true })}
+                  onChange={handleGuestVehiclePlacaChange}
                   onBlur={handleFieldBlur("vehiclePlaca")}
-                  placeholder="Ej. ABC123"
+                  placeholder="Ej. ABC123 o ABC12D"
                   error={errors.vehiclePlaca}
                   icon={<PlateIcon />}
                   required
+                />
+              </div>
+
+              <div ref={el => { fieldRefs.current.vehicleMarca = el; }}>
+                <DynamicSelectField
+                  label="MARCA"
+                  required
+                  value={form.vehicleMarca}
+                  options={VEHICLE_BRAND_NAMES}
+                  error={errors.vehicleMarca}
+                  onChange={handleGuestVehicleMarcaChange}
+                  onBlur={handleFieldBlur("vehicleMarca")}
+                  placeholder="Selecciona o busca la marca..."
+                  customPlaceholder="Escribe la marca del vehículo..."
+                  icon={<ArrowsIcon />}
+                />
+              </div>
+
+              <div ref={el => { fieldRefs.current.vehicleModelo = el; }}>
+                <DynamicSelectField
+                  label="MODELO"
+                  required
+                  value={form.vehicleModelo}
+                  options={currentVehicleModels}
+                  forceManual={!isKnownVehicleBrand && Boolean(form.vehicleMarca)}
+                  error={errors.vehicleModelo}
+                  onChange={val => handleGuestVehicleFieldValue("vehicleModelo", val)}
+                  onBlur={handleFieldBlur("vehicleModelo")}
+                  placeholder={
+                    !form.vehicleMarca
+                      ? "Primero selecciona una marca"
+                      : "Selecciona o busca el modelo..."
+                  }
+                  customPlaceholder="Escribe el modelo o línea del vehículo..."
+                  icon={<CarFrontIcon />}
                 />
               </div>
 
@@ -4148,42 +4186,30 @@ export default function ServiceRequestFormModal({
                 <FormField
                   id="sr-modal-guest-anio"
                   name="vehicleAnio"
-                  label="Año"
+                  label="AÑO"
                   type="number"
+                  min="1980"
+                  max={new Date().getFullYear() + 1}
                   value={form.vehicleAnio}
-                  onChange={updateField("vehicleAnio")}
+                  onChange={handleGuestVehicleAnioChange}
                   onBlur={handleFieldBlur("vehicleAnio")}
                   error={errors.vehicleAnio}
-                  placeholder="Ej. 2023"
+                  placeholder="Ej. 2024"
                   icon={<CalendarIcon />}
                 />
               </div>
 
               <div ref={el => { fieldRefs.current.vehicleColor = el; }}>
-                <FormField
-                  id="sr-modal-guest-color"
-                  name="vehicleColor"
-                  label="Color"
-                  type="text"
+                <DynamicSelectField
+                  label="COLOR"
                   value={form.vehicleColor}
-                  onChange={updateField("vehicleColor")}
-                  onBlur={handleFieldBlur("vehicleColor")}
+                  options={VEHICLE_COLORS}
                   error={errors.vehicleColor}
-                  placeholder="Ej. Blanco, Gris, Negro"
+                  onChange={val => handleGuestVehicleFieldValue("vehicleColor", val)}
+                  onBlur={handleFieldBlur("vehicleColor")}
+                  placeholder="Selecciona o busca el color..."
+                  customPlaceholder="Escribe el color (ej. Blanco perlado)..."
                   icon={<ColorIcon />}
-                />
-              </div>
-
-              <div ref={el => { fieldRefs.current.vehicleTipoVehiculo = el; }}>
-                <FormField
-                  id="sr-modal-guest-tipoVehiculo"
-                  name="vehicleTipoVehiculo"
-                  label="Tipo de vehículo"
-                  type="select"
-                  value={form.vehicleTipoVehiculo}
-                  onChange={updateField("vehicleTipoVehiculo")}
-                  options={vehicleTypeOptions}
-                  icon={<CarIcon />}
                 />
               </div>
 
@@ -4260,7 +4286,7 @@ export default function ServiceRequestFormModal({
             </div>
           ) : (
             /* Modal - Modo Estándar */
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "16px 14px" }}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-[14px] gap-y-4">
               {/* 1. Tipo de documento */}
               <div ref={el => { fieldRefs.current.tipoDocumento = el; }}>
                 <FormField

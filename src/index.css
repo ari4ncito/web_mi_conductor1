@@ -178,7 +178,7 @@ button {
 }
 
 .mc-table thead th {
-  @apply px-[18px] py-3 text-[#475569] text-xs font-bold uppercase tracking-[0.05em] whitespace-nowrap border-none text-left;
+  @apply px-4.5 py-3 text-[#475569] text-xs font-bold uppercase tracking-wider whitespace-nowrap border-none text-left;
 }
 
 .mc-table tbody tr {
@@ -198,7 +198,7 @@ button {
 }
 
 .mc-table tbody td {
-  @apply px-[18px] py-3 text-[#334155] text-[13.5px] font-medium align-middle border-b border-[#f1f5f9];
+  @apply px-4.5 py-3 text-[#334155] text-[13.5px] font-medium align-middle border-b border-[#f1f5f9];
 }
 
 .mc-table tbody tr:last-child td {
@@ -212,17 +212,17 @@ button {
 
 /* Fila vacía */
 .mc-table-empty {
-  @apply !px-[18px] !py-10 !text-center !text-[#64748b] !text-sm !bg-white;
+  @apply px-4.5! py-10! text-center! text-[#64748b]! text-sm! bg-white!;
 }
 
 /* ── Botones de acción (iconos) ── */
 
 .mc-icon-btn {
-  @apply w-[34px] h-[34px] rounded-[10px] border border-slate-200/60 bg-white text-slate-800 inline-flex items-center justify-center p-0 cursor-pointer transition-all duration-200 shadow-sm;
+  @apply w-8.5 	h-8.5 rounded-[10px] border border-slate-200/60 bg-white text-slate-800 inline-flex items-center justify-center p-0 cursor-pointer transition-all duration-200 shadow-sm;
 }
 
 .mc-icon-btn:hover {
-  @apply bg-blue-50 border-slate-300 shadow-md -translate-y-[1px];
+  @apply bg-blue-50 border-slate-300 shadow-md -translate-y-px;
 }
 
 .mc-icon-btn:active {
@@ -263,7 +263,7 @@ a.mc-icon-btn {
 /* ── Paginación ── */
 
 .mc-pagination {
-  @apply flex items-center justify-between px-[18px] py-2.5 bg-white border-t border-[#e2e8f0] flex-wrap gap-2.5 rounded-b-2xl;
+  @apply flex items-center justify-between px-4.5 py-2.5 bg-white border-t border-[#e2e8f0] flex-wrap gap-2.5 rounded-b-2xl;
 }
 
 .mc-pagination-info {
@@ -287,7 +287,7 @@ a.mc-icon-btn {
 }
 
 .mc-pagination-num {
-  @apply min-w-[28px] h-7 px-1.5 rounded-md border border-[#e2e8f0] text-xs font-medium cursor-pointer inline-flex items-center justify-center transition-all duration-150 bg-white text-[#475569];
+  @apply min-w-7 h-7 px-1.5 rounded-md border border-[#e2e8f0] text-xs font-medium cursor-pointer inline-flex items-center justify-center transition-all duration-150 bg-white text-[#475569];
 }
 
 .mc-pagination-num:hover:not(.mc-pagination-num--active) {
@@ -309,7 +309,7 @@ a.mc-icon-btn {
 }
 
 .mc-badge-dot {
-  @apply w-[7px] h-[7px] rounded-full inline-block shrink-0;
+  @apply w-1.75 h-1.75 rounded-full inline-block shrink-0;
 }
 
 /* =========================================
@@ -377,7 +377,7 @@ a.mc-icon-btn {
 }
 
 .mc-modal-header {
-  @apply flex items-start justify-between gap-3 px-5 py-5 sm:px-8 sm:pt-7 sm:pb-6 border-b border-[#111111]/[0.08];
+  @apply flex items-start justify-between gap-3 px-5 py-5 sm:px-8 sm:pt-7 sm:pb-6 border-b border-[#111111]/8;
 }
 
 .mc-modal-subtitle {
@@ -422,11 +422,11 @@ a.mc-icon-btn {
 }
 
 .mc-modal-footer {
-  @apply flex items-center justify-end flex-wrap sm:flex-nowrap gap-3 px-5 py-4 sm:px-8 sm:pt-4 sm:pb-5 border-t border-[#111111]/[0.08];
+  @apply flex items-center justify-end flex-wrap sm:flex-nowrap gap-3 px-5 py-4 sm:px-8 sm:pt-4 sm:pb-5 border-t border-[#111111]/8;
 }
 
 .mc-btn-primary {
-  @apply w-full sm:w-auto min-w-[120px] sm:min-w-[140px] h-11 px-6 rounded-xl border-none bg-[#0e3b43] text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all duration-200 shadow-[0_4px_14px_rgba(14,59,67,0.3)];
+  @apply w-full sm:w-auto min-w-30 sm:min-w-35 h-11 px-6 rounded-xl border-none bg-[#0e3b43] text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all duration-200 shadow-[0_4px_14px_rgba(14,59,67,0.3)];
 }
 
 .mc-btn-primary:hover:not(:disabled) {
@@ -438,7 +438,7 @@ a.mc-icon-btn {
 }
 
 .mc-btn-secondary {
-  @apply h-12 px-6 rounded-2xl border border-[#111111]/[0.08] bg-white text-slate-900 text-base font-medium flex items-center justify-center cursor-pointer transition-all duration-200;
+  @apply w-full sm:w-auto h-12 px-6 rounded-2xl border border-[#111111]/8 bg-white text-slate-900 text-base font-medium flex items-center justify-center cursor-pointer transition-all duration-200;
 }
 
 .mc-btn-secondary:hover:not(:disabled) {
@@ -450,7 +450,7 @@ a.mc-icon-btn {
 }
 
 .mc-btn-danger {
-  @apply h-12 px-6 rounded-2xl border-none bg-red-600 text-white text-base font-medium flex items-center justify-center gap-2 cursor-pointer transition-all duration-200 shadow-sm;
+  @apply w-full sm:w-auto h-12 px-6 rounded-2xl border-none bg-red-600 text-white text-base font-medium flex items-center justify-center gap-2 cursor-pointer transition-all duration-200 shadow-sm;
 }
 
 .mc-btn-danger:hover:not(:disabled) {

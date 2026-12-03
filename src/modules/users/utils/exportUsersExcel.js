@@ -1,16 +1,20 @@
+import {
+  buildStyledXlsxBlob,
+  triggerDownload,
+} from "../../serviceRequests/services/exportServiceRequestsExcel.js";
+
 /**
  * Genera y descarga un reporte en formato Excel (.xlsx) con el listado
- * filtrado o total de usuarios administrativos, excluyendo cualquier dato sensible.
+ * filtrado o total de usuarios administrativos, excluyendo cualquier dato sensible,
+ * usando el diseño corporativo idéntico al módulo de Solicitud.
  *
  * @param {Array} users - Listado de usuarios a exportar
  * @param {string} [filename] - Nombre opcional para el archivo descargado
  */
-export async function exportUsersToExcel(users = [], filename = "Reporte_Usuarios_MiConductor.xlsx") {
+export async function exportUsersToExcel(users = [], filename) {
   if (!users || users.length === 0) {
     throw new Error("No hay usuarios para exportar.");
   }
-
-  const XLSX = await import("xlsx");
 
   const dataRows = users.map((u, index) => {
     const nombreCompleto =
@@ -43,11 +47,11 @@ export async function exportUsersToExcel(users = [], filename = "Reporte_Usuario
       : "No registrada";
 
     return {
-      "N°": index + 1,
+      "#": index + 1,
       "Tipo de documento": u.tipoDocumento || "CC",
       "Número de documento": u.documento || "No registrado",
       "Nombre completo": nombreCompleto,
-      "Correo electrónico": u.correo || "",
+      "Correo electrónico": u.correo || "—",
       "Teléfono": u.telefono || "No registrado",
       "Fecha de nacimiento": fechaNacimiento,
       "Edad": u.edad !== undefined && u.edad !== null ? `${u.edad} años` : "No registrada",
@@ -58,28 +62,30 @@ export async function exportUsersToExcel(users = [], filename = "Reporte_Usuario
     };
   });
 
-  const worksheet = XLSX.utils.json_to_sheet(dataRows);
+  const centeredKeys = new Set([
+    "#",
+    "Tipo de documento",
+    "Número de documento",
+    "Teléfono",
+    "Fecha de nacimiento",
+    "Edad",
+    "Rol",
+    "Estado de cuenta",
+    "Activación por correo",
+    "Fecha de registro",
+  ]);
 
-  // Ajuste de ancho de columnas
-  const colWidths = [
-    { wch: 5 },  // N°
-    { wch: 18 }, // Tipo documento
-    { wch: 22 }, // Documento
-    { wch: 30 }, // Nombre completo
-    { wch: 32 }, // Correo
-    { wch: 16 }, // Teléfono
-    { wch: 20 }, // Fecha nacimiento
-    { wch: 10 }, // Edad
-    { wch: 18 }, // Rol
-    { wch: 18 }, // Estado
-    { wch: 24 }, // Activación
-    { wch: 22 }, // Fecha registro
-  ];
-  worksheet["!cols"] = colWidths;
+  const today = new Date();
+  const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "Usuarios");
+  const blob = buildStyledXlsxBlob({
+    sheetName: "Usuarios",
+    title: "Mi conductor",
+    subtitle: "Reporte de Usuarios",
+    rows: dataRows,
+    centeredKeys,
+  });
 
-  XLSX.writeFile(workbook, filename);
+  triggerDownload(blob, filename || `Usuarios_MiConductor_${dateStr}.xlsx`);
 }
 

@@ -199,7 +199,7 @@ function getCellStyle(key, centeredKeys) {
   return centeredKeys.has(key) ? 6 : 5;
 }
 
-function buildStyledXlsxBlob({ sheetName, title, subtitle, rows, centeredKeys }) {
+export function buildStyledXlsxBlob({ sheetName, title, subtitle, rows, centeredKeys }) {
   const headers = Object.keys(rows[0] || {});
   const colCount = headers.length;
   const lastCol = getColLetter(colCount - 1);
@@ -321,7 +321,7 @@ function buildStyledXlsxBlob({ sheetName, title, subtitle, rows, centeredKeys })
   ]);
 }
 
-function triggerDownload(blob, filename) {
+export function triggerDownload(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

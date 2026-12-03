@@ -1,3 +1,8 @@
+import {
+  buildStyledXlsxBlob,
+  triggerDownload,
+} from "../../serviceRequests/services/exportServiceRequestsExcel.js";
+
 /**
  * Calcula la antigüedad en meses y años a partir de una fecha de registro.
  */
@@ -25,18 +30,17 @@ function calcularAntiguedad(fechaCreacion) {
 }
 
 /**
- * Genera y descarga un archivo Excel real (.xlsx) con los datos de los conductores.
+ * Genera y descarga un archivo Excel real (.xlsx) con los datos de los conductores,
+ * con diseño corporativo idéntico al módulo de Solicitud.
  * Excluye contraseñas, tokens y cualquier dato sensible de autenticación.
  *
  * @param {Array} drivers - Listado de conductores (filtrado o total)
  * @param {string} [filename] - Nombre de descarga del archivo
  */
-export async function exportDriversToExcel(drivers = [], filename = "Reporte_Conductores_MiConductor.xlsx") {
+export async function exportDriversToExcel(drivers = [], filename) {
   if (!drivers || drivers.length === 0) {
     throw new Error("No hay conductores para exportar.");
   }
-
-  const XLSX = await import("xlsx");
 
   const rows = drivers.map((d, index) => {
     const usuario = d.usuario || {};
@@ -94,7 +98,7 @@ export async function exportDriversToExcel(drivers = [], filename = "Reporte_Con
     const antiguedad = calcularAntiguedad(d.createdAt);
 
     return {
-      "N°": index + 1,
+      "#": index + 1,
       "Tipo de documento": usuario.tipoDocumento || d.tipoDocumento || "CC",
       "Número de documento": usuario.documento || d.documento || "No registrado",
       "Nombre completo": nombreCompleto,
@@ -116,29 +120,34 @@ export async function exportDriversToExcel(drivers = [], filename = "Reporte_Con
     };
   });
 
-  const worksheet = XLSX.utils.json_to_sheet(rows);
+  const centeredKeys = new Set([
+    "#",
+    "Tipo de documento",
+    "Número de documento",
+    "Teléfono",
+    "Número de licencia",
+    "Categorías de licencia",
+    "Fecha de expedición",
+    "Fecha de vencimiento",
+    "Estado de licencia",
+    "Experiencia profesional declarada",
+    "Antigüedad en Mi Conductor",
+    "Disponibilidad operativa",
+    "Estado administrativo",
+    "Fecha de registro",
+  ]);
 
-  worksheet["!cols"] = [
-    { wch: 5 },  // N°
-    { wch: 18 }, // Tipo documento
-    { wch: 22 }, // Documento
-    { wch: 30 }, // Nombre completo
-    { wch: 32 }, // Correo
-    { wch: 16 }, // Teléfono
-    { wch: 22 }, // Licencia
-    { wch: 22 }, // Categorías
-    { wch: 18 }, // Fecha expedición
-    { wch: 18 }, // Fecha vencimiento
-    { wch: 18 }, // Estado licencia
-    { wch: 30 }, // Experiencia declarada
-    { wch: 24 }, // Antigüedad
-    { wch: 24 }, // Disponibilidad
-    { wch: 22 }, // Estado administrativo
-    { wch: 22 }, // Fecha registro
-  ];
+  const today = new Date();
+  const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "Conductores");
-  XLSX.writeFile(workbook, filename);
+  const blob = buildStyledXlsxBlob({
+    sheetName: "Conductores",
+    title: "Mi conductor",
+    subtitle: "Reporte de Conductores",
+    rows,
+    centeredKeys,
+  });
+
+  triggerDownload(blob, filename || `Conductores_MiConductor_${dateStr}.xlsx`);
 }
 

@@ -58,15 +58,6 @@ function CheckIcon({ className = "w-5 h-5" }) {
   );
 }
 
-function EditIcon({ className = "w-4 h-4" }) {
-  return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
-      <path d="M4 20h4.5l10-10-4.5-4.5-10 10V20Z" strokeLinejoin="round" />
-      <path d="M13.5 5.5 18 10" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 function TrashIcon({ className = "w-4 h-4" }) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
@@ -257,7 +248,7 @@ function DocumentDropzone({ label, file, onFileChange, readOnly = false, require
           </button>
           {/* Overlay con controles */}
           {!readOnly && (
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-900/80 via-slate-900/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between p-3">
+            <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-slate-900/80 via-slate-900/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between p-3">
               <div className="flex items-center gap-2 min-w-0">
                 <div className="w-8 h-8 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center">
                   <DocumentIcon className="w-4 h-4 text-white" />
@@ -514,6 +505,283 @@ function MultiPhotoDropzone({ photos = [], onPhotosChange, readOnly = false, max
   );
 }
 
+// Seguridad: bloquea inyección de código (HTML/XSS/JS/SQL) en cualquier campo
+function contieneInyeccionCodigo(texto) {
+  if (!texto || typeof texto !== 'string') return false;
+  const str = texto.trim();
+  if (/<\s*\/?\s*[a-zA-Z][\s\S]*>/i.test(str)) return true;
+  if (/(javascript\s*:|eval\s*\(|alert\s*\(|console\s*\.|<script|<iframe|<img|<svg|onload\s*=|onerror\s*=|onclick\s*=|onmouseover\s*=)/i.test(str)) return true;
+  if (/(\bfunction\s*\(|\bconst\s+\w+\s*=|\blet\s+\w+\s*=|\bvar\s+\w+\s*=|\bimport\s+.*from|\bexport\s+|\bclass\s+\w+)/i.test(str)) return true;
+  if (/(\bUNION\s+ALL\s+SELECT\b|\bUNION\s+SELECT\b|\bDROP\s+TABLE\b|\bINSERT\s+INTO\b|\bDELETE\s+FROM\b|\bOR\s+1\s*=\s*1\b|;\s*DROP\b|;\s*DELETE\b|--|\$where)/i.test(str)) return true;
+  if (/[<>{}[\]$`\\]/.test(str)) return true;
+  return false;
+}
+
+function normalizarTextoBusqueda(texto) {
+  return String(texto || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+// Buscador interactivo de Cliente Propietario (mismo estilo/tamaño exacto de FormField)
+function ClientOwnerSearchField({
+  label = 'CLIENTE PROPIETARIO',
+  value = '',
+  clients = [],
+  onChange,
+  onBlur,
+  error = null,
+  required = true,
+  icon,
+  placeholder = 'Selecciona un cliente...',
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [draftQuery, setDraftQuery] = useState(null);
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
+  const [codeError, setCodeError] = useState('');
+  const containerRef = useRef(null);
+
+  const activeClients = clients.filter((c) => c.estado !== false && c.usuario?.estado !== false);
+
+  const getClientFullName = (c) => {
+    if (!c) return '';
+    if (c.usuario) {
+      const full = `${c.usuario.nombre || ''} ${c.usuario.apellido || ''}`.trim();
+      if (full) return full;
+    }
+    return c.nombre || 'Cliente sin nombre';
+  };
+
+  const getClientDoc = (c) => c?.usuario?.documento || c?.documento || '';
+  const getClientTipoDoc = (c) => c?.usuario?.tipoDocumento || c?.tipoDocumento || 'CC';
+  const getClientEmail = (c) => c?.usuario?.correo || c?.correo || '';
+
+  const selectedClient = activeClients.find((c) => String(c._id) === String(value));
+  const resolvedLabel = selectedClient
+    ? `${getClientFullName(selectedClient)} (${getClientDoc(selectedClient) || 'Sin doc'})`
+    : '';
+  const inputValue = draftQuery !== null ? draftQuery : resolvedLabel;
+
+  const searchWords = normalizarTextoBusqueda(inputValue).split(/\s+/).filter(Boolean);
+  const filteredClients =
+    searchWords.length > 0
+      ? activeClients.filter((c) => {
+          const corpus = normalizarTextoBusqueda(
+            [getClientFullName(c), getClientDoc(c), getClientTipoDoc(c), getClientEmail(c)]
+              .filter(Boolean)
+              .join(' ')
+          );
+          return searchWords.every((w) => corpus.includes(w));
+        })
+      : activeClients;
+
+  const safeHighlight =
+    filteredClients.length > 0 ? Math.min(highlightedIndex, filteredClients.length - 1) : 0;
+
+  useEffect(() => {
+    function handleOutside(e) {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setIsOpen(false);
+        setDraftQuery(null);
+        setCodeError('');
+      }
+    }
+    if (isOpen) {
+      document.addEventListener('mousedown', handleOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [isOpen]);
+
+  const handleChoose = (client) => {
+    setDraftQuery(null);
+    setIsOpen(false);
+    setHighlightedIndex(0);
+    setCodeError('');
+    onChange(client._id);
+  };
+
+  const handleClear = (e) => {
+    e.stopPropagation();
+    setDraftQuery('');
+    setIsOpen(true);
+    setHighlightedIndex(0);
+    setCodeError('');
+    onChange('');
+  };
+
+  const handleInputChange = (e) => {
+    const nextVal = e.target.value;
+    if (contieneInyeccionCodigo(nextVal)) {
+      setCodeError('No se permite ingresar código o scripts en este campo.');
+      return;
+    }
+    setCodeError('');
+    setDraftQuery(nextVal);
+    setIsOpen(true);
+    setHighlightedIndex(0);
+    if (value) {
+      onChange('');
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (!isOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      setIsOpen(true);
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (filteredClients.length > 0) {
+        setHighlightedIndex((prev) => (prev + 1) % filteredClients.length);
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (filteredClients.length > 0) {
+        setHighlightedIndex((prev) => (prev - 1 + filteredClients.length) % filteredClients.length);
+      }
+    } else if (e.key === 'Enter' && isOpen && filteredClients.length > 0) {
+      e.preventDefault();
+      handleChoose(filteredClients[safeHighlight]);
+    } else if (e.key === 'Escape') {
+      setIsOpen(false);
+      setDraftQuery(null);
+      setCodeError('');
+    }
+  };
+
+  const effectiveError = codeError || error;
+  const finalLabel =
+    typeof label === 'string' && required ? (
+      <>
+        {label} <span className="text-red-500">*</span>
+      </>
+    ) : (
+      label
+    );
+
+  return (
+    <div className="mb-4" ref={containerRef}>
+      <div className="relative">
+        {icon && (
+          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+            {icon}
+          </div>
+        )}
+
+        <input
+          type="text"
+          value={inputValue}
+          onChange={handleInputChange}
+          onFocus={() => setIsOpen(true)}
+          onBlur={() => {
+            if (typeof onBlur === 'function') onBlur();
+          }}
+          onKeyDown={handleKeyDown}
+          placeholder={placeholder}
+          autoComplete="off"
+          role="combobox"
+          aria-expanded={isOpen}
+          aria-autocomplete="list"
+          aria-required={required}
+          className={`w-full ${icon ? 'pl-11' : 'pl-4'} pr-9 py-3 rounded-xl border ${
+            effectiveError
+              ? 'border-red-500 bg-red-50/30 ring-2 ring-red-100'
+              : 'border-slate-200 bg-white'
+          } focus:border-orange-400 focus:ring-4 focus:ring-orange-100 outline-none transition text-sm font-medium text-slate-700`}
+        />
+
+        {inputValue && (
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleClear}
+            aria-label="Limpiar búsqueda de cliente"
+            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        )}
+
+        {isOpen && (
+          <div
+            className="absolute z-50 left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden max-h-60 overflow-y-auto divide-y divide-slate-100"
+            role="listbox"
+          >
+            {filteredClients.length === 0 ? (
+              <div className="px-4 py-3 text-xs text-slate-500 text-center font-medium">
+                No se encontraron clientes con ese criterio.
+              </div>
+            ) : (
+              filteredClients.map((client, idx) => {
+                const cId = String(client._id);
+                const cName = getClientFullName(client);
+                const cDoc = getClientDoc(client);
+                const cTipoDoc = getClientTipoDoc(client);
+                const cEmail = getClientEmail(client);
+                const isSelected = String(value) === cId;
+                const isHighlighted = idx === safeHighlight;
+
+                return (
+                  <button
+                    key={cId}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onMouseEnter={() => setHighlightedIndex(idx)}
+                    onClick={() => handleChoose(client)}
+                    className={`w-full text-left px-4 py-2.5 transition flex items-center justify-between gap-3 cursor-pointer ${
+                      isSelected
+                        ? 'bg-orange-50/90 text-slate-900 border-l-4 border-l-orange-500'
+                        : isHighlighted
+                        ? 'bg-slate-50 text-slate-900'
+                        : 'bg-white text-slate-800 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[13px] font-bold truncate text-slate-900">
+                          {cName}
+                        </span>
+                        {cDoc && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-md font-semibold bg-slate-100 text-slate-600 shrink-0">
+                            {cTipoDoc} {cDoc}
+                          </span>
+                        )}
+                      </div>
+                      {cEmail && (
+                        <span className="text-[11px] text-slate-500 block truncate mt-0.5">
+                          {cEmail}
+                        </span>
+                      )}
+                    </div>
+                    {isSelected && <FiCheck className="w-4 h-4 text-orange-500 shrink-0" />}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        )}
+
+        {label && (
+          <label
+            className={`absolute -top-2 left-3 bg-white px-1.5 text-[10px] font-bold uppercase tracking-wider rounded ${
+              effectiveError ? 'text-red-500' : 'text-slate-500'
+            }`}
+          >
+            {finalLabel}
+          </label>
+        )}
+      </div>
+      {effectiveError && <p className="text-xs text-red-500 mt-1 ml-1">{effectiveError}</p>}
+    </div>
+  );
+}
+
 // Reusable Input Field
 function FormField({ label, icon, type = "text", value, onChange, onBlur, placeholder, options, error, readOnly = false, min, max, required = false, rightElement }) {
   // MAGIA: Si es requerido y el label es texto, le agregamos el asterisco automáticamente
@@ -594,7 +862,7 @@ export default function VehicleFormPage({ mode: propMode }) {
     return 'create';
   })();
 
-  const [mode, setMode] = useState(computedMode);
+  const mode = computedMode;
   const isReadOnly = mode === 'detail';
 
   // State with updated fields
@@ -629,24 +897,11 @@ export default function VehicleFormPage({ mode: propMode }) {
   const [placaCheckResult, setPlacaCheckResult] = useState(null);
   // Evita que una respuesta de verificación antigua sobrescriba la de la placa actual
   const lastPlacaCheckedRef = useRef('');
-  const [isSoldTransfer, setIsSoldTransfer] = useState(false);
   const [touched, setTouched] = useState({});
 
   const markTouched = (field) => {
     setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
   };
-
-  useEffect(() => {
-    if (propMode) {
-      setMode(propMode);
-    } else if (location.pathname.endsWith('/edit')) {
-      setMode('edit');
-    } else if (location.pathname.endsWith('/new') || location.pathname.endsWith('/register')) {
-      setMode('create');
-    } else if (id) {
-      setMode('detail');
-    }
-  }, [propMode, location.pathname, id]);
 
   // Load clients & existing vehicles for real-time duplicate plate check
   useEffect(() => {
@@ -674,43 +929,49 @@ export default function VehicleFormPage({ mode: propMode }) {
 
   // Populate vehicle data
   useEffect(() => {
-    if (id) {
-      const populateData = (veh) => {
-        setRawVehicle(veh);
-        setFormData({
-          cliente: veh.cliente?._id || veh.cliente || '',
-          marca: veh.marca || '',
-          modelo: veh.modelo || '',
-          placa: veh.placa || '',
-          anio: veh.anio || '',
-          color: veh.color || '',
-          tipoVehiculo: veh.tipoVehiculo || '',
-          fechaVencimientoSoat: veh.fechaVencimientoSoat
-            ? veh.fechaVencimientoSoat.split('T')[0]
-            : veh.certificadoSoat
-              ? ''
-              : '',
-          fechaVencimientoTecnomecanica: veh.fechaVencimientoTecnomecanica
-            ? veh.fechaVencimientoTecnomecanica.split('T')[0]
-            : veh.fechaRevisionTecnicoMecanica
-              ? veh.fechaRevisionTecnicoMecanica.split('T')[0]
-              : '',
-        });
+    if (!id) return undefined;
 
-        if (veh.tarjetaPropiedad || veh.tarjetaCirculacion) {
-          setTarjetaPropiedadFile({ name: 'tarjeta_propiedad.jpg', previewUrl: veh.tarjetaPropiedad || veh.tarjetaCirculacion });
-        }
-        if (veh.foto1 || veh.foto) {
-          setFoto1({ previewUrl: veh.foto1 || veh.foto });
-        }
-        if (veh.foto2 || (veh.fotos && veh.fotos[1])) {
-          setFoto2({ previewUrl: veh.foto2 || veh.fotos[1] });
-        }
-        if (veh.foto3 || (veh.fotos && veh.fotos[2])) {
-          setFoto3({ previewUrl: veh.foto3 || veh.fotos[2] });
-        }
-      };
+    let cancelled = false;
 
+    const populateData = (veh) => {
+      if (cancelled) return;
+      setRawVehicle(veh);
+      setFormData({
+        cliente: veh.cliente?._id || veh.cliente || '',
+        marca: veh.marca || '',
+        modelo: veh.modelo || '',
+        placa: veh.placa || '',
+        anio: veh.anio || '',
+        color: veh.color || '',
+        tipoVehiculo: veh.tipoVehiculo || '',
+        fechaVencimientoSoat: veh.fechaVencimientoSoat
+          ? veh.fechaVencimientoSoat.split('T')[0]
+          : veh.certificadoSoat
+            ? ''
+            : '',
+        fechaVencimientoTecnomecanica: veh.fechaVencimientoTecnomecanica
+          ? veh.fechaVencimientoTecnomecanica.split('T')[0]
+          : veh.fechaRevisionTecnicoMecanica
+            ? veh.fechaRevisionTecnicoMecanica.split('T')[0]
+            : '',
+      });
+
+      if (veh.tarjetaPropiedad || veh.tarjetaCirculacion) {
+        setTarjetaPropiedadFile({ name: 'tarjeta_propiedad.jpg', previewUrl: veh.tarjetaPropiedad || veh.tarjetaCirculacion });
+      }
+      if (veh.foto1 || veh.foto) {
+        setFoto1({ previewUrl: veh.foto1 || veh.foto });
+      }
+      if (veh.foto2 || (veh.fotos && veh.fotos[1])) {
+        setFoto2({ previewUrl: veh.foto2 || veh.fotos[1] });
+      }
+      if (veh.foto3 || (veh.fotos && veh.fotos[2])) {
+        setFoto3({ previewUrl: veh.foto3 || veh.fotos[2] });
+      }
+    };
+
+    const timer = setTimeout(() => {
+      if (cancelled) return;
       if (location.state?.vehicle && location.state.vehicle._id === id) {
         populateData(location.state.vehicle);
       } else {
@@ -721,12 +982,20 @@ export default function VehicleFormPage({ mode: propMode }) {
             populateData(veh);
           })
           .catch((err) => {
+            if (cancelled) return;
             console.error('Error al obtener vehículo:', err);
             setError('No se pudo encontrar la información del vehículo.');
           })
-          .finally(() => setLoading(false));
+          .finally(() => {
+            if (!cancelled) setLoading(false);
+          });
       }
-    }
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [id, location.state]);
 
   const todayDate = new Date();
@@ -782,7 +1051,6 @@ export default function VehicleFormPage({ mode: propMode }) {
         message: 'La placa ingresada ya se encuentra registrada en otro vehículo.',
         vehiculo: repeatedLocal,
       });
-      setIsSoldTransfer(false);
       return;
     }
 
@@ -805,7 +1073,6 @@ export default function VehicleFormPage({ mode: propMode }) {
             message: data.mensaje || 'Vehículo vendido previamente. Puedes registrarlo como nuevo dueño.',
             vehiculo: data.vehiculo,
           });
-          setIsSoldTransfer(true);
           if (data.vehiculo) {
             setFormData((prev) => ({
               ...prev,
@@ -825,14 +1092,12 @@ export default function VehicleFormPage({ mode: propMode }) {
               'La placa ingresada ya se encuentra registrada y activa en otro vehículo dentro de la plataforma.',
             vehiculo: data.vehiculo,
           });
-          setIsSoldTransfer(false);
         }
       } else {
         setPlacaCheckResult({
           type: 'available',
           message: 'Placa verificada y disponible.',
         });
-        setIsSoldTransfer(false);
       }
     } catch (err) {
       console.error('Error al verificar placa:', err);
@@ -858,6 +1123,7 @@ export default function VehicleFormPage({ mode: propMode }) {
     if (isReadOnly) return null;
     const val = (formData.tipoVehiculo || '').trim();
     if (!val) return "El tipo de vehículo es obligatorio.";
+    if (contieneInyeccionCodigo(val)) return "No se permite ingresar código o scripts en este campo.";
     if (val.length < 2 || val.length > 40) return "El tipo de vehículo debe tener entre 2 y 40 caracteres.";
     if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s/-]+$/.test(val)) {
       return "El tipo de vehículo solo debe contener letras.";
@@ -867,7 +1133,9 @@ export default function VehicleFormPage({ mode: propMode }) {
 
   const placaError = (() => {
     if (isReadOnly) return null;
-    const val = (formData.placa || '').trim().toUpperCase();
+    const rawVal = String(formData.placa || '').trim();
+    if (contieneInyeccionCodigo(rawVal)) return "No se permite ingresar código o scripts en este campo.";
+    const val = rawVal.toUpperCase();
     if (!val) return "La placa del vehículo es obligatoria.";
     if (!PLACA_REGEX.test(val)) {
       return "La placa debe estar en mayúsculas con formato ABC123 (carro) o ABC12D (moto).";
@@ -889,6 +1157,7 @@ export default function VehicleFormPage({ mode: propMode }) {
     if (isReadOnly) return null;
     const val = (formData.marca || '').trim();
     if (!val) return "La marca del vehículo es obligatoria.";
+    if (contieneInyeccionCodigo(val)) return "No se permite ingresar código o scripts en este campo.";
     if (val.length < 2 || val.length > 50) return "La marca debe tener entre 2 y 50 caracteres.";
     return null;
   })();
@@ -896,6 +1165,7 @@ export default function VehicleFormPage({ mode: propMode }) {
   const modeloError = (() => {
     if (isReadOnly) return null;
     const val = (formData.modelo || '').trim();
+    if (contieneInyeccionCodigo(val)) return "No se permite ingresar código o scripts en este campo.";
     if (!formData.marca || !formData.marca.trim()) {
       return val ? "Primero debes seleccionar la marca del vehículo." : "El modelo del vehículo es obligatorio.";
     }
@@ -908,6 +1178,7 @@ export default function VehicleFormPage({ mode: propMode }) {
     if (isReadOnly) return null;
     const val = (formData.color || '').trim();
     if (!val) return "El color del vehículo es obligatorio.";
+    if (contieneInyeccionCodigo(val)) return "No se permite ingresar código o scripts en este campo.";
     if (val.length < 3 || val.length > 40) return "El color debe tener entre 3 y 40 caracteres.";
     if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s/,-]+$/.test(val)) {
       return "El color solo debe contener letras (ej. Negro, Blanco).";
@@ -1086,7 +1357,6 @@ export default function VehicleFormPage({ mode: propMode }) {
           const mensajePlaca =
             dataPlaca.mensaje || 'La placa ingresada ya se encuentra registrada en otro vehículo.';
           setPlacaCheckResult({ type: 'blocked', message: mensajePlaca, vehiculo: dataPlaca.vehiculo });
-          setIsSoldTransfer(false);
           setError(mensajePlaca);
           window.scrollTo({ top: 120, behavior: 'smooth' });
           return;
@@ -1298,33 +1568,23 @@ export default function VehicleFormPage({ mode: propMode }) {
                     </div>
                   </div>
                 ) : (
-                  <FormField
+                  <ClientOwnerSearchField
                     label="CLIENTE PROPIETARIO"
                     required
-                    type="select"
                     value={formData.cliente}
+                    clients={clientesList}
                     error={(hasSubmitted || touched.cliente) ? clienteError : null}
-                    onChange={(e) => {
+                    onChange={(clientId) => {
                       markTouched('cliente');
-                      setFormData({ ...formData, cliente: e.target.value });
+                      setFormData((prev) => ({ ...prev, cliente: clientId }));
                     }}
                     onBlur={() => markTouched('cliente')}
+                    placeholder="Selecciona un cliente..."
                     icon={
                       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeWidth="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                       </svg>
                     }
-                    options={[
-                      { label: "Selecciona un cliente...", value: "" },
-                      ...clientesList
-                        .filter((c) => c.estado !== false && c.usuario?.estado !== false)
-                        .map((c) => ({
-                          label: c.usuario
-                            ? `${c.usuario.nombre} ${c.usuario.apellido} (${c.usuario.documento || 'Sin doc'})`
-                            : c.nombre || 'Cliente sin nombre',
-                          value: c._id,
-                        })),
-                    ]}
                   />
                 )}
               </div>
@@ -1375,7 +1635,6 @@ export default function VehicleFormPage({ mode: propMode }) {
                         lastPlacaCheckedRef.current = val;
                         setPlacaChecking(false);
                         setPlacaCheckResult(null);
-                        setIsSoldTransfer(false);
                         if (PLACA_REGEX.test(val)) {
                           handleCheckPlaca(val);
                         }

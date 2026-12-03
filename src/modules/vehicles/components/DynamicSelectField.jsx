@@ -1,6 +1,17 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { FiCheck, FiPlus } from 'react-icons/fi';
 
+function contieneInyeccionCodigo(texto) {
+  if (!texto || typeof texto !== 'string') return false;
+  const str = texto.trim();
+  if (/<\s*\/?\s*[a-zA-Z][\s\S]*>/i.test(str)) return true;
+  if (/(javascript\s*:|eval\s*\(|alert\s*\(|console\s*\.|<script|<iframe|<img|<svg|onload\s*=|onerror\s*=|onclick\s*=|onmouseover\s*=)/i.test(str)) return true;
+  if (/(\bfunction\s*\(|\bconst\s+\w+\s*=|\blet\s+\w+\s*=|\bvar\s+\w+\s*=|\bimport\s+.*from|\bexport\s+|\bclass\s+\w+)/i.test(str)) return true;
+  if (/(\bUNION\s+ALL\s+SELECT\b|\bUNION\s+SELECT\b|\bDROP\s+TABLE\b|\bINSERT\s+INTO\b|\bDELETE\s+FROM\b|\bOR\s+1\s*=\s*1\b|;\s*DROP\b|;\s*DELETE\b|--|\$where)/i.test(str)) return true;
+  if (/[<>{}[\]$`\\]/.test(str)) return true;
+  return false;
+}
+
 export default function DynamicSelectField({
   label,
   value = '',
@@ -29,16 +40,18 @@ export default function DynamicSelectField({
 
   // If forceManual changes, sync isManual
   useEffect(() => {
-    if (forceManual) {
-      setIsManual(true);
-    }
+    if (!forceManual) return undefined;
+    const timer = setTimeout(() => setIsManual(true), 0);
+    return () => clearTimeout(timer);
   }, [forceManual]);
 
   // If value changes from outside and is not known and not empty, go manual
   useEffect(() => {
-    if (value && !options.some((opt) => opt.toLowerCase() === String(value).toLowerCase())) {
-      setIsManual(true);
+    if (!value || options.some((opt) => opt.toLowerCase() === String(value).toLowerCase())) {
+      return undefined;
     }
+    const timer = setTimeout(() => setIsManual(true), 0);
+    return () => clearTimeout(timer);
   }, [value, options]);
 
   // Close dropdown on click outside
@@ -167,7 +180,9 @@ export default function DynamicSelectField({
             setIsOpen(true);
           }}
           onChange={(e) => {
-            setSearchTerm(e.target.value);
+            const val = e.target.value;
+            if (contieneInyeccionCodigo(val)) return;
+            setSearchTerm(val);
             if (!isOpen) setIsOpen(true);
           }}
           className={`w-full ${icon ? 'pl-11' : 'pl-4'} pr-10 py-3 rounded-xl border ${
