@@ -4,7 +4,6 @@ import { useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Preloader from "../components/Preloader";
 import Hero from "../components/Hero";
-import Marquee from "../components/Marquee";
 import About from "../components/about";
 import Scenarios from "../components/Scenarios";
 import Statement from "../components/Statement";
@@ -42,7 +41,6 @@ export default function PrincipalPage() {
       <Navbar variant="landing" />
       <main>
         <Hero />
-        <Marquee />
         <About />
         <Scenarios />
         <Statement />

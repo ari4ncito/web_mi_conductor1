@@ -173,10 +173,6 @@ export default function ServiceRouteMainView({ request, onBack }) {
           </button>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Módulo de Solicitudes
-              </span>
-              <span className="text-slate-300">•</span>
               <span className="text-xs px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider bg-purple-50 text-purple-700 border border-purple-200">
                 {request?.code || request?.fullCode || request?.id || "Solicitud"}
               </span>
