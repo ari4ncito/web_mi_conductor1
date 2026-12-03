@@ -84,24 +84,7 @@ export default function useLandingAnimations(scopeRef, { showPreloader }) {
             return undefined;
           }
 
-          // 1. Scroll horizontal (primero: los ScrollTrigger con pin deben crearse antes que los de abajo)
-          const track = q(".mc-h-track")[0];
-          if (desktop && track) {
-            const distance = () => Math.max(0, track.scrollWidth - window.innerWidth);
-            gsap.to(track, {
-              x: () => -distance(),
-              ease: "none",
-              scrollTrigger: {
-                trigger: q(".mc-h-section")[0],
-                pin: true,
-                scrub: 1,
-                end: () => `+=${distance()}`,
-                invalidateOnRefresh: true,
-              },
-            });
-          }
-
-          // 2. Preloader + entrada del hero
+          // 1. Preloader + entrada del hero
           const intro = gsap.timeline({ delay: 0.1 });
           const preloader = q(".mc-preloader")[0];
 
