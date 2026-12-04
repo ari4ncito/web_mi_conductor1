@@ -23,8 +23,8 @@ import { socket, subscribeSocketConsumer } from '../../../services/websocket/soc
 const brandColors = {
   primary: '#1B768E',       // Teal institucional
   primaryDark: '#012538',   // Azul noche profundo
-  accent: '#FB9833',        // Naranja institucional
-  accentDark: '#E2872C',
+  accent: '#F4A261',        // Naranja institucional
+  accentDark: '#E76F51',
   surface: '#ffffff',
   bg: '#F8FAFC',
   text: '#012538',
@@ -258,10 +258,29 @@ function getInitialDashboardStats() {
 }
 
 export default function DashboardPage() {
-  const [stats, setStats] = useState(getInitialDashboardStats);
-  const [loading, setLoading] = useState(() => stats.conductores.length === 0 && stats.solicitudes.length === 0);
+  const [stats, setStats] = useState({
+    conductores: [],
+    solicitudes: [],
+    novedades: [],
+  });
+  const [loading, setLoading] = useState(true);
   const [solicitudesChartType, setSolicitudesChartType] = useState('area');
   const [solicitudesPeriodo, setSolicitudesPeriodo] = useState('semana'); // 'dia' | 'semana' | 'mes' | 'año'
+  const [activeModal, setActiveModal] = useState(null); // null | 'conductores' | 'comentarios'
+  const [modalSearch, setModalSearch] = useState('');
+  const [modalDays, setModalDays] = useState('all'); // 'all' | '1' | '7' | '30' | '90'
+  const [modalPage, setModalPage] = useState(1);
+
+  const openListModal = (type) => {
+    setActiveModal(type);
+    setModalSearch('');
+    setModalDays('all');
+    setModalPage(1);
+  };
+
+  const closeListModal = () => {
+    setActiveModal(null);
+  };
 
   const fetchAllModuleData = useCallback(async ({ silent = false } = {}) => {
     if (!silent) {
@@ -279,8 +298,20 @@ export default function DashboardPage() {
         incidentsData.getAll(),
       ]);
 
+      const rawConductores = extractList(driversRes).filter((d) => {
+        if (!d) return false;
+        if (d.eliminado === true || d.deleted === true) return false;
+        if (String(d.estado || '').toUpperCase() === 'ELIMINADO') return false;
+        // Excluir registros huérfanos cuyo usuario ya fue eliminado (aparecían como "Conductor")
+        const u = d.usuario;
+        const tieneUsuarioValido =
+          u && typeof u === 'object' && Boolean(u.nombre || u.apellido || u.correo);
+        const tieneNombrePropio = Boolean((d.nombre || '').trim() || (d.nombreCompleto || '').trim());
+        return tieneUsuarioValido || tieneNombrePropio;
+      });
+
       const freshStats = {
-        conductores: extractList(driversRes),
+        conductores: rawConductores,
         solicitudes: extractList(solicitudesRes),
         novedades: extractList(novedadesRes),
       };
@@ -330,6 +361,8 @@ export default function DashboardPage() {
       socket.on('novedad:creada', handleSolicitudEvents);
       socket.on('novedad:actualizada', handleSolicitudEvents);
       socket.on('conductor:actualizado', handleSolicitudEvents);
+      socket.on('conductor:eliminado', handleSolicitudEvents);
+      socket.on('conductor:creado', handleSolicitudEvents);
     }
 
     return () => {
@@ -343,6 +376,8 @@ export default function DashboardPage() {
         socket.off('novedad:creada', handleSolicitudEvents);
         socket.off('novedad:actualizada', handleSolicitudEvents);
         socket.off('conductor:actualizado', handleSolicitudEvents);
+        socket.off('conductor:eliminado', handleSolicitudEvents);
+        socket.off('conductor:creado', handleSolicitudEvents);
       }
     };
   }, [fetchAllModuleData]);
@@ -765,25 +800,64 @@ export default function DashboardPage() {
     };
   }, [stats.novedades, solicitudesPeriodo]);
 
-  // Ranking real de los mejores conductores calculado por su calificación
-  const topConductores = useMemo(() => {
+  // Ranking real de todos los conductores calculado por su calificación y viajes desde solicitudes
+  const todosConductores = useMemo(() => {
+    const solicitudesList = Array.isArray(stats.solicitudes) ? stats.solicitudes : [];
+
+    // Agrupar calificaciones y viajes por conductorId a partir de las solicitudes reales
+    const metricsByDriver = new Map();
+    solicitudesList.forEach((sol) => {
+      const rawCond = sol.conductorAsignado ?? sol.conductor;
+      const dId =
+        typeof rawCond === 'object' && rawCond !== null
+          ? String(rawCond._id || rawCond.id || '')
+          : String(rawCond || '');
+      if (!dId) return;
+
+      const entry = metricsByDriver.get(dId) || { sumRating: 0, countRating: 0, trips: 0 };
+
+      const estadoNorm = String(sol.estado || '').trim().toUpperCase();
+      if (estadoNorm === 'COMPLETADO' || estadoNorm === 'COMPLETADA' || estadoNorm === 'FINALIZADO' || estadoNorm === 'FINALIZADA') {
+        entry.trips += 1;
+      }
+
+      const rawRating = sol.calificacionConductor ?? sol.calificacion;
+      const numRating = Number(rawRating);
+      if (rawRating !== null && rawRating !== undefined && rawRating !== '' && !Number.isNaN(numRating) && numRating >= 1 && numRating <= 5) {
+        entry.sumRating += numRating;
+        entry.countRating += 1;
+      }
+
+      metricsByDriver.set(dId, entry);
+    });
+
     const parsed = stats.conductores.map((driver) => {
-      const rating =
+      const driverId = String(extractDriverId(driver) || driver._id || driver.id || '');
+      const metrics = metricsByDriver.get(driverId);
+
+      const ratingFromDriver =
         parseRatingValue(driver.ratingPromedio) ??
         parseRatingValue(driver.calificacionPromedio) ??
         parseRatingValue(driver.calificacion) ??
         parseRatingValue(driver.rating) ??
         parseRatingValue(driver.puntuacion);
 
-      const totalViajes =
+      const rating =
+        metrics && metrics.countRating > 0
+          ? Number((metrics.sumRating / metrics.countRating).toFixed(1))
+          : ratingFromDriver;
+
+      const tripsFromDriver =
         Number(driver.totalViajes) ||
         Number(driver.serviciosRealizados) ||
         Number(driver.serviciosCompletados) ||
         Number(driver.viajes) ||
         0;
 
+      const totalViajes = metrics && metrics.trips > 0 ? metrics.trips : tripsFromDriver;
+
       const nombre = resolveUserFullName(driver, 'Conductor');
-      const driverId = extractDriverId(driver);
+      const rawDate = driver.updatedAt || driver.createdAt || null;
 
       return {
         id: driverId,
@@ -791,6 +865,7 @@ export default function DashboardPage() {
         rating,
         totalViajes,
         activo: driver.activo ?? true,
+        rawDate,
       };
     });
 
@@ -801,12 +876,13 @@ export default function DashboardPage() {
       return b.totalViajes - a.totalViajes;
     });
 
-    return parsed.slice(0, 5);
-  }, [stats.conductores]);
+    return parsed;
+  }, [stats.conductores, stats.solicitudes]);
 
-  // Comentarios y calificaciones dejados por clientes desde la app móvil
-  const comentariosClientes = useMemo(() => {
-    // Filtrar solicitudes que tengan comentario o calificación del cliente
+  const topConductores = useMemo(() => todosConductores.slice(0, 5), [todosConductores]);
+
+  // Todos los comentarios y calificaciones dejados por clientes desde la app móvil
+  const todosComentarios = useMemo(() => {
     const conFeedback = stats.solicitudes.filter((s) => {
       const tieneComentario = typeof s.comentarioCliente === 'string' && s.comentarioCliente.trim().length > 0;
       const tieneCalificacion = (s.calificacionConductor !== null && s.calificacionConductor !== undefined) ||
@@ -814,14 +890,13 @@ export default function DashboardPage() {
       return tieneComentario || tieneCalificacion;
     });
 
-    // Ordenar de más reciente a más antiguo
     conFeedback.sort((a, b) => {
       const dateA = new Date(a.updatedAt || a.fechaFin || a.fechaInicio || a.createdAt || 0).getTime();
       const dateB = new Date(b.updatedAt || b.fechaFin || b.fechaInicio || b.createdAt || 0).getTime();
       return dateB - dateA;
     });
 
-    return conFeedback.slice(0, 5).map((s) => {
+    return conFeedback.map((s) => {
       const clienteNombre = resolveUserFullName(s.cliente, 'Cliente');
       const conductorNombre = s.conductorAsignado
         ? resolveUserFullName(s.conductorAsignado, 'Conductor')
@@ -843,9 +918,58 @@ export default function DashboardPage() {
         rating: Math.max(1, Math.min(5, rating)),
         comentario,
         fecha: formatRelativeTime(rawDate),
+        rawDate,
       };
     });
   }, [stats.solicitudes]);
+
+  const comentariosClientes = useMemo(() => todosComentarios.slice(0, 5), [todosComentarios]);
+
+  // Datos filtrados y paginados para el modal activo (Conductores o Comentarios)
+  const MODAL_PAGE_SIZE = 5;
+  const modalFilteredItems = useMemo(() => {
+    if (!activeModal) return [];
+    const source = activeModal === 'conductores' ? todosConductores : todosComentarios;
+    const q = modalSearch.trim().toLowerCase();
+    const now = Date.now();
+    const daysLimit = modalDays !== 'all' ? Number(modalDays) : null;
+
+    return source.filter((item) => {
+      if (daysLimit && item.rawDate) {
+        const ts = new Date(item.rawDate).getTime();
+        if (!Number.isNaN(ts)) {
+          const diffDays = (now - ts) / (1000 * 60 * 60 * 24);
+          if (diffDays > daysLimit) return false;
+        }
+      }
+      if (!q) return true;
+      if (activeModal === 'conductores') {
+        const corpus = [
+          item.nombre,
+          item.activo ? 'disponible activo' : 'inactivo',
+          item.rating !== null && item.rating !== undefined ? String(Number(item.rating).toFixed(1)) : 'sin calificaciones',
+          `${item.totalViajes} viajes`,
+        ].join(' ').toLowerCase();
+        return corpus.includes(q);
+      }
+      const corpus = [
+        item.cliente,
+        item.conductor,
+        item.codigo,
+        item.comentario,
+        String(item.rating),
+        item.fecha,
+      ].join(' ').toLowerCase();
+      return corpus.includes(q);
+    });
+  }, [activeModal, todosConductores, todosComentarios, modalSearch, modalDays]);
+
+  const modalTotalPages = Math.max(1, Math.ceil(modalFilteredItems.length / MODAL_PAGE_SIZE));
+  const modalSafePage = Math.min(modalPage, modalTotalPages);
+  const modalPaginatedItems = useMemo(() => {
+    const start = (modalSafePage - 1) * MODAL_PAGE_SIZE;
+    return modalFilteredItems.slice(start, start + MODAL_PAGE_SIZE);
+  }, [modalFilteredItems, modalSafePage]);
 
   // Tarjetas principales superiores con datos reales del negocio
   const kpiCards = useMemo(() => {
@@ -902,7 +1026,7 @@ export default function DashboardPage() {
       {
         id: 'kpi-tasa-exito',
         title: 'Tasa de Cumplimiento',
-        value: totalSolicitudes > 0 ? `${Math.round((completadas / totalSolicitudes) * 100)}%` : '100%',
+        value: totalSolicitudes > 0 ? `${Math.round((completadas / totalSolicitudes) * 100)}%` : '0%',
         subtitle: 'Servicios finalizados con éxito',
         accent: '#10B981',
         icon: (
@@ -1216,132 +1340,23 @@ export default function DashboardPage() {
             justifyContent: 'space-between',
           }}
         >
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
-            <div>
-              <h2
-                style={{
-                  margin: 0,
-                  fontSize: 18,
-                  fontWeight: 700,
-                  color: brandColors.primaryDark,
-                  fontFamily: 'Arial, Helvetica, sans-serif',
-                }}
-              >
-                Novedades Operacionales
-              </h2>
-              <p style={{ margin: '4px 0 0', color: brandColors.textMuted, fontSize: 13 }}>
-                Comparativa {solicitudesPeriodo === 'dia' ? 'diaria' : solicitudesPeriodo === 'semana' ? 'semanal' : solicitudesPeriodo === 'mes' ? 'mensual' : 'anual'} por estado de atención
-              </p>
-            </div>
-
-            <div className="flex flex-col items-start sm:items-end gap-1.5 self-start sm:self-auto">
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                {/* Selector de Período: Día | Semana | Mes | Año (actualiza ambas gráficas) */}
-                <div
-                  role="group"
-                  aria-label="Seleccionar período de agrupación"
+          <div className="flex flex-col gap-3 mb-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2
                   style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    background: '#f1f5f9',
-                    padding: 3,
-                    borderRadius: 10,
-                    border: '1px solid rgba(1, 37, 56, 0.06)',
+                    margin: 0,
+                    fontSize: 18,
+                    fontWeight: 700,
+                    color: brandColors.primaryDark,
+                    fontFamily: 'Arial, Helvetica, sans-serif',
                   }}
                 >
-                  {[
-                    { id: 'dia', label: 'Día' },
-                    { id: 'semana', label: 'Semana' },
-                    { id: 'mes', label: 'Mes' },
-                    { id: 'año', label: 'Año' },
-                  ].map((item) => {
-                    const isActive = solicitudesPeriodo === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setSolicitudesPeriodo(item.id)}
-                        style={{
-                          border: 'none',
-                          borderRadius: 8,
-                          padding: '4px 8px',
-                          fontSize: 11.5,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          background: isActive ? brandColors.primaryDark : 'transparent',
-                          color: isActive ? '#ffffff' : brandColors.textMuted,
-                          transition: 'all 0.15s ease',
-                        }}
-                      >
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Selector de tipo de gráfico: Líneas / Barras (actualiza ambas gráficas) */}
-                <div
-                  role="group"
-                  aria-label="Cambiar tipo de gráfico"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    background: '#f1f5f9',
-                    padding: 3,
-                    borderRadius: 10,
-                    border: '1px solid rgba(1, 37, 56, 0.06)',
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSolicitudesChartType('area')}
-                    style={{
-                      border: 'none',
-                      borderRadius: 8,
-                      padding: '4px 9px',
-                      fontSize: 11.5,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      background: solicitudesChartType === 'area' ? brandColors.primary : 'transparent',
-                      color: solicitudesChartType === 'area' ? '#ffffff' : brandColors.textMuted,
-                      transition: 'all 0.15s ease',
-                    }}
-                  >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M3 17l6-6 4 4 8-8" />
-                      <path d="M3 21h18" />
-                    </svg>
-                    <span>Líneas</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSolicitudesChartType('bar')}
-                    style={{
-                      border: 'none',
-                      borderRadius: 8,
-                      padding: '4px 9px',
-                      fontSize: 11.5,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      background: solicitudesChartType === 'bar' ? brandColors.primary : 'transparent',
-                      color: solicitudesChartType === 'bar' ? '#ffffff' : brandColors.textMuted,
-                      transition: 'all 0.15s ease',
-                    }}
-                  >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <line x1="18" y1="20" x2="18" y2="10" />
-                      <line x1="12" y1="20" x2="12" y2="4" />
-                      <line x1="6" y1="20" x2="6" y2="14" />
-                    </svg>
-                    <span>Barras</span>
-                  </button>
-                </div>
+                  Novedades Operacionales
+                </h2>
+                <p style={{ margin: '4px 0 0', color: brandColors.textMuted, fontSize: 13 }}>
+                  Comparativa {solicitudesPeriodo === 'dia' ? 'diaria' : solicitudesPeriodo === 'semana' ? 'semanal' : solicitudesPeriodo === 'mes' ? 'mensual' : 'anual'} por estado de atención
+                </p>
               </div>
 
               <Link
@@ -1352,10 +1367,120 @@ export default function DashboardPage() {
                   color: brandColors.accent,
                   textDecoration: 'none',
                   whiteSpace: 'nowrap',
+                  paddingTop: 2,
                 }}
               >
                 Ver →
               </Link>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Selector de Período: Día | Semana | Mes | Año (actualiza ambas gráficas) */}
+              <div
+                role="group"
+                aria-label="Seleccionar período de agrupación"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  background: '#f1f5f9',
+                  padding: 3,
+                  borderRadius: 10,
+                  border: '1px solid rgba(1, 37, 56, 0.06)',
+                }}
+              >
+                {[
+                  { id: 'dia', label: 'Día' },
+                  { id: 'semana', label: 'Semana' },
+                  { id: 'mes', label: 'Mes' },
+                  { id: 'año', label: 'Año' },
+                ].map((item) => {
+                  const isActive = solicitudesPeriodo === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setSolicitudesPeriodo(item.id)}
+                      style={{
+                        border: 'none',
+                        borderRadius: 8,
+                        padding: '4px 8px',
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        background: isActive ? brandColors.primaryDark : 'transparent',
+                        color: isActive ? '#ffffff' : brandColors.textMuted,
+                        transition: 'all 0.15s ease',
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Selector de tipo de gráfico: Líneas / Barras (actualiza ambas gráficas) */}
+              <div
+                role="group"
+                aria-label="Cambiar tipo de gráfico"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  background: '#f1f5f9',
+                  padding: 3,
+                  borderRadius: 10,
+                  border: '1px solid rgba(1, 37, 56, 0.06)',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setSolicitudesChartType('area')}
+                  style={{
+                    border: 'none',
+                    borderRadius: 8,
+                    padding: '4px 9px',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    background: solicitudesChartType === 'area' ? brandColors.primary : 'transparent',
+                    color: solicitudesChartType === 'area' ? '#ffffff' : brandColors.textMuted,
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 17l6-6 4 4 8-8" />
+                    <path d="M3 21h18" />
+                  </svg>
+                  <span>Líneas</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSolicitudesChartType('bar')}
+                  style={{
+                    border: 'none',
+                    borderRadius: 8,
+                    padding: '4px 9px',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    background: solicitudesChartType === 'bar' ? brandColors.primary : 'transparent',
+                    color: solicitudesChartType === 'bar' ? '#ffffff' : brandColors.textMuted,
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <line x1="18" y1="20" x2="18" y2="10" />
+                    <line x1="12" y1="20" x2="12" y2="4" />
+                    <line x1="6" y1="20" x2="6" y2="14" />
+                  </svg>
+                  <span>Barras</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1536,19 +1661,23 @@ export default function DashboardPage() {
                 Top 5 según promedio de calificaciones y servicios realizados
               </p>
             </div>
-            <Link
-              to="/drivers"
+            <button
+              type="button"
+              onClick={() => openListModal('conductores')}
               className="self-start sm:self-auto"
               style={{
                 fontSize: 12,
                 fontWeight: 700,
                 color: brandColors.accent,
-                textDecoration: 'none',
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                cursor: 'pointer',
                 whiteSpace: 'nowrap',
               }}
             >
               Ver todos →
-            </Link>
+            </button>
           </div>
 
           <div className="w-full overflow-x-auto">
@@ -1665,19 +1794,23 @@ export default function DashboardPage() {
                 Calificaciones y opiniones recibidas desde la app móvil
               </p>
             </div>
-            <Link
-              to="/service-requests"
+            <button
+              type="button"
+              onClick={() => openListModal('comentarios')}
               className="self-start sm:self-auto"
               style={{
                 fontSize: 12,
                 fontWeight: 700,
                 color: brandColors.accent,
-                textDecoration: 'none',
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                cursor: 'pointer',
                 whiteSpace: 'nowrap',
               }}
             >
-              Ver servicios →
-            </Link>
+              Ver todos →
+            </button>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1771,6 +1904,302 @@ export default function DashboardPage() {
           </div>
         </article>
       </section>
+
+      {/* ── Modal idéntico para "Conductores Mejor Valorados" o "Comentarios de Clientes" ── */}
+      {activeModal && (
+        <div
+          className="mc-modal-overlay"
+          onClick={closeListModal}
+        >
+          <div
+            className="mc-modal"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: 'min(680px, calc(100% - 28px))', borderRadius: 20 }}
+          >
+            {/* Encabezado: Título y botón de cerrar */}
+            <div className="mc-modal-header" style={{ padding: '16px 22px' }}>
+              <div>
+                <p className="mc-modal-subtitle">Dashboard</p>
+                <h2 className="mc-modal-title" style={{ fontSize: 20 }}>
+                  {activeModal === 'conductores' ? 'Conductores Mejor Valorados' : 'Comentarios de Clientes'}
+                </h2>
+                <p className="mc-modal-desc" style={{ marginTop: 2, fontSize: 12.5 }}>
+                  {activeModal === 'conductores'
+                    ? 'Listado completo según promedio de calificaciones y servicios realizados.'
+                    : 'Listado completo de calificaciones y opiniones recibidas desde la app móvil.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="mc-modal-close"
+                onClick={closeListModal}
+                aria-label="Cerrar modal"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Cuerpo: Buscador + Filtro por días + Contenido + Paginador */}
+            <div className="mc-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '16px 22px' }}>
+              {/* Barra de buscador y filtro por días */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+                <div
+                  style={{
+                    flex: '1 1 240px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    height: 38,
+                    padding: '0 12px',
+                    borderRadius: 10,
+                    background: '#f8fafc',
+                    border: '1px solid #e2e8f0',
+                  }}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                  <input
+                    type="text"
+                    value={modalSearch}
+                    onChange={(e) => {
+                      setModalSearch(e.target.value);
+                      setModalPage(1);
+                    }}
+                    placeholder={
+                      activeModal === 'conductores'
+                        ? 'Buscar por nombre, valoración, viajes o estado...'
+                        : 'Buscar por cliente, conductor, código, calificación o comentario...'
+                    }
+                    style={{
+                      width: '100%',
+                      border: 'none',
+                      background: 'transparent',
+                      fontSize: 13,
+                      color: '#334155',
+                      outline: 'none',
+                    }}
+                  />
+                </div>
+
+                <select
+                  value={modalDays}
+                  onChange={(e) => {
+                    setModalDays(e.target.value);
+                    setModalPage(1);
+                  }}
+                  aria-label="Filtrar por días"
+                  style={{
+                    height: 38,
+                    padding: '0 12px',
+                    borderRadius: 10,
+                    background: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    fontSize: 13,
+                    fontWeight: 500,
+                    color: '#334155',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <option value="all">Todos los días</option>
+                  <option value="1">Hoy (últimas 24h)</option>
+                  <option value="7">Últimos 7 días</option>
+                  <option value="30">Últimos 30 días</option>
+                  <option value="90">Últimos 90 días</option>
+                </select>
+              </div>
+
+              {/* Contenido del modal */}
+              {activeModal === 'conductores' ? (
+                <div style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: 14 }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                    <thead>
+                      <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+                        <th style={{ padding: '10px 14px', fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>#</th>
+                        <th style={{ padding: '10px 14px', fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Conductor</th>
+                        <th style={{ padding: '10px 14px', fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', textAlign: 'center' }}>Valoración</th>
+                        <th style={{ padding: '10px 14px', fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', textAlign: 'right' }}>Viajes</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {modalPaginatedItems.length === 0 ? (
+                        <tr>
+                          <td colSpan={4} style={{ padding: '28px 16px', textAlign: 'center', color: '#94a3b8', fontSize: 13.5 }}>
+                            No hay conductores disponibles con los filtros aplicados.
+                          </td>
+                        </tr>
+                      ) : (
+                        modalPaginatedItems.map((driver, idx) => {
+                          const rank = (modalSafePage - 1) * MODAL_PAGE_SIZE + idx + 1;
+                          return (
+                            <tr key={driver.id || rank} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                              <td style={{ padding: '11px 14px', fontSize: 12.5, fontWeight: 700, color: rank === 1 ? brandColors.accent : brandColors.primary }}>
+                                {rank}
+                              </td>
+                              <td style={{ padding: '11px 14px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                  <div
+                                    style={{
+                                      width: 30,
+                                      height: 30,
+                                      borderRadius: '50%',
+                                      background: rank === 1 ? 'rgba(244, 162, 97, 0.18)' : 'rgba(27, 118, 142, 0.12)',
+                                      color: rank === 1 ? brandColors.accentDark : brandColors.primary,
+                                      display: 'grid',
+                                      placeItems: 'center',
+                                      fontWeight: 800,
+                                      fontSize: 12,
+                                      flexShrink: 0,
+                                    }}
+                                  >
+                                    {driver.nombre.charAt(0).toUpperCase()}
+                                  </div>
+                                  <div>
+                                    <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: brandColors.primaryDark }}>{driver.nombre}</p>
+                                    <p style={{ margin: 0, fontSize: 11, color: driver.activo ? '#10B981' : '#94A3B8' }}>
+                                      {driver.activo ? 'Disponible' : 'Inactivo'}
+                                    </p>
+                                  </div>
+                                </div>
+                              </td>
+                              <td style={{ padding: '11px 14px', textAlign: 'center' }}>
+                                <StarRating rating={driver.rating} />
+                              </td>
+                              <td style={{ padding: '11px 14px', textAlign: 'right', fontSize: 13, fontWeight: 700, color: brandColors.primaryDark }}>
+                                {driver.totalViajes}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              ) : modalPaginatedItems.length === 0 ? (
+                <div style={{ padding: '36px 16px', textAlign: 'center', color: '#94a3b8', fontSize: 13.5 }}>
+                  No se encontraron comentarios con los filtros aplicados.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {modalPaginatedItems.map((item, idx) => (
+                    <div
+                      key={item.id || idx}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                        padding: '12px 14px',
+                        borderRadius: 14,
+                        background: '#f8fafc',
+                        border: '1px solid rgba(1, 37, 56, 0.06)',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                          <div
+                            style={{
+                              width: 30,
+                              height: 30,
+                              borderRadius: '50%',
+                              background: 'rgba(27, 118, 142, 0.12)',
+                              color: brandColors.primary,
+                              display: 'grid',
+                              placeItems: 'center',
+                              fontWeight: 800,
+                              fontSize: 12,
+                              flexShrink: 0,
+                            }}
+                          >
+                            {item.cliente.charAt(0).toUpperCase()}
+                          </div>
+                          <div style={{ minWidth: 0 }}>
+                            <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: brandColors.primaryDark }}>{item.cliente}</p>
+                            <p style={{ margin: '1px 0 0', fontSize: 11, color: '#64748B' }}>
+                              Conductor: <strong style={{ color: brandColors.primaryDark }}>{item.conductor}</strong>
+                              {item.codigo && <span style={{ marginLeft: 6, color: '#94a3b8' }}>({item.codigo})</span>}
+                            </p>
+                          </div>
+                        </div>
+                        <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                          <StarRating rating={item.rating} />
+                          <p style={{ margin: '2px 0 0', fontSize: 10.5, color: '#94a3b8' }}>{item.fecha}</p>
+                        </div>
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 12.5,
+                          color: '#334155',
+                          background: '#ffffff',
+                          padding: '8px 12px',
+                          borderRadius: 10,
+                          border: '1px solid rgba(1, 37, 56, 0.05)',
+                          fontStyle: 'italic',
+                        }}
+                      >
+                        “{item.comentario}”
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Paginador */}
+              <div className="mc-pagination" style={{ borderTop: '1px solid #e2e8f0', borderRadius: 0, padding: '12px 0 0' }}>
+                <span className="mc-pagination-info">
+                  {modalFilteredItems.length === 0
+                    ? 'Mostrando 0 de 0'
+                    : `Mostrando ${(modalSafePage - 1) * MODAL_PAGE_SIZE + 1}–${Math.min(modalSafePage * MODAL_PAGE_SIZE, modalFilteredItems.length)} de ${modalFilteredItems.length}`}
+                </span>
+                <div className="mc-pagination-controls">
+                  <button
+                    type="button"
+                    className="mc-pagination-arrow"
+                    disabled={modalSafePage <= 1}
+                    onClick={() => setModalPage((p) => Math.max(1, p - 1))}
+                    aria-label="Página anterior"
+                  >
+                    ‹
+                  </button>
+                  {Array.from({ length: modalTotalPages }, (_, i) => i + 1).map((pageNum) => (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      className={`mc-pagination-num ${pageNum === modalSafePage ? 'mc-pagination-num--active' : ''}`}
+                      onClick={() => setModalPage(pageNum)}
+                    >
+                      {pageNum}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="mc-pagination-arrow"
+                    disabled={modalSafePage >= modalTotalPages}
+                    onClick={() => setModalPage((p) => Math.min(modalTotalPages, p + 1))}
+                    aria-label="Página siguiente"
+                  >
+                    ›
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer con botón de cerrar */}
+            <div className="mc-modal-footer" style={{ padding: '12px 22px' }}>
+              <button
+                type="button"
+                className="mc-btn-secondary"
+                style={{ height: 36, padding: '0 18px', fontSize: 13, borderRadius: 10 }}
+                onClick={closeListModal}
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

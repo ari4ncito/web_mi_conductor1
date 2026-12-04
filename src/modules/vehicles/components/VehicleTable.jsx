@@ -336,7 +336,7 @@ export default function VehicleTable({
                             width: 20,
                             height: 20,
                             borderRadius: '50%',
-                            background: '#ff9a2f',
+                            background: '#F4A261',
                             color: '#ffffff',
                             display: 'flex',
                             alignItems: 'center',

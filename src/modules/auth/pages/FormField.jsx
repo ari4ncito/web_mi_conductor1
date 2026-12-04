@@ -28,10 +28,10 @@ export default function FormField({
         >
           <span>
             {label}
-            {requiredMark && <span className="ml-1 text-rose-400 [.auth-light_&]:text-[#FB9833]">*</span>}
+            {requiredMark && <span className="ml-1 text-rose-400 [.auth-light_&]:text-[#F4A261]">*</span>}
           </span>
           {isValidating && (
-            <span className="flex items-center gap-1 text-[10px] font-normal lowercase tracking-normal text-[#FB9833] [.auth-light_&]:text-[#1B768E] animate-pulse">
+            <span className="flex items-center gap-1 text-[10px] font-normal lowercase tracking-normal text-[#F4A261] [.auth-light_&]:text-[#1B768E] animate-pulse">
               <svg className="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />

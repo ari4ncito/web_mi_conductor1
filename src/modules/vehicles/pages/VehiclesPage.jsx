@@ -16,7 +16,7 @@ const colors = {
   text: '#111111',
   textMuted: '#667085',
   border: 'rgba(27, 46, 61, 0.08)',
-  accent: '#ff9a2f',
+  accent: '#F4A261',
   success: '#2cc04f',
 };
 
@@ -389,24 +389,7 @@ const formatExpDateForSearch = (dateValue) => {
             {hasPermission('crear.vehiculos') && (
               <button
                 onClick={() => navigate('/vehicles/new')}
-                className="w-full sm:w-auto"
-                style={{
-                  height: 36,
-                  borderRadius: 10,
-                  border: 'none',
-                  background: colors.accent,
-                  color: '#111111',
-                  padding: '0 16px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                  fontSize: 13,
-                  fontWeight: 500,
-                  textDecoration: 'none',
-                  boxShadow: '0 4px 10px rgba(255, 154, 47, 0.25)',
-                  cursor: 'pointer',
-                }}
+                className="mc-btn-create w-full sm:w-auto"
               >
                 <PlusIcon />
                 <span>Registrar Vehículo</span>

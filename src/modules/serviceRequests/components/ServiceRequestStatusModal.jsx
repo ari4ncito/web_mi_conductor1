@@ -3,7 +3,7 @@ const colors = {
   text: '#1b1b1b',
   textMuted: '#7a7680',
   border: 'rgba(17, 17, 17, 0.08)',
-  accent: '#ff9a2f',
+  accent: '#F4A261',
 }
 
 function CloseIcon() {
@@ -15,7 +15,7 @@ function CloseIcon() {
 }
 
 const statusConfig = {
-  'Pendiente': { color: '#f97316', bg: '#fff7ed', label: 'Pendiente' },
+  'Pendiente': { color: '#F4A261', bg: '#fff7ed', label: 'Pendiente' },
   'En Proceso': { color: '#2563eb', bg: '#eff6ff', label: 'En Proceso' },
   'Completado': { color: '#16a34a', bg: '#f0fdf4', label: 'Completado' },
   'Cancelado': { color: '#dc2626', bg: '#fef2f2', label: 'Cancelado' },

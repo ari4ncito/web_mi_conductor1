@@ -5,7 +5,7 @@ const colors = {
     text: "#1b1b1b",
     textMuted: "#667085",
     border: "rgba(17, 17, 17, 0.1)",
-    accent: "#ff9a2f"
+    accent: "#F4A261"
 };
 
 function CloseIcon() {
@@ -60,6 +60,8 @@ export default function AssignDriverModal({
 }) {
     const [selectedDriverId, setSelectedDriverId] = useState("");
     const [submitting, setSubmitting] = useState(false);
+    const [currentPage, setCurrentPage] = useState(1);
+    const pageSize = 5;
 
     const busyDriverIds = useMemo(() => {
         const ids = new Set();
@@ -81,6 +83,14 @@ export default function AssignDriverModal({
                 return driver.disponible === true || busyDriverIds.has(dId);
             }),
         [drivers, busyDriverIds]
+    );
+
+    const totalPages = Math.max(1, Math.ceil(availableDrivers.length / pageSize));
+    const safePage = Math.min(currentPage, totalPages);
+    const startIndex = (safePage - 1) * pageSize;
+    const paginatedDrivers = useMemo(
+        () => availableDrivers.slice(startIndex, startIndex + pageSize),
+        [availableDrivers, startIndex, pageSize]
     );
 
     const handleConfirm = async () => {
@@ -113,20 +123,22 @@ export default function AssignDriverModal({
                 aria-modal="true"
                 aria-labelledby="assign-driver-title"
                 style={{
-                    width: "min(900px, calc(100% - 32px))",
-                    maxWidth: 900,
-                    maxHeight: "90vh",
+                    width: "min(520px, calc(100% - 32px))",
+                    maxWidth: 520,
+                    maxHeight: "88vh",
                     display: "flex",
-                    flexDirection: "column"
+                    flexDirection: "column",
+                    overflow: "hidden"
                 }}
             >
-                <div className="mc-modal-header">
+                <div className="mc-modal-header" style={{ padding: "20px 24px 16px" }}>
                     <div
                         style={{
                             display: "flex",
                             alignItems: "flex-start",
                             justifyContent: "space-between",
-                            gap: 20
+                            width: "100%",
+                            gap: 16
                         }}
                     >
                         <div>
@@ -134,7 +146,7 @@ export default function AssignDriverModal({
                             <h2 id="assign-driver-title" className="mc-modal-title">
                                 Asignar conductor
                             </h2>
-                            <p className="mc-modal-desc">
+                            <p className="mc-modal-desc" style={{ marginTop: 4 }}>
                                 Selecciona un conductor disponible para esta solicitud.
                             </p>
                         </div>
@@ -144,6 +156,7 @@ export default function AssignDriverModal({
                             onClick={onClose}
                             aria-label="Cerrar"
                             className="mc-modal-close"
+                            style={{ flexShrink: 0 }}
                         >
                             <CloseIcon />
                         </button>
@@ -152,14 +165,22 @@ export default function AssignDriverModal({
 
                 <div
                     className="mc-modal-body"
-                    style={{ overflowY: "auto" }}
+                    style={{
+                        overflowY: "auto",
+                        padding: "16px 24px",
+                        flex: 1
+                    }}
                 >
                     {availableDrivers.length === 0 ? (
                         <div
                             style={{
-                                padding: 32,
+                                padding: "36px 20px",
                                 textAlign: "center",
-                                color: colors.textMuted
+                                color: colors.textMuted,
+                                fontSize: 14,
+                                background: "#f8fafc",
+                                borderRadius: 14,
+                                border: "1px dashed #cbd5e1"
                             }}
                         >
                             No hay conductores disponibles en este momento.
@@ -167,16 +188,17 @@ export default function AssignDriverModal({
                     ) : (
                         <div
                             style={{
-                                display: "grid",
-                                gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-                                gap: 14
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: 10
                             }}
                         >
-                            {availableDrivers.map(driver => {
+                            {paginatedDrivers.map(driver => {
                                 const busy = busyDriverIds.has(String(driver._id || driver.id || ""));
                                 const selected = !busy && selectedDriverId === driver._id;
                                 const name = getDriverName(driver);
                                 const photo = getDriverPhoto(driver);
+                                const email = driver?.usuario?.correo || driver?.correo || "";
 
                                 return (
                                     <button
@@ -191,28 +213,27 @@ export default function AssignDriverModal({
                                         style={{
                                             display: "flex",
                                             alignItems: "center",
-                                            gap: 12,
+                                            gap: 14,
                                             width: "100%",
-                                            minWidth: 0,
-                                            minHeight: 100,
-                                            padding: 14,
+                                            padding: "12px 16px",
                                             borderRadius: 14,
                                             border: `1.5px solid ${
-                                                selected ? colors.accent : colors.border
+                                                selected ? colors.accent : "#e2e8f0"
                                             }`,
                                             background: busy
                                                 ? "#f8fafc"
                                                 : selected
                                                     ? "#fff7ed"
                                                     : colors.surface,
-                                            opacity: busy ? 0.58 : 1,
+                                            opacity: busy ? 0.62 : 1,
                                             boxShadow: selected
-                                                ? "0 4px 14px rgba(255,154,47,0.12)"
-                                                : "none",
+                                                ? "0 4px 14px rgba(244, 162, 97, 0.16)"
+                                                : "0 1px 2px rgba(15, 23, 42, 0.03)",
                                             color: busy ? "#94a3b8" : colors.text,
                                             cursor: busy ? "not-allowed" : "pointer",
                                             textAlign: "left",
-                                            boxSizing: "border-box"
+                                            boxSizing: "border-box",
+                                            transition: "all 0.15s ease"
                                         }}
                                     >
                                         {photo ? (
@@ -220,26 +241,29 @@ export default function AssignDriverModal({
                                                 src={photo}
                                                 alt=""
                                                 style={{
-                                                    width: 48,
-                                                    height: 48,
+                                                    width: 44,
+                                                    height: 44,
                                                     borderRadius: "50%",
                                                     objectFit: "cover",
-                                                    flexShrink: 0
+                                                    flexShrink: 0,
+                                                    border: "2px solid #f1f5f9"
                                                 }}
                                             />
                                         ) : (
                                             <div
                                                 aria-hidden="true"
                                                 style={{
-                                                    width: 48,
-                                                    height: 48,
+                                                    width: 44,
+                                                    height: 44,
                                                     borderRadius: "50%",
                                                     flexShrink: 0,
                                                     display: "grid",
                                                     placeItems: "center",
-                                                    background: "linear-gradient(135deg, #fb923c, #ea580c)",
+                                                    background: busy
+                                                        ? "#cbd5e1"
+                                                        : "linear-gradient(135deg, #F4A261, #E76F51)",
                                                     color: "#ffffff",
-                                                    fontSize: 16,
+                                                    fontSize: 15,
                                                     fontWeight: 700
                                                 }}
                                             >
@@ -250,62 +274,193 @@ export default function AssignDriverModal({
                                         <div style={{ flex: 1, minWidth: 0 }}>
                                             <div
                                                 style={{
-                                                    fontSize: 15,
+                                                    fontSize: 14.5,
                                                     fontWeight: 600,
-                                                    overflowWrap: "anywhere"
+                                                    color: busy ? "#64748b" : "#0f172a",
+                                                    whiteSpace: "nowrap",
+                                                    overflow: "hidden",
+                                                    textOverflow: "ellipsis"
                                                 }}
                                             >
                                                 {name || "Conductor sin nombre"}
                                             </div>
-                                            {busy && (
+                                            {email && (
                                                 <div
                                                     style={{
-                                                        fontSize: 11,
-                                                        fontWeight: 600,
-                                                        color: "#d97706",
-                                                        marginTop: 2
+                                                        fontSize: 12,
+                                                        color: "#64748b",
+                                                        marginTop: 2,
+                                                        whiteSpace: "nowrap",
+                                                        overflow: "hidden",
+                                                        textOverflow: "ellipsis"
                                                     }}
                                                 >
-                                                    En servicio
+                                                    {email}
                                                 </div>
                                             )}
-
-                                            <div
-                                                style={{
-                                                    display: "flex",
-                                                    alignItems: "center",
-                                                    gap: 6,
-                                                    marginTop: 7,
-                                                    color: "#15803d",
-                                                    fontSize: 13
-                                                }}
-                                            >
-                                                <span
-                                                    style={{
-                                                        width: 7,
-                                                        height: 7,
-                                                        borderRadius: "50%",
-                                                        background: "#16a34a",
-                                                        flexShrink: 0
-                                                    }}
-                                                />
-                                                Disponible
-                                            </div>
                                         </div>
 
-                                        {selected && (
+                                        <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+                                            {busy ? (
+                                                <span
+                                                    style={{
+                                                        display: "inline-flex",
+                                                        alignItems: "center",
+                                                        gap: 5,
+                                                        padding: "4px 10px",
+                                                        borderRadius: 999,
+                                                        background: "#fef3c7",
+                                                        color: "#b45309",
+                                                        fontSize: 11.5,
+                                                        fontWeight: 600
+                                                    }}
+                                                >
+                                                    <span
+                                                        style={{
+                                                            width: 6,
+                                                            height: 6,
+                                                            borderRadius: "50%",
+                                                            background: "#d97706"
+                                                        }}
+                                                    />
+                                                    En servicio
+                                                </span>
+                                            ) : (
+                                                <span
+                                                    style={{
+                                                        display: "inline-flex",
+                                                        alignItems: "center",
+                                                        gap: 5,
+                                                        padding: "4px 10px",
+                                                        borderRadius: 999,
+                                                        background: "#dcfce7",
+                                                        color: "#15803d",
+                                                        fontSize: 11.5,
+                                                        fontWeight: 600
+                                                    }}
+                                                >
+                                                    <span
+                                                        style={{
+                                                            width: 6,
+                                                            height: 6,
+                                                            borderRadius: "50%",
+                                                            background: "#16a34a"
+                                                        }}
+                                                    />
+                                                    Disponible
+                                                </span>
+                                            )}
+
                                             <span
                                                 style={{
-                                                    color: "#c66b00",
-                                                    flexShrink: 0
+                                                    width: 22,
+                                                    height: 22,
+                                                    borderRadius: "50%",
+                                                    display: "grid",
+                                                    placeItems: "center",
+                                                    border: selected
+                                                        ? `2px solid ${colors.accent}`
+                                                        : "1.5px solid #cbd5e1",
+                                                    background: selected ? colors.accent : "transparent",
+                                                    color: "#ffffff",
+                                                    transition: "all 0.15s ease"
                                                 }}
                                             >
-                                                <CheckIcon />
+                                                {selected && <CheckIcon />}
                                             </span>
-                                        )}
+                                        </div>
                                     </button>
                                 );
                             })}
+                        </div>
+                    )}
+
+                    {availableDrivers.length > 0 && (
+                        <div
+                            style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                marginTop: 16,
+                                paddingTop: 12,
+                                borderTop: "1px solid #f1f5f9",
+                                gap: 12
+                            }}
+                        >
+                            <span style={{ fontSize: 12.5, color: "#64748b", fontWeight: 500 }}>
+                                Mostrando {startIndex + 1}–{Math.min(startIndex + pageSize, availableDrivers.length)} de {availableDrivers.length}
+                            </span>
+
+                            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                <button
+                                    type="button"
+                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                    disabled={safePage <= 1}
+                                    aria-label="Página anterior"
+                                    style={{
+                                        width: 30,
+                                        height: 30,
+                                        borderRadius: 8,
+                                        border: "1px solid #e2e8f0",
+                                        background: "#ffffff",
+                                        color: safePage <= 1 ? "#cbd5e1" : "#334155",
+                                        display: "grid",
+                                        placeItems: "center",
+                                        cursor: safePage <= 1 ? "not-allowed" : "pointer",
+                                        fontSize: 14,
+                                        fontWeight: 600
+                                    }}
+                                >
+                                    ‹
+                                </button>
+
+                                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(page => {
+                                    const active = page === safePage;
+                                    return (
+                                        <button
+                                            key={page}
+                                            type="button"
+                                            onClick={() => setCurrentPage(page)}
+                                            style={{
+                                                minWidth: 30,
+                                                height: 30,
+                                                padding: "0 8px",
+                                                borderRadius: 8,
+                                                border: active ? "1px solid #0f172a" : "1px solid #e2e8f0",
+                                                background: active ? "#0f172a" : "#ffffff",
+                                                color: active ? "#ffffff" : "#334155",
+                                                fontSize: 12.5,
+                                                fontWeight: 600,
+                                                cursor: "pointer"
+                                            }}
+                                        >
+                                            {page}
+                                        </button>
+                                    );
+                                })}
+
+                                <button
+                                    type="button"
+                                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                                    disabled={safePage >= totalPages}
+                                    aria-label="Página siguiente"
+                                    style={{
+                                        width: 30,
+                                        height: 30,
+                                        borderRadius: 8,
+                                        border: "1px solid #e2e8f0",
+                                        background: "#ffffff",
+                                        color: safePage >= totalPages ? "#cbd5e1" : "#334155",
+                                        display: "grid",
+                                        placeItems: "center",
+                                        cursor: safePage >= totalPages ? "not-allowed" : "pointer",
+                                        fontSize: 14,
+                                        fontWeight: 600
+                                    }}
+                                >
+                                    ›
+                                </button>
+                            </div>
                         </div>
                     )}
                 </div>

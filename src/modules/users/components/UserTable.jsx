@@ -139,7 +139,7 @@ const UserTable = memo(function UserTable({
                           borderRadius: "50%",
                           background: isSuperAdmin
                             ? "linear-gradient(135deg, #0e3b43, #1B768E)"
-                            : "linear-gradient(135deg, #fb923c, #ea580c)",
+                            : "linear-gradient(135deg, #F4A261, #E76F51)",
                           color: "#ffffff",
                           fontWeight: 700,
                           display: "flex",
@@ -348,7 +348,7 @@ const UserTable = memo(function UserTable({
                               padding: '2px',
                               border: 'none',
                               outline: 'none',
-                              backgroundColor: isActive ? '#22c55e' : '#cbd5e1',
+                              backgroundColor: isActive ? '#10b981' : '#cbd5e1',
                               transition: 'background-color 0.2s ease',
                               margin: '0 auto',
                             }}

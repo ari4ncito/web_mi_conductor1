@@ -7,6 +7,7 @@ import FormField from './FormField'
 import { LockIcon, EyeIcon, CheckIcon, ArrowLeftIcon } from './icons'
 
 import AuthService from '../services/authService'
+import { validateRegistrationPassword } from '../../../utils/validators'
 
 
 export default function ResetPassword() {
@@ -46,12 +47,9 @@ export default function ResetPassword() {
         }
 
 
-        if (password.length < 6) {
-
-            setError(
-                'La contraseña debe tener mínimo 6 caracteres.'
-            )
-
+        const pwdErr = validateRegistrationPassword(password)
+        if (pwdErr) {
+            setError(pwdErr)
             return
         }
 
@@ -127,7 +125,7 @@ export default function ResetPassword() {
 
                     <button
                         type="button"
-                        className="mt-2 inline-flex items-center gap-2 rounded-xl bg-[#FB9833] px-5 py-3 text-sm font-semibold text-[#012538]"
+                        className="mt-2 inline-flex items-center gap-2 rounded-xl bg-[#F4A261] px-5 py-3 text-sm font-semibold text-[#012538]"
                         onClick={() => navigate('/login')}
                     >
 
@@ -185,7 +183,7 @@ export default function ResetPassword() {
 
                         <button
                             type="button"
-                            className="shrink-0 text-[#FCEFEF]/50 [.auth-light_&]:text-[#4D555B]/75 transition hover:text-[#FB9833]"
+                            className="shrink-0 text-[#FCEFEF]/50 [.auth-light_&]:text-[#4D555B]/75 transition hover:text-[#F4A261]"
                             onClick={() =>
                                 setShowPassword(
                                     (current) => !current
@@ -220,7 +218,7 @@ export default function ResetPassword() {
 
                         <button
                             type="button"
-                            className="shrink-0 text-[#FCEFEF]/50 [.auth-light_&]:text-[#4D555B]/75 transition hover:text-[#FB9833]"
+                            className="shrink-0 text-[#FCEFEF]/50 [.auth-light_&]:text-[#4D555B]/75 transition hover:text-[#F4A261]"
                             onClick={() =>
                                 setShowConfirmPassword(
                                     (current) => !current
@@ -253,7 +251,7 @@ export default function ResetPassword() {
                 <button
                     type="submit"
                     disabled={loading}
-                    className="mt-2 rounded-xl bg-[#FB9833] py-3 text-sm font-semibold text-[#012538] shadow-lg shadow-[#FB9833]/20 transition hover:bg-[#e2872c] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-2 rounded-xl bg-[#F4A261] py-3 text-sm font-semibold text-[#012538] shadow-lg shadow-[#F4A261]/20 transition hover:bg-[#E76F51] disabled:cursor-not-allowed disabled:opacity-60"
                 >
 
                     {loading
@@ -270,7 +268,7 @@ export default function ResetPassword() {
 
                 <Link
                     to="/login"
-                    className="text-[#1B768E] transition hover:text-[#FB9833]"
+                    className="text-[#1B768E] transition hover:text-[#F4A261]"
                 >
                     Volver al inicio de sesión
                 </Link>

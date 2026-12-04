@@ -533,22 +533,7 @@ export default function UsersPage() {
                                 <button
                                     type="button"
                                     onClick={() => setShowCreate(true)}
-                                    style={{
-                                        height: 36,
-                                        borderRadius: 10,
-                                        border: "none",
-                                        background: "#ff9a2f",
-                                        color: "#111111",
-                                        padding: "0 16px",
-                                        display: "inline-flex",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        gap: 8,
-                                        fontSize: 13,
-                                        fontWeight: 500,
-                                        boxShadow: "0 4px 10px rgba(255, 154, 47, 0.25)",
-                                        cursor: "pointer",
-                                    }}
+                                    className="mc-btn-create"
                                 >
                                     + Nuevo Usuario
                                 </button>

@@ -101,7 +101,7 @@ function getNotificationDetails(tipo) {
             return {
                 label: "Novedad Reportada",
                 bg: "#fff7ed",
-                color: "#ea580c",
+                color: "#E76F51",
                 borderColor: "#ffedd5",
                 icon: (
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

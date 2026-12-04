@@ -117,7 +117,7 @@ const IncidentStats = ({ incidents = [] }) => {
                 title: "Novedades Críticas",
                 value: criticas.toLocaleString("es-CO"),
                 color: "bg-orange-100",
-                iconColor: "text-orange-500",
+                iconColor: "text-[#F4A261]",
                 icon: <FiMapPin size={22} />,
             },
         ];

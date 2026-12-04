@@ -303,7 +303,7 @@ function DocumentDropzone({ label, file, onFileChange, readOnly = false, require
             error
               ? 'border-red-400 bg-red-50/30'
               : isDragActive
-                ? 'border-orange-500 bg-orange-50/50'
+                ? 'border-[#F4A261] bg-orange-50/50'
                 : readOnly
                   ? 'border-slate-200 bg-slate-50 cursor-default'
                   : 'border-slate-200 bg-slate-50/50 hover:bg-orange-50/20 hover:border-orange-300 cursor-pointer'
@@ -448,7 +448,7 @@ function MultiPhotoDropzone({ photos = [], onPhotosChange, readOnly = false, max
             error || dropError
               ? 'border-red-400 bg-red-50/30'
               : isDragActive
-                ? 'border-orange-500 bg-orange-50/50'
+                ? 'border-[#F4A261] bg-orange-50/50'
                 : 'border-slate-200 bg-slate-50/50 hover:bg-orange-50/20 hover:border-orange-300'
           }`}
         >
@@ -689,7 +689,7 @@ function ClientOwnerSearchField({
             effectiveError
               ? 'border-red-500 bg-red-50/30 ring-2 ring-red-100'
               : 'border-slate-200 bg-white'
-          } focus:border-orange-400 focus:ring-4 focus:ring-orange-100 outline-none transition text-sm font-medium text-slate-700`}
+          } focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100 outline-none transition text-sm font-medium text-slate-700`}
         />
 
         {inputValue && (
@@ -759,7 +759,7 @@ function ClientOwnerSearchField({
                         </span>
                       )}
                     </div>
-                    {isSelected && <FiCheck className="w-4 h-4 text-orange-500 shrink-0" />}
+                    {isSelected && <FiCheck className="w-4 h-4 text-[#F4A261] shrink-0" />}
                   </button>
                 );
               })
@@ -808,7 +808,7 @@ function FormField({ label, icon, type = "text", value, onChange, onBlur, placeh
             onChange={onChange}
             onBlur={onBlur}
             className={`w-full ${icon ? 'pl-11' : 'pl-4'} pr-8 py-3 rounded-xl border ${error ? 'border-red-500 bg-red-50/30 ring-2 ring-red-100' : 'border-slate-200 bg-white'
-              } focus:border-orange-400 focus:ring-4 focus:ring-orange-100 outline-none transition text-sm font-medium text-slate-700 appearance-none`}
+              } focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100 outline-none transition text-sm font-medium text-slate-700 appearance-none`}
           >
             {options.map((opt, i) => (
               <option key={i} value={opt.value}>
@@ -827,7 +827,7 @@ function FormField({ label, icon, type = "text", value, onChange, onBlur, placeh
             max={max}
             step="1"
             className={`w-full ${icon ? 'pl-11' : 'pl-4'} ${rightElement ? 'pr-24' : 'pr-4'} py-3 rounded-xl border ${error ? 'border-red-500 bg-red-50/30 ring-2 ring-red-100' : 'border-slate-200 bg-white'
-              } focus:border-orange-400 focus:ring-4 focus:ring-orange-100 outline-none transition text-sm font-medium text-slate-700`}
+              } focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100 outline-none transition text-sm font-medium text-slate-700`}
           />
         )}
 
@@ -1530,7 +1530,7 @@ export default function VehicleFormPage({ mode: propMode }) {
 
       {loading ? (
         <div className="bg-white rounded-3xl p-12 text-center border border-slate-100 shadow-sm">
-          <div className="w-10 h-10 border-4 border-orange-400 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div className="w-10 h-10 border-4 border-[#F4A261] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-sm font-semibold text-slate-600">Cargando información del vehículo...</p>
         </div>
       ) : (
@@ -1543,7 +1543,7 @@ export default function VehicleFormPage({ mode: propMode }) {
               {/* Card 1: Propietario */}
               <div className="bg-white rounded-3xl p-4 sm:p-7 border border-slate-200/80 shadow-xs">
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                  <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                   <h2 className="text-base font-bold text-[#11384a]" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>Dueño del Vehículo</h2>
                 </div>
                 <p className="text-xs text-slate-500 mb-5 ml-3.5">
@@ -1592,7 +1592,7 @@ export default function VehicleFormPage({ mode: propMode }) {
               {/* Card 2: Datos Básicos */}
               <div className="bg-white rounded-3xl p-4 sm:p-7 border border-slate-200/80 shadow-xs">
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                  <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                   <h2 className="text-base font-bold text-slate-800">Datos Básicos del Vehículo</h2>
                 </div>
                 <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -1798,7 +1798,7 @@ export default function VehicleFormPage({ mode: propMode }) {
               {/* Card 3: Fechas de Vencimiento */}
               <div className="bg-white rounded-3xl p-4 sm:p-7 border border-slate-200/80 shadow-xs">
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                  <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                   <h2 className="text-base font-bold text-slate-800">Vigencia de Documentación Legal</h2>
                 </div>
                 <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -1864,7 +1864,7 @@ export default function VehicleFormPage({ mode: propMode }) {
               {/* Card 4: Tarjeta de Propiedad */}
               <div className="bg-white rounded-3xl p-4 sm:p-7 border border-slate-200/80 shadow-xs">
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                  <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                   <h2 className="text-base font-bold text-slate-800">Tarjeta de Propiedad</h2>
                 </div>
                 <p className="text-xs text-slate-500 mb-5 ml-3.5">
@@ -1888,7 +1888,7 @@ export default function VehicleFormPage({ mode: propMode }) {
               <div className="bg-white rounded-3xl p-4 sm:p-7 border border-slate-200/80 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                   <div className="flex items-center gap-2">
-                    <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                    <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                     <h2 className="text-base font-bold text-slate-800">
                       Fotos del Vehículo {!isReadOnly && <span className="text-red-500">*</span>}
                     </h2>
