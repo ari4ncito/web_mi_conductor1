@@ -323,7 +323,7 @@ export default function ClientVehiclesModal({ client, onClose }) {
         <div className="mc-modal-body space-y-4">
           {loading ? (
             <div className="text-center py-12">
-              <div className="w-9 h-9 border-3 border-orange-400 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+              <div className="w-9 h-9 border-3 border-[#F4A261] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
               <p className="text-sm font-semibold text-slate-500">Cargando vehículos...</p>
             </div>
           ) : error ? (
@@ -511,7 +511,7 @@ export default function ClientVehiclesModal({ client, onClose }) {
                       <Link
                         to={`/vehicles/${v._id}`}
                         onClick={onClose}
-                        className="text-xs font-bold text-orange-600 hover:text-orange-700 inline-flex items-center gap-1.5 transition no-underline"
+                        className="text-xs font-bold text-[#F4A261] hover:text-orange-700 inline-flex items-center gap-1.5 transition no-underline"
                       >
                         <span>Ver detalle completo del vehículo</span>
                         <FiArrowRight size={14} />

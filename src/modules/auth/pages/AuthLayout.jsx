@@ -63,16 +63,6 @@ export default function AuthLayout({
         Volver al inicio
       </Link>
 
-      {eyebrow && (
-        <div className="absolute bottom-8 left-8 right-8">
-
-          <span className="inline-block rounded-full bg-[#FB9833]/90 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#012538]">
-            {eyebrow}
-          </span>
-
-        </div>
-      )}
-
     </div>
   )
 
@@ -118,14 +108,14 @@ export default function AuthLayout({
           className={`absolute top-4 right-4 sm:top-5 sm:right-6 z-20 flex h-6 w-11 items-center rounded-full border p-0.5 transition-all duration-300 cursor-pointer ${
             isLight
               ? 'border-[#4D555B]/25 bg-white shadow-2xs hover:border-[#1B768E]'
-              : 'border-white/15 bg-white/10 hover:border-[#FB9833]/50'
+              : 'border-white/15 bg-white/10 hover:border-[#F4A261]/50'
           }`}
         >
           <span
             className={`flex h-4.5 w-4.5 items-center justify-center rounded-full shadow-xs transition-transform duration-300 ${
               isLight
-                ? 'translate-x-5 bg-[#FB9833] text-[#012538]'
-                : 'translate-x-0 bg-[#012538] text-[#FB9833]'
+                ? 'translate-x-5 bg-[#F4A261] text-[#012538]'
+                : 'translate-x-0 bg-[#012538] text-[#F4A261]'
             }`}
           >
             {isLight ? (

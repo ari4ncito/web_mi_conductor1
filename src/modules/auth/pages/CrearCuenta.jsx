@@ -330,7 +330,7 @@ export default function CrearCuenta() {
             return { label: 'Media', color: 'bg-amber-500', width: 'w-3/5', score: 3 }
         }
         if (fulfilled === 4) {
-            return { label: 'Casi lista', color: 'bg-[#FB9833]', width: 'w-4/5', score: 4 }
+            return { label: 'Casi lista', color: 'bg-[#F4A261]', width: 'w-4/5', score: 4 }
         }
         return { label: 'Segura', color: 'bg-emerald-400 [.auth-light_&]:bg-[#1B768E]', width: 'w-full', score: 5 }
     }, [form.password, passwordRequirements])
@@ -714,7 +714,7 @@ export default function CrearCuenta() {
 
                     <div className="w-full rounded-2xl border border-[#1B768E]/35 bg-[#012538]/70 [.auth-light_&]:border-[#1B768E]/25 [.auth-light_&]:bg-white p-5 text-left shadow-lg shadow-black/20 [.auth-light_&]:shadow-[#012538]/5">
                         <div className="flex items-start gap-4">
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FB9833]/15 text-[#FB9833] [.auth-light_&]:bg-[#FB9833]/20 [.auth-light_&]:text-[#012538]">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F4A261]/15 text-[#F4A261] [.auth-light_&]:bg-[#F4A261]/20 [.auth-light_&]:text-[#012538]">
                                 <svg
                                     viewBox="0 0 24 24"
                                     fill="none"
@@ -743,7 +743,7 @@ export default function CrearCuenta() {
                     <div className="mt-2 flex w-full flex-col gap-3">
                         <Link
                             to="/"
-                            className="w-full rounded-xl bg-[#FB9833] py-3 text-center text-sm font-semibold text-[#012538] shadow-lg shadow-[#FB9833]/20 transition hover:bg-[#e2872c] active:scale-[0.99]"
+                            className="w-full rounded-xl bg-[#F4A261] py-3 text-center text-sm font-semibold text-[#012538] shadow-lg shadow-[#F4A261]/20 transition hover:bg-[#E76F51] active:scale-[0.99]"
                         >
                             Volver al inicio
                         </Link>
@@ -800,7 +800,7 @@ export default function CrearCuenta() {
                         >
                             <span>
                                 Tipo de documento
-                                <span className="ml-1 text-rose-400 [.auth-light_&]:text-[#FB9833]">*</span>
+                                <span className="ml-1 text-rose-400 [.auth-light_&]:text-[#F4A261]">*</span>
                             </span>
                         </label>
                         <div
@@ -1001,7 +1001,7 @@ export default function CrearCuenta() {
                         action={
                             <button
                                 type="button"
-                                className="shrink-0 text-[#FCEFEF]/50 [.auth-light_&]:text-[#4D555B]/75 transition hover:text-[#FB9833]"
+                                className="shrink-0 text-[#FCEFEF]/50 [.auth-light_&]:text-[#4D555B]/75 transition hover:text-[#F4A261]"
                                 onClick={() => setShowPassword((current) => !current)}
                                 aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                             >
@@ -1028,7 +1028,7 @@ export default function CrearCuenta() {
                         action={
                             <button
                                 type="button"
-                                className="shrink-0 text-[#FCEFEF]/50 [.auth-light_&]:text-[#4D555B]/75 transition hover:text-[#FB9833]"
+                                className="shrink-0 text-[#FCEFEF]/50 [.auth-light_&]:text-[#4D555B]/75 transition hover:text-[#F4A261]"
                                 onClick={() => setShowConfirmPassword((current) => !current)}
                                 aria-label={showConfirmPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                             >
@@ -1089,7 +1089,7 @@ export default function CrearCuenta() {
                                 setAceptaTerminos(e.target.checked)
                                 setTermsTouched(true)
                             }}
-                            className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/20 bg-transparent [.auth-light_&]:border-[#4D555B]/35 [.auth-light_&]:bg-white accent-[#FB9833] cursor-pointer"
+                            className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/20 bg-transparent [.auth-light_&]:border-[#4D555B]/35 [.auth-light_&]:bg-white accent-[#F4A261] cursor-pointer"
                         />
                         <span>
                             He leído y acepto los{' '}
@@ -1098,7 +1098,7 @@ export default function CrearCuenta() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={(e) => e.stopPropagation()}
-                                className="font-semibold text-[#1B768E] underline decoration-[#1B768E]/50 hover:text-[#FB9833] transition-colors"
+                                className="font-semibold text-[#1B768E] underline decoration-[#1B768E]/50 hover:text-[#F4A261] transition-colors"
                             >
                                 términos y condiciones
                             </a>{' '}
@@ -1108,11 +1108,11 @@ export default function CrearCuenta() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={(e) => e.stopPropagation()}
-                                className="font-semibold text-[#1B768E] underline decoration-[#1B768E]/50 hover:text-[#FB9833] transition-colors"
+                                className="font-semibold text-[#1B768E] underline decoration-[#1B768E]/50 hover:text-[#F4A261] transition-colors"
                             >
                                 política de tratamiento de datos personales
                             </a>
-                            <span className="ml-0.5 text-rose-400 [.auth-light_&]:text-[#FB9833]">*</span>
+                            <span className="ml-0.5 text-rose-400 [.auth-light_&]:text-[#F4A261]">*</span>
                         </span>
                     </label>
                     {termsTouched && !aceptaTerminos && (
@@ -1127,7 +1127,7 @@ export default function CrearCuenta() {
                     type="submit"
                     id="btn-registrarse"
                     disabled={isFormIncompleteOrInvalid}
-                    className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-[#FB9833] py-2.5 text-sm font-semibold text-[#012538] shadow-lg shadow-[#FB9833]/20 transition-all hover:bg-[#e2872c] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+                    className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-[#F4A261] py-2.5 text-sm font-semibold text-[#012538] shadow-lg shadow-[#F4A261]/20 transition-all hover:bg-[#E76F51] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
                 >
                     {loading ? (
                         <>
@@ -1155,7 +1155,7 @@ export default function CrearCuenta() {
                 ¿Ya tienes una cuenta?{' '}
                 <Link
                     to="/login"
-                    className="font-semibold text-[#1B768E] transition hover:text-[#FB9833]"
+                    className="font-semibold text-[#1B768E] transition hover:text-[#F4A261]"
                 >
                     Iniciar sesión
                 </Link>

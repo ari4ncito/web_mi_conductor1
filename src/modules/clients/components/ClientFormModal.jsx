@@ -604,7 +604,7 @@ export default function ClientFormModal({
                     overflow: 'hidden',
                     cursor: form.foto ? 'pointer' : 'default',
                     border: '2px solid #ffffff',
-                    outline: form.foto ? '2px solid #ea580c' : '1px solid #cbd5e1',
+                    outline: form.foto ? '2px solid #E76F51' : '1px solid #cbd5e1',
                     boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
                     display: 'flex',
                     alignItems: 'center',
@@ -631,7 +631,7 @@ export default function ClientFormModal({
                       style={{
                         width: '100%',
                         height: '100%',
-                        background: 'linear-gradient(135deg, #fb923c, #ea580c)',
+                        background: 'linear-gradient(135deg, #F4A261, #E76F51)',
                         color: '#ffffff',
                         fontWeight: 700,
                         fontSize: 20,
@@ -1016,7 +1016,7 @@ export default function ClientFormModal({
                   border: 'none',
                   background: !isFormValid
                     ? '#cbd5e1'
-                    : 'linear-gradient(135deg, #fb923c, #f97316)',
+                    : 'linear-gradient(135deg, #F4A261, #F4A261)',
                   color: '#ffffff',
                   fontSize: 13.5,
                   fontWeight: 600,
@@ -1113,7 +1113,7 @@ export default function ClientFormModal({
                   height: 'min(260px, 70vw)',
                   borderRadius: '50%',
                   overflow: 'hidden',
-                  boxShadow: '0 15px 35px -5px rgba(0, 0, 0, 0.25), 0 0 0 4px #ffffff, 0 0 0 7px #ea580c',
+                  boxShadow: '0 15px 35px -5px rgba(0, 0, 0, 0.25), 0 0 0 4px #ffffff, 0 0 0 7px #E76F51',
                   backgroundColor: '#ffffff',
                 }}
               >

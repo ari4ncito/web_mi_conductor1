@@ -99,7 +99,7 @@ export default function Navbar({ variant = 'solid' }) {
           {isAuthenticated ? (
             <Link
               to="/dashboard"
-              className="hidden sm:inline-flex items-center gap-2 bg-accent hover:bg-white hover:text-primary-dark transition-colors text-primary-dark text-xs sm:text-sm font-semibold px-4 sm:px-5 py-2.5 rounded-full no-underline"
+              className="hidden sm:inline-flex items-center gap-2 bg-[#F4A261] hover:bg-[#E76F51] hover:text-white transition-colors text-[#012538] text-xs font-semibold px-4 py-2 rounded-full no-underline"
             >
               <DashboardIcon />
               <span>Panel administrativo</span>
@@ -115,7 +115,7 @@ export default function Navbar({ variant = 'solid' }) {
               <button
                 type="button"
                 onClick={handleLogin}
-                className="hidden md:inline-flex items-center gap-2 bg-accent hover:bg-white transition-colors text-primary-dark text-sm font-semibold px-5 py-2.5 rounded-full cursor-pointer border-none"
+                className="hidden md:inline-flex items-center gap-2 bg-[#F4A261] hover:bg-[#E76F51] hover:text-white transition-colors text-[#012538] text-xs font-semibold px-4 py-2 rounded-full cursor-pointer border-none"
               >
                 Iniciar sesión
               </button>

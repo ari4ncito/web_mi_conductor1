@@ -187,7 +187,7 @@ export default function RecoverPassword() {
             type="button"
             disabled={loading || resendSeconds > 0}
             onClick={handleResend}
-            className="mt-1 inline-flex items-center justify-center rounded-xl border border-white/10 bg-[#04141f] [.auth-light_&]:border-[#4D555B]/25 [.auth-light_&]:bg-white px-5 py-2.5 text-sm font-semibold text-[#1B768E] transition hover:border-[#1B768E] hover:text-[#FB9833] disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-1 inline-flex items-center justify-center rounded-xl border border-white/10 bg-[#04141f] [.auth-light_&]:border-[#4D555B]/25 [.auth-light_&]:bg-white px-5 py-2.5 text-sm font-semibold text-[#1B768E] transition hover:border-[#1B768E] hover:text-[#F4A261] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading
               ? 'Enviando...'
@@ -198,7 +198,7 @@ export default function RecoverPassword() {
 
           <button
             type="button"
-            className="mt-1 inline-flex items-center gap-2 rounded-xl bg-[#FB9833] px-5 py-3 text-sm font-semibold text-[#012538] shadow-lg shadow-[#FB9833]/20 transition hover:bg-[#e2872c]"
+            className="mt-1 inline-flex items-center gap-2 rounded-xl bg-[#F4A261] px-5 py-3 text-sm font-semibold text-[#012538] shadow-lg shadow-[#F4A261]/20 transition hover:bg-[#E76F51]"
             onClick={() => navigate('/login')}
           >
             <ArrowLeftIcon className="h-4 w-4" />
@@ -243,7 +243,7 @@ export default function RecoverPassword() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 rounded-xl bg-[#FB9833] py-3 text-sm font-semibold text-[#012538] shadow-lg shadow-[#FB9833]/20 transition hover:bg-[#e2872c] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-2 rounded-xl bg-[#F4A261] py-3 text-sm font-semibold text-[#012538] shadow-lg shadow-[#F4A261]/20 transition hover:bg-[#E76F51] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? 'Enviando...' : 'Enviar enlace'}
             </button>
@@ -252,7 +252,7 @@ export default function RecoverPassword() {
           <div className="mt-6 flex items-center justify-between text-sm">
             <Link
               to="/login"
-              className="text-[#1B768E] transition hover:text-[#FB9833]"
+              className="text-[#1B768E] transition hover:text-[#F4A261]"
             >
               Regresar al inicio de sesión
             </Link>

@@ -351,25 +351,7 @@ const ReportsTable = ({
             <button
               type="button"
               onClick={onCreateIncident}
-              className="w-full sm:w-auto"
-              style={{
-                height: 36,
-                borderRadius: 10,
-                border: 'none',
-                background: '#ff9a2f',
-                color: '#111111',
-                padding: '0 16px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 7,
-                fontSize: 13,
-                fontWeight: 500,
-                boxShadow: '0 4px 10px rgba(255, 154, 47, 0.25)',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-                fontFamily: 'inherit',
-              }}
+              className="mc-btn-create w-full sm:w-auto"
             >
               <PlusIcon />
               <span>Registrar Novedad</span>
@@ -506,7 +488,7 @@ const ReportsTable = ({
                             aria-label={`Ver novedad ${incident.codigo || incident.id}`}
                             aria-pressed={isSelected}
                             onClick={() => onSelectIncident(incident)}
-                            className="mc-icon-btn hover:text-orange-500 hover:border-orange-200 transition"
+                            className="mc-icon-btn hover:text-[#F4A261] hover:border-orange-200 transition"
                           >
                             <EyeIconSm />
                           </button>

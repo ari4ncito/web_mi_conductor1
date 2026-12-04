@@ -642,7 +642,7 @@ export default function AdminProfilePage() {
             fontWeight: 700,
             letterSpacing: "0.08em",
             textTransform: "uppercase",
-            color: "#f97316",
+            color: "#F4A261",
             background: "rgba(249, 115, 22, 0.1)",
             padding: "5px 12px",
             borderRadius: 20,
@@ -673,7 +673,7 @@ export default function AdminProfilePage() {
               width: 32,
               height: 32,
               borderRadius: "50%",
-              border: "3px solid #ff9a2f",
+              border: "3px solid #F4A261",
               borderTopColor: "transparent",
               animation: "spin 1s linear infinite",
               marginBottom: 12,
@@ -715,7 +715,7 @@ export default function AdminProfilePage() {
                     width: 88,
                     height: 88,
                     borderRadius: "50%",
-                    background: "linear-gradient(135deg, #fb923c, #ea580c)",
+                    background: "linear-gradient(135deg, #F4A261, #E76F51)",
                     color: "#ffffff",
                     display: "flex",
                     alignItems: "center",
@@ -775,7 +775,7 @@ export default function AdminProfilePage() {
                 style={{
                   background: "transparent",
                   border: "none",
-                  color: "#ea580c",
+                  color: "#E76F51",
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: uploadingPhoto ? "wait" : "pointer",
@@ -877,17 +877,17 @@ export default function AdminProfilePage() {
                   width: "100%",
                   height: 40,
                   borderRadius: 12,
-                  background: "#ff9a2f",
+                  background: "#F4A261",
                   color: "#ffffff",
                   fontSize: 13,
                   fontWeight: 600,
                   border: "none",
                   cursor: "pointer",
-                  boxShadow: "0 4px 12px rgba(255, 154, 47, 0.28)",
+                  boxShadow: "0 4px 12px rgba(244, 162, 97, 0.28)",
                   transition: "background 0.2s",
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = "#ea580c")}
-                onMouseLeave={(e) => (e.currentTarget.style.background = "#ff9a2f")}
+                onMouseEnter={(e) => (e.currentTarget.style.background = "#E76F51")}
+                onMouseLeave={(e) => (e.currentTarget.style.background = "#F4A261")}
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 2l-2 2m-1.5 1.5L14 9l-1.5-1.5-1.5 1.5 1.5 1.5-4 4-2-2L2 17l5 5 4.5-4.5-2-2 4-4 1.5 1.5 1.5-1.5L15 10l3.5-3.5L21 2z" />
@@ -971,11 +971,11 @@ export default function AdminProfilePage() {
                       width: 32,
                       height: 32,
                       borderRadius: 10,
-                      background: "rgba(255, 154, 47, 0.12)",
+                      background: "rgba(244, 162, 97, 0.12)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      color: "#ea580c",
+                      color: "#E76F51",
                     }}
                   >
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

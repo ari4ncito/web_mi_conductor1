@@ -46,11 +46,10 @@ export const FIELD_LIMITS = {
     password: { min: 8, max: 64 }
 }
 
-export const ALLOWED_DOCUMENT_TYPES = ['CC', 'TI', 'CE', 'PPT', 'PA']
+export const ALLOWED_DOCUMENT_TYPES = ['CC', 'CE', 'PPT', 'PA']
 
 export const DOCUMENT_TYPE_OPTIONS = [
     { value: 'CC', label: 'CC — Cédula de ciudadanía' },
-    { value: 'TI', label: 'TI — Tarjeta de identidad' },
     { value: 'CE', label: 'CE — Cédula de extranjería' },
     { value: 'PPT', label: 'PPT — Permiso por Protección Temporal' },
     { value: 'PA', label: 'Pasaporte' }

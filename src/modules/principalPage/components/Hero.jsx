@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { MdArrowOutward, MdCheckCircle } from 'react-icons/md';
+import { MdArrowOutward, MdCheckCircle, MdStar } from 'react-icons/md';
 import Photo from './Photo';
 import { IMG } from '../data/landingContent';
 import { scrollToId } from '../utils/landingScroll';
@@ -69,46 +69,76 @@ export default function Hero() {
           </ul>
         </div>
 
-        {/* Mockup teléfono */}
+        {/* Tarjeta Servicio en Curso (sin ETA) */}
         <div className="hidden lg:flex lg:col-span-4 justify-end" data-speed="-0.12">
-          <div className="mc-hero__card relative w-60 xl:w-64 h-[415px] xl:h-[445px] bg-primary-dark rounded-[2.5rem] p-3 border border-white/15 shadow-[0_35px_70px_-20px_rgba(0,0,0,0.75)]">
-            <div className="w-full h-full bg-gradient-to-b from-primary to-primary-dark rounded-[2rem] overflow-hidden relative">
-              {/* Notch */}
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-24 h-5 bg-primary-dark rounded-b-xl z-10" />
-              {/* Mapa / puntos */}
-              <div className="absolute inset-0 flex items-center justify-center pb-16">
-                <svg viewBox="0 0 200 200" className="w-36 h-36 opacity-85">
-                  <polygon
-                    points="100,20 180,60 180,140 100,180 20,140 20,60"
-                    fill="none"
-                    stroke="#FB9833"
-                    strokeWidth="1.2"
+          <div className="mc-hero__card relative w-full max-w-[360px] rounded-[1.75rem] p-6 bg-white/10 backdrop-blur-xl border border-white/15 shadow-[0_35px_70px_-20px_rgba(0,0,0,0.75)] text-white">
+            {/* Encabezado */}
+            <div className="flex items-center justify-between gap-2 mb-5">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/65">
+                Servicio en curso
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
+                <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                En ruta
+              </span>
+            </div>
+
+            {/* Conductor */}
+            <div className="flex items-center gap-3.5 mb-5">
+              <div className="w-12 h-12 rounded-full border-2 border-accent bg-primary-dark flex items-center justify-center text-sm font-bold text-accent shrink-0">
+                MC
+              </div>
+              <div className="min-w-0">
+                <p className="text-base font-bold text-white leading-tight m-0">
+                  Conductor asignado
+                </p>
+                <p className="mt-1 flex items-center gap-1 text-xs text-white/75 m-0">
+                  <MdStar className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden />
+                  <span>Verificado · Licencia al día</span>
+                </p>
+              </div>
+            </div>
+
+            {/* Ruta */}
+            <div className="rounded-2xl bg-primary-dark/80 border border-white/10 p-4 mb-5">
+              <div className="relative pl-6 space-y-4">
+                <span
+                  className="absolute left-[5px] top-2.5 bottom-2.5 border-l border-dashed border-white/30"
+                  aria-hidden
+                />
+
+                <div className="relative">
+                  <span
+                    className="absolute -left-6 top-1 w-3 h-3 rounded-full border-2 border-white/80 bg-primary-dark"
+                    aria-hidden
                   />
-                  <circle cx="100" cy="60" r="5" fill="#FB9833" />
-                  <circle cx="60" cy="110" r="4" fill="#ffffff" />
-                  <circle cx="140" cy="120" r="4" fill="#ffffff" />
-                </svg>
-              </div>
-              {/* Tarjeta inferior */}
-              <div className="absolute bottom-4 left-4 right-4 bg-white rounded-xl p-3 shadow-lg">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-full bg-primary/10" />
-                    <p className="text-xs font-semibold text-slate-800">
-                      Ricardo Silva
-                    </p>
-                  </div>
-                  <span className="text-slate-400 text-xs">•••</span>
-                </div>
-                <div className="bg-primary/5 rounded-lg px-3 py-2">
-                  <p className="text-[9px] text-slate-400 tracking-wide">
-                    DESTINO SUGERIDO
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/50 m-0">
+                    Recogida
                   </p>
-                  <p className="text-xs text-slate-700 font-medium">
-                    Aeropuerto El Dorado
+                  <p className="text-sm font-semibold text-white mt-0.5 m-0">
+                    Bocagrande, Cartagena
+                  </p>
+                </div>
+
+                <div className="relative">
+                  <span
+                    className="absolute -left-6 top-1 w-3 h-3 rounded-full bg-accent"
+                    aria-hidden
+                  />
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/50 m-0">
+                    Destino
+                  </p>
+                  <p className="text-sm font-semibold text-white mt-0.5 m-0">
+                    Tu casa · en tu carro
                   </p>
                 </div>
               </div>
+            </div>
+
+            {/* Pie (sin ETA) */}
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-white/85">
+              <MdCheckCircle className="w-4 h-4 text-accent shrink-0" aria-hidden />
+              <span>Vehículo inspeccionado</span>
             </div>
           </div>
         </div>

@@ -3,7 +3,7 @@ const colors = {
   text: '#1b1b1b',
   textMuted: '#7a7680',
   border: 'rgba(17, 17, 17, 0.08)',
-  accent: '#ff9a2f',
+  accent: '#F4A261',
   backdrop: 'rgba(20, 45, 61, 0.78)',
 }
 
@@ -29,7 +29,7 @@ export default function ServiceRequestConfirmDialog({ title, description, onCanc
       >
         <div className="mc-modal-header">
           <div style={{ display: 'flex', gap: 18, alignItems: 'flex-start' }}>
-            <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'rgba(255, 154, 47, 0.14)', color: colors.accent, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' }}>
+            <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'rgba(244, 162, 97, 0.14)', color: colors.accent, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' }}>
               <WarningIcon />
             </div>
             <div>

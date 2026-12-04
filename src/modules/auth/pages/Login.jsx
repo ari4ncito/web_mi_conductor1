@@ -214,7 +214,7 @@ export default function Login() {
   const isPasswordValid = (touched.password || password.length > 0) && !fieldErrors.password && password.length > 0
 
   return (
-    <AuthLayout image={loginBackground} eyebrow="Mi Conductor" imageSide="left">
+    <AuthLayout image={loginBackground} imageSide="left">
 
       <h2 className="font-display text-2xl font-semibold text-[#FCEFEF] [.auth-light_&]:text-[#012538]">
         Bienvenido
@@ -263,7 +263,7 @@ export default function Login() {
           action={
             <button
               type="button"
-              className="shrink-0 text-[#FCEFEF]/50 [.auth-light_&]:text-[#4D555B]/75 transition hover:text-[#FB9833]"
+              className="shrink-0 text-[#FCEFEF]/50 [.auth-light_&]:text-[#4D555B]/75 transition hover:text-[#F4A261]"
               onClick={() =>
                 setShowPassword((current) => !current)
               }
@@ -293,7 +293,7 @@ export default function Login() {
                   clearRememberedCredentials()
                 }
               }}
-              className="h-4 w-4 rounded border-white/20 bg-transparent [.auth-light_&]:border-[#4D555B]/35 [.auth-light_&]:bg-white accent-[#FB9833]"
+              className="h-4 w-4 rounded border-white/20 bg-transparent [.auth-light_&]:border-[#4D555B]/35 [.auth-light_&]:bg-white accent-[#F4A261]"
             />
 
             Recordarme
@@ -301,7 +301,7 @@ export default function Login() {
 
           <Link
             to="/recover-password"
-            className="text-[#1B768E] transition hover:text-[#FB9833]"
+            className="text-[#1B768E] transition hover:text-[#F4A261]"
           >
             ¿Olvidaste tu contraseña?
           </Link>
@@ -317,7 +317,7 @@ export default function Login() {
         <button
           type="submit"
           disabled={loading}
-          className="mt-2 rounded-xl bg-[#FB9833] py-3 text-sm font-semibold text-[#012538] shadow-lg shadow-[#FB9833]/20 transition hover:bg-[#e2872c] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-2 rounded-xl bg-[#F4A261] py-3 text-sm font-semibold text-[#012538] shadow-lg shadow-[#F4A261]/20 transition hover:bg-[#E76F51] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading
             ? 'Iniciando sesión...'
@@ -332,7 +332,7 @@ export default function Login() {
 
         <button
           type="button"
-          className="font-medium text-[#1B768E] transition hover:text-[#FB9833]"
+          className="font-medium text-[#1B768E] transition hover:text-[#F4A261]"
           onClick={() => navigate('/register')}
         >
           Crear una

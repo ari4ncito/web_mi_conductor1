@@ -144,7 +144,7 @@ export default function DriverDetailsModal({ driver, open, onClose, onUpdate }) 
               <button
                 type="button"
                 onClick={() => setShowEditModal(true)}
-                className="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-orange-500 hover:bg-orange-600 transition flex items-center gap-1.5 shadow-xs cursor-pointer"
+                className="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#F4A261] hover:bg-[#E76F51] transition flex items-center gap-1.5 shadow-xs cursor-pointer"
               >
                 <EditIcon className="w-3.5 h-3.5" />
                 Editar Información
@@ -213,7 +213,7 @@ export default function DriverDetailsModal({ driver, open, onClose, onUpdate }) 
             {/* SECCIÓN 1: DATOS PERSONALES Y CONTACTO */}
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
               <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-orange-500"></span>
+                <span className="w-2 h-2 rounded-full bg-[#F4A261]"></span>
                 Datos Personales y de Contacto
               </h3>
 

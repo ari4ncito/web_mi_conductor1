@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import AuthService from '../services/authService';
+import {
+  validateRegistrationPassword,
+  getPasswordRequirements,
+} from '../../../utils/validators';
 
 function parseJwtPayload(token) {
   try {
@@ -81,8 +85,9 @@ export default function ActivarCuenta() {
       return;
     }
 
-    if (password.length < 6) {
-      setError('La contraseña debe tener mínimo 6 caracteres.');
+    const pwdErr = validateRegistrationPassword(password);
+    if (pwdErr) {
+      setError(pwdErr);
       return;
     }
 
@@ -138,7 +143,7 @@ export default function ActivarCuenta() {
         {/* Badge superior */}
         <div className="flex justify-center mb-4">
           <span
-            className="inline-block px-3 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase text-[#ea580c] bg-[#fff7ed] border border-[#ffedd5]"
+            className="inline-block px-3 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase text-[#E76F51] bg-[#fff7ed] border border-[#ffedd5]"
           >
             Mi Conductor · Activación de {roleBadgeLabel}
           </span>
@@ -147,7 +152,7 @@ export default function ActivarCuenta() {
         {/* Verificando estado inicial */}
         {verifying && (
           <div className="py-12 text-center text-sm text-slate-600">
-            <div className="inline-block animate-spin w-8 h-8 border-3 border-[#FB9833] border-t-transparent rounded-full mb-3" />
+            <div className="inline-block animate-spin w-8 h-8 border-3 border-[#F4A261] border-t-transparent rounded-full mb-3" />
             <p className="font-medium text-slate-700">Verificando enlace de activación...</p>
           </div>
         )}
@@ -214,7 +219,7 @@ export default function ActivarCuenta() {
                 </div>
                 <Link
                   to="/login"
-                  className="w-full inline-flex items-center justify-center py-3 px-4 bg-[#FB9833] hover:bg-[#ea580c] text-white font-bold rounded-xl text-sm transition-all shadow-md hover:shadow-lg"
+                  className="w-full inline-flex items-center justify-center py-3 px-4 bg-[#F4A261] hover:bg-[#E76F51] text-white font-bold rounded-xl text-sm transition-all shadow-md hover:shadow-lg"
                 >
                   Ir al inicio de sesión
                 </Link>
@@ -268,10 +273,17 @@ export default function ActivarCuenta() {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Mínimo 6 caracteres"
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (error) setError('');
+                    }}
+                    placeholder="Mínimo 8 caracteres (mayúscula, minúscula, número y símbolo)"
                     required
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#FB9833]/30 focus:border-[#FB9833] transition-all pr-10"
+                    className={`w-full px-3.5 py-2.5 text-sm rounded-xl border ${
+                      password && validateRegistrationPassword(password)
+                        ? 'mc-input-error'
+                        : 'border-slate-300'
+                    } focus:outline-none focus:ring-2 focus:ring-[#F4A261]/30 focus:border-[#F4A261] transition-all pr-10`}
                   />
                   <button
                     type="button"
@@ -291,6 +303,23 @@ export default function ActivarCuenta() {
                     )}
                   </button>
                 </div>
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {getPasswordRequirements(password).map((req) => (
+                    <span
+                      key={req.id}
+                      className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
+                        req.valid
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-slate-50 text-slate-500 border-slate-200'
+                      }`}
+                    >
+                      {req.valid ? '✓' : '•'} {req.label}
+                    </span>
+                  ))}
+                </div>
+                {password && validateRegistrationPassword(password) && (
+                  <p className="mc-field-error">{validateRegistrationPassword(password)}</p>
+                )}
               </div>
 
               <div>
@@ -301,10 +330,17 @@ export default function ActivarCuenta() {
                   <input
                     type={showConfirmPassword ? 'text' : 'password'}
                     value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      if (error) setError('');
+                    }}
                     placeholder="Repite la contraseña"
                     required
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#FB9833]/30 focus:border-[#FB9833] transition-all pr-10"
+                    className={`w-full px-3.5 py-2.5 text-sm rounded-xl border ${
+                      confirmPassword && confirmPassword !== password
+                        ? 'mc-input-error'
+                        : 'border-slate-300'
+                    } focus:outline-none focus:ring-2 focus:ring-[#F4A261]/30 focus:border-[#F4A261] transition-all pr-10`}
                   />
                   <button
                     type="button"
@@ -324,12 +360,15 @@ export default function ActivarCuenta() {
                     )}
                   </button>
                 </div>
+                {confirmPassword && confirmPassword !== password && (
+                  <p className="mc-field-error">Las contraseñas no coinciden.</p>
+                )}
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 px-4 bg-[#FB9833] hover:bg-[#ea580c] text-white font-bold rounded-xl text-sm transition-all shadow-md hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed mt-2"
+                className="w-full py-3 px-4 bg-[#F4A261] hover:bg-[#E76F51] text-white font-bold rounded-xl text-sm transition-all shadow-md hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed mt-2"
               >
                 {loading ? 'Activando cuenta...' : 'Activar cuenta y guardar contraseña'}
               </button>

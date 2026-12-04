@@ -66,7 +66,7 @@ export default function ChangeDriverStatusModal({
                 height: 42,
                 borderRadius: "50%",
                 background: "rgba(249, 115, 22, 0.12)",
-                color: "#ea580c",
+                color: "#E76F51",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
