@@ -155,7 +155,7 @@ function FormField({
                 : isLocked
                 ? 'border-slate-200 bg-slate-100/70 text-slate-500 cursor-not-allowed'
                 : 'border-slate-200 bg-white'
-            } focus:border-orange-400 focus:ring-2 focus:ring-orange-100 outline-none transition text-xs sm:text-[13px] font-medium text-slate-700`}
+            } focus:border-[#F4A261] focus:ring-2 focus:ring-orange-100 outline-none transition text-xs sm:text-[13px] font-medium text-slate-700`}
           >
             {options.map((opt) => (
               <option key={opt.value} value={opt.value} disabled={opt.disabled}>
@@ -179,7 +179,7 @@ function FormField({
                 : isLocked
                 ? 'border-slate-200 bg-slate-100/70 text-slate-500 cursor-not-allowed'
                 : 'border-slate-200 bg-white'
-            } focus:border-orange-400 focus:ring-2 focus:ring-orange-100 outline-none transition text-xs sm:text-[13px] font-medium text-slate-700`}
+            } focus:border-[#F4A261] focus:ring-2 focus:ring-orange-100 outline-none transition text-xs sm:text-[13px] font-medium text-slate-700`}
           />
         )}
 
@@ -252,7 +252,7 @@ function LicenseDropzone({
               className="w-16 h-12 object-cover rounded-md border border-slate-200 group-hover:opacity-90 transition shrink-0"
             />
             <div className="min-w-0">
-              <p className="text-xs font-bold text-slate-800 truncate group-hover:text-orange-600 transition">
+              <p className="text-xs font-bold text-slate-800 truncate group-hover:text-[#F4A261] transition">
                 {file?.name || 'Licencia adjunta'}
               </p>
               <p className="text-[10px] text-slate-400">
@@ -297,7 +297,7 @@ function LicenseDropzone({
     <div
       {...getRootProps()}
       className={`h-[88px] border-2 border-dashed rounded-xl px-3 flex flex-col items-center justify-center text-center cursor-pointer transition ${
-        isDragActive ? 'border-orange-500 bg-orange-50/50' : 'border-slate-200 hover:border-slate-300 bg-white'
+        isDragActive ? 'border-[#F4A261] bg-orange-50/50' : 'border-slate-200 hover:border-slate-300 bg-white'
       }`}
     >
       <input {...getInputProps()} />
@@ -752,13 +752,18 @@ export default function DriverFormPage({ mode: propMode }) {
   const handlePersonalChange = (field, value) => {
     let sanitizedValue = value;
 
+    // Sanitización anti-inyección en todos los campos de texto del conductor
+    if (typeof sanitizedValue === 'string') {
+      sanitizedValue = sanitizedValue.replace(/[<>{}$;`\\]/g, '');
+    }
+
     // Filtros de entrada en tiempo real según el tipo de campo
     if (field === 'telefono' || field === 'telefonoEmergencia') {
       sanitizedValue = value.replace(/\D/g, '').slice(0, 10);
     } else if (field === 'documento' && personalData.tipoDocumento !== 'PA') {
       sanitizedValue = value.replace(/\D/g, '').slice(0, 11);
     } else if (field === 'nombreCompleto') {
-      sanitizedValue = value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s'-]/g, '');
+      sanitizedValue = value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s'-]/g, '').slice(0, 45);
     } else if (field === 'experiencia') {
       sanitizedValue = value.replace(/\D/g, '').slice(0, 2);
     }
@@ -850,18 +855,26 @@ export default function DriverFormPage({ mode: propMode }) {
       return updated;
     });
 
+    const cat = licencias[0]?.categoriasDetalle?.[catIndex] || {};
     if (field === 'fechaExpedicion' || field === 'fechaVencimiento') {
-      const cat = licencias[0]?.categoriasDetalle?.[catIndex] || {};
       const fExp = field === 'fechaExpedicion' ? value : cat.fechaExpedicion;
       const fVenc = field === 'fechaVencimiento' ? value : cat.fechaVencimiento;
-      const errMsg =
-        fExp && fVenc && new Date(fVenc) <= new Date(fExp)
-          ? 'La fecha de vencimiento debe ser posterior a la de expedición.'
-          : '';
+      const expErr = !fExp ? 'La fecha de expedición es obligatoria.' : '';
+      let vencErr = '';
+      if (!fVenc) {
+        vencErr = 'La fecha de vencimiento es obligatoria.';
+      } else if (fExp && new Date(fVenc) <= new Date(fExp)) {
+        vencErr = 'La fecha de vencimiento debe ser posterior a la de expedición.';
+      }
       setErrors((prev) => ({
         ...prev,
-        [`lic_cat_${catIndex}_${field}`]: field === 'fechaVencimiento' ? errMsg : '',
-        [`lic_cat_${catIndex}_fechaVencimiento`]: errMsg,
+        [`lic_cat_${catIndex}_fechaExpedicion`]: field === 'fechaExpedicion' ? expErr : prev[`lic_cat_${catIndex}_fechaExpedicion`],
+        [`lic_cat_${catIndex}_fechaVencimiento`]: vencErr,
+      }));
+    } else if (field === 'categoria') {
+      setErrors((prev) => ({
+        ...prev,
+        [`lic_cat_${catIndex}_categoria`]: !value ? 'Selecciona una categoría.' : '',
       }));
     } else {
       setErrors((prev) => ({ ...prev, [`lic_cat_${catIndex}_${field}`]: '' }));
@@ -871,14 +884,21 @@ export default function DriverFormPage({ mode: propMode }) {
   const handleLicenseFieldChange = (index, field, value) => {
     let sanitizedValue = value;
     if (field === 'numero') {
-      sanitizedValue = value.toUpperCase().replace(/\s+/g, '');
+      // Solo mayúsculas alfanuméricas (sin código ni símbolos), máx 13 caracteres; primeros 2 caracteres deben ser letras
+      const clean = String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const prefix = clean.slice(0, 2).replace(/[^A-Z]/g, '');
+      const rest = clean.length > 2 ? clean.slice(2, 13) : '';
+      sanitizedValue = (prefix + rest).slice(0, 13);
     }
 
     const updatedLicencias = [...licencias];
     updatedLicencias[index] = { ...updatedLicencias[index], [field]: sanitizedValue };
     setLicencias(updatedLicencias);
 
-    const errorMsg = validateSingleLicenseField(index, field, sanitizedValue, updatedLicencias);
+    let errorMsg = validateSingleLicenseField(index, field, sanitizedValue, updatedLicencias);
+    if (field === 'numero' && sanitizedValue && !/^[A-Z]{2}[A-Z0-9]{1,11}$/.test(sanitizedValue)) {
+      errorMsg = 'Debe iniciar con 2 letras seguidas de letras o números (máximo 13 caracteres, sin símbolos).';
+    }
     setErrors((prev) => ({ ...prev, [`lic_${index}_${field}`]: errorMsg }));
   };
 
@@ -922,8 +942,11 @@ export default function DriverFormPage({ mode: propMode }) {
 
     // Validar la licencia única y sus categorías
     const lic = licencias[0];
-    if (!lic?.numero?.trim()) {
+    const numLic = (lic?.numero || '').trim();
+    if (!numLic) {
       errs.lic_0_numero = 'El número de licencia es obligatorio.';
+    } else if (!/^[A-Z]{2}[A-Z0-9]{1,11}$/.test(numLic)) {
+      errs.lic_0_numero = 'Debe iniciar con 2 letras seguidas de letras o números (máximo 13 caracteres, sin símbolos).';
     }
     const catsDetalle = lic?.categoriasDetalle || [];
     if (catsDetalle.length === 0) {
@@ -947,6 +970,14 @@ export default function DriverFormPage({ mode: propMode }) {
           errs[`lic_cat_${idx}_fechaVencimiento`] = 'La fecha de vencimiento debe ser posterior a la de expedición.';
         }
       });
+    }
+
+    // Validar fotos obligatorias de la licencia (Frontal y Trasera)
+    if (!lic?.fileObjFrontal && !lic?.fotoLicenciaFrontal) {
+      errs.lic_0_fotoLicenciaFrontal = 'La foto frontal de la licencia es obligatoria.';
+    }
+    if (!lic?.fileObjTrasera && !lic?.fotoLicenciaTrasera) {
+      errs.lic_0_fotoLicenciaTrasera = 'La foto trasera de la licencia es obligatoria.';
     }
 
     setErrors(errs);
@@ -1179,7 +1210,7 @@ export default function DriverFormPage({ mode: propMode }) {
             <button
               type="button"
               onClick={() => navigate(`/drivers/${id}/edit`)}
-              className="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#F4A261] hover:bg-[#E76F51] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
             >
               <EditIcon className="w-3.5 h-3.5" />
               Editar Conductor
@@ -1191,7 +1222,7 @@ export default function DriverFormPage({ mode: propMode }) {
       {/* ESTADO DE CARGA */}
       {loading ? (
         <div className="bg-white rounded-3xl border border-slate-100 p-12 text-center text-slate-400 text-sm shadow-sm">
-          <div className="w-9 h-9 border-4 border-orange-400 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <div className="w-9 h-9 border-4 border-[#F4A261] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <p className="text-xs font-semibold text-slate-600">Cargando datos del conductor...</p>
         </div>
       ) : (
@@ -1199,7 +1230,7 @@ export default function DriverFormPage({ mode: propMode }) {
           {/* BANNER DE SUBIDA DE IMÁGENES O ESTADO */}
           {uploadStatus && (
             <div className="mb-6 p-3.5 rounded-2xl bg-orange-50 border border-orange-200 text-orange-800 text-xs font-semibold flex items-center gap-2 shadow-xs">
-              <svg className="animate-spin w-4 h-4 text-orange-600" fill="none" viewBox="0 0 24 24">
+              <svg className="animate-spin w-4 h-4 text-[#F4A261]" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
               </svg>
@@ -1292,7 +1323,7 @@ export default function DriverFormPage({ mode: propMode }) {
             {/* SECCIÓN 1: DATOS PERSONALES Y DEL USUARIO (FULL WIDTH) */}
             <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-xs w-full">
               <div className="flex items-center gap-2 mb-1">
-                <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                 <h2 className="text-base font-bold text-[#11384a]" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>Información Personal y del Usuario</h2>
               </div>
               <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -1306,7 +1337,7 @@ export default function DriverFormPage({ mode: propMode }) {
                     <img
                       src={fotoPerfilFile.previewUrl}
                       alt="Foto de perfil"
-                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-2 border-orange-400 shadow-sm"
+                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-2 border-[#F4A261] shadow-sm"
                     />
                   ) : (
                     <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-tr from-orange-500 to-amber-500 text-white font-extrabold text-2xl flex items-center justify-center shadow-sm uppercase tracking-wider">
@@ -1317,7 +1348,7 @@ export default function DriverFormPage({ mode: propMode }) {
                   {!isReadOnly && (
                     <label
                       htmlFor="profile-photo-upload"
-                      className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white border border-slate-300 shadow-md flex items-center justify-center text-slate-700 hover:text-orange-600 hover:border-orange-400 cursor-pointer transition"
+                      className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white border border-slate-300 shadow-md flex items-center justify-center text-slate-700 hover:text-[#F4A261] hover:border-[#F4A261] cursor-pointer transition"
                       title={fotoPerfilFile?.previewUrl ? "Cambiar foto de perfil" : "Subir foto de perfil"}
                     >
                       <CameraIcon className="w-4 h-4" />
@@ -1352,14 +1383,14 @@ export default function DriverFormPage({ mode: propMode }) {
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 mt-1 max-w-xl">
-                    Sube una foto del conductor para identificarlo en el Dashboard web y en la app móvil. Si no se adjunta foto, se mostrarán sus iniciales (<strong className="text-orange-600 font-bold">{initials}</strong>).
+                    Sube una foto del conductor para identificarlo en el Dashboard web y en la app móvil. Si no se adjunta foto, se mostrarán sus iniciales (<strong className="text-[#F4A261] font-bold">{initials}</strong>).
                   </p>
 
                   {!isReadOnly && (
                     <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 mt-3">
                       <label
                         htmlFor="profile-photo-upload"
-                        className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 hover:border-orange-400 text-slate-700 hover:text-orange-600 text-xs font-semibold cursor-pointer transition shadow-2xs"
+                        className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 hover:border-[#F4A261] text-slate-700 hover:text-[#F4A261] text-xs font-semibold cursor-pointer transition shadow-2xs"
                       >
                         {fotoPerfilFile?.previewUrl ? 'Cambiar foto' : 'Seleccionar foto'}
                       </label>
@@ -1659,36 +1690,58 @@ export default function DriverFormPage({ mode: propMode }) {
                       )}
                     </div>
 
-                    {/* Fotos de la licencia: Frontal y Trasera */}
+                    {/* Fotos de la licencia: Frontal y Trasera (Obligatorias) */}
                     <div>
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2">
-                        Fotos de la licencia de conducción (Frontal y Trasera)
+                        Fotos de la licencia de conducción (Frontal y Trasera) <span className="text-red-500">*</span>
                       </label>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                          <p className="text-xs font-semibold text-slate-700 mb-1.5">Foto frontal</p>
-                          <LicenseDropzone
-                            file={lic.fileObjFrontal || lic.fotoLicenciaFrontal}
-                            readOnly={isReadOnly}
-                            onFileChange={(newFile) => {
-                              handleLicenseFieldChange(0, 'fileObjFrontal', newFile);
-                              if (!newFile) handleLicenseFieldChange(0, 'fotoLicenciaFrontal', null);
-                            }}
-                            onZoom={(imgUrl) => setZoomImage(imgUrl)}
-                          />
+                          <p className="text-xs font-semibold text-slate-700 mb-1.5">
+                            Foto frontal <span className="text-red-500">*</span>
+                          </p>
+                          <div className={errors.lic_0_fotoLicenciaFrontal ? 'rounded-xl ring-1 ring-red-400' : ''}>
+                            <LicenseDropzone
+                              file={lic.fileObjFrontal || lic.fotoLicenciaFrontal}
+                              readOnly={isReadOnly}
+                              onFileChange={(newFile) => {
+                                handleLicenseFieldChange(0, 'fileObjFrontal', newFile);
+                                if (!newFile) handleLicenseFieldChange(0, 'fotoLicenciaFrontal', null);
+                                setErrors((prev) => ({
+                                  ...prev,
+                                  lic_0_fotoLicenciaFrontal: newFile ? '' : 'La foto frontal de la licencia es obligatoria.',
+                                }));
+                              }}
+                              onZoom={(imgUrl) => setZoomImage(imgUrl)}
+                            />
+                          </div>
+                          {errors.lic_0_fotoLicenciaFrontal && (
+                            <p className="mc-field-error">{errors.lic_0_fotoLicenciaFrontal}</p>
+                          )}
                         </div>
 
                         <div>
-                          <p className="text-xs font-semibold text-slate-700 mb-1.5">Foto trasera</p>
-                          <LicenseDropzone
-                            file={lic.fileObjTrasera || lic.fotoLicenciaTrasera}
-                            readOnly={isReadOnly}
-                            onFileChange={(newFile) => {
-                              handleLicenseFieldChange(0, 'fileObjTrasera', newFile);
-                              if (!newFile) handleLicenseFieldChange(0, 'fotoLicenciaTrasera', null);
-                            }}
-                            onZoom={(imgUrl) => setZoomImage(imgUrl)}
-                          />
+                          <p className="text-xs font-semibold text-slate-700 mb-1.5">
+                            Foto trasera <span className="text-red-500">*</span>
+                          </p>
+                          <div className={errors.lic_0_fotoLicenciaTrasera ? 'rounded-xl ring-1 ring-red-400' : ''}>
+                            <LicenseDropzone
+                              file={lic.fileObjTrasera || lic.fotoLicenciaTrasera}
+                              readOnly={isReadOnly}
+                              onFileChange={(newFile) => {
+                                handleLicenseFieldChange(0, 'fileObjTrasera', newFile);
+                                if (!newFile) handleLicenseFieldChange(0, 'fotoLicenciaTrasera', null);
+                                setErrors((prev) => ({
+                                  ...prev,
+                                  lic_0_fotoLicenciaTrasera: newFile ? '' : 'La foto trasera de la licencia es obligatoria.',
+                                }));
+                              }}
+                              onZoom={(imgUrl) => setZoomImage(imgUrl)}
+                            />
+                          </div>
+                          {errors.lic_0_fotoLicenciaTrasera && (
+                            <p className="mc-field-error">{errors.lic_0_fotoLicenciaTrasera}</p>
+                          )}
                         </div>
                       </div>
                     </div>

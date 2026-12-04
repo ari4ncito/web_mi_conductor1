@@ -7,7 +7,7 @@ export default function ModulePage({
 }) {
   return (
     <section
-      className="p-3 sm:p-4 lg:p-[16px_20px] min-w-0"
+      className="p-4 sm:p-5 lg:px-6 lg:py-5 min-w-0"
       style={{
         boxSizing: "border-box",
         background: "#f3f6fb",

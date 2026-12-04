@@ -66,7 +66,7 @@ export default function RoleForm({
               text-slate-700
               placeholder:text-slate-400
               outline-none
-              focus:border-orange-400
+              focus:border-[#F4A261]
               focus:ring-2
               focus:ring-orange-100
               read-only:bg-slate-50
@@ -142,7 +142,7 @@ export default function RoleForm({
             placeholder:text-slate-400
             outline-none
             resize-none
-            focus:border-orange-400
+            focus:border-[#F4A261]
             focus:ring-2
             focus:ring-orange-100
           "

@@ -100,7 +100,7 @@ function DriverPhotoPreviewModal({ photo, onClose }) {
               height: 280,
               borderRadius: "50%",
               overflow: "hidden",
-              boxShadow: "0 15px 35px -5px rgba(0, 0, 0, 0.25), 0 0 0 5px #ffffff, 0 0 0 8px #ea580c",
+              boxShadow: "0 15px 35px -5px rgba(0, 0, 0, 0.25), 0 0 0 5px #ffffff, 0 0 0 8px #E76F51",
               position: "relative",
               backgroundColor: "#ffffff",
             }}
@@ -149,7 +149,7 @@ function DriverPhotoPreviewModal({ photo, onClose }) {
             style={{
               fontSize: 13,
               fontWeight: 600,
-              color: "#ea580c",
+              color: "#E76F51",
               textDecoration: "none",
               display: "inline-flex",
               alignItems: "center",
@@ -325,8 +325,8 @@ const DriverTable = memo(function DriverTable({
         <tbody>
           {paginatedDrivers.length === 0 ? (
             <tr>
-              <td colSpan={6} style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: 13 }}>
-                No hay conductores disponibles para mostrar.
+              <td colSpan={6} style={{ padding: "40px 18px", textAlign: "center", color: "#64748b", fontSize: 14 }}>
+                No se encontraron conductores.
               </td>
             </tr>
           ) : (
@@ -410,7 +410,7 @@ const DriverTable = memo(function DriverTable({
                               display: "none",
                               width: "100%",
                               height: "100%",
-                              background: "linear-gradient(135deg, #fb923c, #ea580c)",
+                              background: "linear-gradient(135deg, #F4A261, #E76F51)",
                               color: "#ffffff",
                               alignItems: "center",
                               justifyContent: "center",
@@ -428,7 +428,7 @@ const DriverTable = memo(function DriverTable({
                             width: 40,
                             height: 40,
                             borderRadius: "50%",
-                            background: "linear-gradient(135deg, #fb923c, #ea580c)",
+                            background: "linear-gradient(135deg, #F4A261, #E76F51)",
                             color: "#ffffff",
                             display: "flex",
                             alignItems: "center",

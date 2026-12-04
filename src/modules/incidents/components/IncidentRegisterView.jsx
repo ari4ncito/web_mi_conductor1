@@ -484,7 +484,7 @@ function FormField({
             className={`w-full ${icon ? "pl-11" : "pl-4"} pr-9 py-3 rounded-xl border ${
               hasError
                 ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
-                : "border-slate-200 bg-white text-slate-800 focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                : "border-slate-200 bg-white text-slate-800 focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100"
             } outline-none transition text-sm font-medium appearance-none cursor-pointer`}
           >
             {options.map((opt) => (
@@ -507,7 +507,7 @@ function FormField({
             className={`w-full ${icon ? "pl-11" : "pl-4"} pr-4 py-3 rounded-xl border ${
               hasError
                 ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
-                : "border-slate-200 bg-white text-slate-800 focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                : "border-slate-200 bg-white text-slate-800 focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100"
             } outline-none transition text-sm font-medium resize-y`}
           />
         ) : (
@@ -524,7 +524,7 @@ function FormField({
             className={`w-full ${icon ? "pl-11" : "pl-4"} pr-4 py-3 rounded-xl border ${
               hasError
                 ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
-                : "border-slate-200 bg-white text-slate-800 focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                : "border-slate-200 bg-white text-slate-800 focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100"
             } outline-none transition text-sm font-medium`}
           />
         )}
@@ -708,7 +708,7 @@ function SolicitudSearchField({
           className={`w-full pl-11 pr-10 py-3 rounded-xl border ${
             hasError
               ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
-              : "border-slate-200 bg-white text-slate-800 focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+              : "border-slate-200 bg-white text-slate-800 focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100"
           } outline-none transition text-sm font-medium`}
         />
 
@@ -788,7 +788,7 @@ function SolicitudSearchField({
                         {sol.origen ? ` · ${sol.origen}` : ""}
                       </span>
                     </div>
-                    {isSelected && <CheckIcon className="w-4 h-4 text-orange-500 shrink-0" />}
+                    {isSelected && <CheckIcon className="w-4 h-4 text-[#F4A261] shrink-0" />}
                   </button>
                 );
               })
@@ -1385,7 +1385,7 @@ export default function IncidentRegisterView({
           {/* Card 1: Datos del Servicio y Conductor (Conductor solo lectura) */}
           <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs h-full">
             <div className="flex items-center gap-2 mb-1">
-              <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+              <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
               <h2 className="text-base font-bold text-slate-800">Datos del Servicio</h2>
             </div>
             <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -1457,7 +1457,7 @@ export default function IncidentRegisterView({
           {/* Card 2: Tipo de Novedad (7 botones seleccionables) y Prioridad editable */}
           <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs h-full">
             <div className="flex items-center gap-2 mb-1">
-              <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+              <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
               <h2 className="text-base font-bold text-slate-800">Tipo de Novedad</h2>
             </div>
             <p className="text-xs text-slate-500 mb-5 ml-3.5">
@@ -1475,7 +1475,7 @@ export default function IncidentRegisterView({
                       onClick={() => handleSelectTipo(item)}
                       className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         isSelected
-                          ? "bg-[#ff9a2f] text-white border-[#ff9a2f] shadow-xs"
+                          ? "bg-[#F4A261] text-white border-[#F4A261] shadow-xs"
                           : "bg-slate-50 text-slate-700 border-slate-200 hover:border-orange-300 hover:bg-orange-50/60"
                       }`}
                     >
@@ -1554,7 +1554,7 @@ export default function IncidentRegisterView({
           {/* Card 3: Ubicación, Mapa de Ruta del Servicio, Descripción y Evidencia */}
           <div className="col-span-1 lg:col-span-2 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
             <div className="flex items-center gap-2 mb-1">
-              <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+              <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
               <h2 className="text-base font-bold text-slate-800">Ubicación, Detalles y Evidencia</h2>
             </div>
             <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -1623,7 +1623,7 @@ export default function IncidentRegisterView({
                       <Polyline
                         positions={previewRutaNueva}
                         pathOptions={{
-                          color: "#f97316",
+                          color: "#F4A261",
                           weight: 5,
                           opacity: 0.95,
                           dashArray: "8, 8",
@@ -1665,7 +1665,7 @@ export default function IncidentRegisterView({
                       <CircleMarker
                         center={previewPuntos.nuevoDestino}
                         radius={8}
-                        pathOptions={{ color: "#fff", weight: 2, fillColor: "#ea580c", fillOpacity: 1 }}
+                        pathOptions={{ color: "#fff", weight: 2, fillColor: "#E76F51", fillOpacity: 1 }}
                       >
                         <Popup>Nuevo destino: {form.nuevoDestino}</Popup>
                       </CircleMarker>
@@ -1699,9 +1699,9 @@ export default function IncidentRegisterView({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={photoItems.length >= MAX_FOTOS || isBusy}
-                className="w-full p-5 rounded-2xl border-2 border-dashed border-slate-200 hover:border-orange-400 hover:bg-orange-50/40 transition flex flex-col items-center justify-center gap-1.5 text-slate-600 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full p-5 rounded-2xl border-2 border-dashed border-slate-200 hover:border-[#F4A261] hover:bg-orange-50/40 transition flex flex-col items-center justify-center gap-1.5 text-slate-600 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <UploadIcon className="w-6 h-6 text-orange-500" />
+                <UploadIcon className="w-6 h-6 text-[#F4A261]" />
                 <span className="text-sm font-semibold text-slate-700">
                   Haz clic para subir fotos de evidencia
                 </span>
@@ -1750,7 +1750,7 @@ export default function IncidentRegisterView({
           {/* Card 4: Descripción de la solución de la novedad (idéntico a IncidentDetailMainView) */}
           <div className="col-span-1 lg:col-span-2 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs flex flex-col">
             <div className="flex items-center gap-2 mb-1">
-              <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+              <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
               <h2 className="text-base font-bold text-slate-800">Descripción de la solución de la novedad.</h2>
             </div>
             <p className="text-xs text-slate-500 mb-5 ml-3.5">
@@ -1772,7 +1772,7 @@ export default function IncidentRegisterView({
                 className={`w-full p-3.5 rounded-xl border text-xs sm:text-sm text-slate-800 outline-none transition resize-y font-medium ${
                   errors.observaciones
                     ? "border-red-500 bg-red-50/40 focus:ring-4 focus:ring-red-100"
-                    : "border-slate-200 bg-white focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                    : "border-slate-200 bg-white focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100"
                 }`}
               />
               {errors.observaciones && (
@@ -1802,7 +1802,7 @@ export default function IncidentRegisterView({
             className={`w-full sm:w-auto justify-center px-8 h-12 rounded-xl border-0 text-white text-sm font-bold transition flex items-center gap-2 cursor-pointer shadow-md ${
               isBusy
                 ? "bg-slate-400 cursor-not-allowed"
-                : "bg-[#ff9a2f] hover:bg-[#f08c23] shadow-[0_4px_14px_rgba(255,154,47,0.35)]"
+                : "bg-[#F4A261] hover:bg-[#f08c23] shadow-[0_4px_14px_rgba(244, 162, 97,0.35)]"
             }`}
           >
             {isBusy ? (

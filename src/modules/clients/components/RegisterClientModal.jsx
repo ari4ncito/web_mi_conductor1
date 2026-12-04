@@ -1076,7 +1076,7 @@ export default function RegisterClientModal({ onSuccess, onError }) {
                 border: 'none',
                 background: !isFormValid
                   ? '#cbd5e1'
-                  : 'linear-gradient(135deg, #fb923c, #f97316)',
+                  : 'linear-gradient(135deg, #F4A261, #F4A261)',
                 color: '#ffffff',
                 fontSize: 14,
                 fontWeight: 600,

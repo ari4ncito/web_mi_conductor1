@@ -551,8 +551,8 @@ export default function PermissionTree({
                                     rounded
                                     border
                                     border-slate-300
-                                    checked:bg-orange-500
-                                    checked:border-orange-500
+                                    checked:bg-[#F4A261]
+                                    checked:border-[#F4A261]
                                     disabled:opacity-60
                                     disabled:cursor-not-allowed
                                     cursor-pointer

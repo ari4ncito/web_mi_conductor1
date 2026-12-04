@@ -248,7 +248,7 @@ export default function AdminLayout() {
             rolName={rol}
           />
 
-          <main className="flex-1 min-w-0 max-w-full overflow-y-auto overflow-x-hidden" style={{ height: 'calc(100vh - 62px)' }}>
+          <main className="mc-admin-main flex-1 min-w-0 max-w-full overflow-y-auto overflow-x-hidden" style={{ height: 'calc(100vh - 62px)' }}>
             <Outlet />
           </main>
         </div>

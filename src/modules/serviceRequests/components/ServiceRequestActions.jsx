@@ -109,7 +109,11 @@ export function RouteActionButton({ onClick }) {
       onClick={onClick}
       title="Ver ruta"
       className="mc-icon-btn"
-      style={{ color: '#9524DB', borderColor: '#e9d5ff', background: '#faf5ff' }}
+      style={{
+        color: '#1B768E',
+        borderColor: 'rgba(27, 118, 142, 0.28)',
+        background: 'rgba(27, 118, 142, 0.08)',
+      }}
     >
       <RoutePathIcon />
     </button>

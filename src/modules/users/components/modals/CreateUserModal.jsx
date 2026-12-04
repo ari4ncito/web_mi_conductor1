@@ -291,22 +291,27 @@ export default function CreateUserModal({
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    // Bloquear caracteres de inyección (XSS / HTML / NoSQL / SQL) en campos de texto
+    const safeValue =
+      typeof value === "string" && name !== "rol" && name !== "fechaNacimiento"
+        ? value.replace(/[<>{}$;`\\]/g, "")
+        : value;
     let edadCalculada = form.edad;
 
     if (name === "fechaNacimiento") {
-      edadCalculada = calcularEdad(value);
+      edadCalculada = calcularEdad(safeValue);
     }
 
     const updatedForm = {
       ...form,
-      [name]: value,
+      [name]: safeValue,
       ...(name === "fechaNacimiento" ? { edad: edadCalculada } : {}),
     };
 
     setForm(updatedForm);
 
     // Validación síncrona
-    const fieldError = validateField(name, value, updatedForm);
+    const fieldError = validateField(name, safeValue, updatedForm);
     setErrors((prev) => ({
       ...prev,
       [name]: fieldError,
@@ -627,7 +632,6 @@ export default function CreateUserModal({
               >
                 <option value="CC">Cédula de ciudadanía</option>
                 <option value="CE">Cédula de extranjería</option>
-                <option value="TI">Tarjeta de identidad</option>
                 <option value="PAS">Pasaporte</option>
               </select>
               {renderFeedback("tipoDocumento")}

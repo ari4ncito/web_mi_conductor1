@@ -21,7 +21,7 @@ const colors = {
   text: '#111111',
   textMuted: '#667085',
   border: 'rgba(27, 46, 61, 0.08)',
-  accent: '#ff9a2f',
+  accent: '#F4A261',
 };
 
 function SearchSVG() {
@@ -590,23 +590,7 @@ export default function Roles() {
                 <button
                   type="button"
                   onClick={() => navigate('/roles/new', { state: { permisos } })}
-                  style={{
-                    height: 38,
-                    borderRadius: 12,
-                    border: 'none',
-                    background: '#ff9a2f',
-                    color: '#111111',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 8,
-                    padding: '0 18px',
-                    fontSize: 13.5,
-                    fontWeight: 600,
-                    boxShadow: '0 4px 12px rgba(255, 154, 47, 0.28)',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                  }}
+                  className="mc-btn-create"
                 >
                   <PlusSVG />
                   Nuevo rol

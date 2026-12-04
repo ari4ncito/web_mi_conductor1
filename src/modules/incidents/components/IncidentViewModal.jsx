@@ -13,13 +13,13 @@ const colors = {
   text: '#1b1b1b',
   textMuted: '#7a7680',
   border: 'rgba(17, 17, 17, 0.08)',
-  accent: '#ff9a2f',
+  accent: '#F4A261',
   backdrop: 'rgba(15, 23, 42, 0.6)',
   disabled: '#f3f4f6',
 }
 
 const statusConfig = {
-  'Pendiente': { color: '#f97316', bg: '#fff7ed' },
+  'Pendiente': { color: '#F4A261', bg: '#fff7ed' },
   'En Proceso': { color: '#2563eb', bg: '#eff6ff' },
   'Completado': { color: '#16a34a', bg: '#f0fdf4' },
   'Cancelado': { color: '#dc2626', bg: '#fef2f2' },

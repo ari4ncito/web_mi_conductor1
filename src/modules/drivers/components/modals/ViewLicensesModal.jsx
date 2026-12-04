@@ -254,7 +254,7 @@ export default function ViewLicensesModal({ driver, open, onClose }) {
                           <button
                             type="button"
                             onClick={() => setZoomImg(fotoFrontal)}
-                            className="text-xs text-orange-600 hover:text-orange-700 font-semibold cursor-pointer underline mt-0.5"
+                            className="text-xs text-[#F4A261] hover:text-orange-700 font-semibold cursor-pointer underline mt-0.5"
                           >
                             Ver completa
                           </button>
@@ -282,7 +282,7 @@ export default function ViewLicensesModal({ driver, open, onClose }) {
                           <button
                             type="button"
                             onClick={() => setZoomImg(fotoTrasera)}
-                            className="text-xs text-orange-600 hover:text-orange-700 font-semibold cursor-pointer underline mt-0.5"
+                            className="text-xs text-[#F4A261] hover:text-orange-700 font-semibold cursor-pointer underline mt-0.5"
                           >
                             Ver completa
                           </button>

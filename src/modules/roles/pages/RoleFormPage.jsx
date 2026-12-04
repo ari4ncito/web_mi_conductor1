@@ -136,7 +136,7 @@ function FormField({
             maxLength={maxLength}
             className={`w-full ${icon ? 'pl-11' : 'pl-4'} pr-4 py-3 rounded-xl border ${
               error ? 'border-red-400 bg-red-50/50' : 'border-slate-200 bg-white'
-            } focus:border-orange-400 focus:ring-4 focus:ring-orange-100 outline-none transition text-sm font-medium text-slate-700 resize-none`}
+            } focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100 outline-none transition text-sm font-medium text-slate-700 resize-none`}
           />
         ) : (
           <input
@@ -147,7 +147,7 @@ function FormField({
             maxLength={maxLength}
             className={`w-full ${icon ? 'pl-11' : 'pl-4'} pr-4 py-3 rounded-xl border ${
               error ? 'border-red-400 bg-red-50/50' : 'border-slate-200 bg-white'
-            } focus:border-orange-400 focus:ring-4 focus:ring-orange-100 outline-none transition text-sm ${
+            } focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100 outline-none transition text-sm ${
               mono ? 'font-mono text-slate-600' : 'font-medium text-slate-700'
             }`}
           />
@@ -574,7 +574,7 @@ export default function RoleFormPage({ mode: propMode }) {
 
       {loading ? (
         <div className="bg-white rounded-3xl p-12 text-center border border-slate-100 shadow-sm">
-          <div className="w-10 h-10 border-4 border-orange-400 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div className="w-10 h-10 border-4 border-[#F4A261] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-sm font-semibold text-slate-600">Cargando información del rol...</p>
         </div>
       ) : (
@@ -585,7 +585,7 @@ export default function RoleFormPage({ mode: propMode }) {
               {/* Card 1: Datos Básicos del Rol */}
               <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                  <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                   <h2 className="text-base font-bold text-slate-800">Datos Básicos del Rol</h2>
                 </div>
                 <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -637,7 +637,7 @@ export default function RoleFormPage({ mode: propMode }) {
               {isReadOnly && (
                 <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
                   <div className="flex items-center gap-2 mb-1">
-                    <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                    <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                     <h2 className="text-base font-bold text-slate-800">Estado y Asignación</h2>
                   </div>
                   <p className="text-xs text-slate-500 mb-5 ml-3.5">
@@ -679,7 +679,7 @@ export default function RoleFormPage({ mode: propMode }) {
               <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <div className="flex items-center gap-2">
-                    <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                    <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                     <h2 className="text-base font-bold text-slate-800">
                       {isReadOnly ? 'Permisos Asociados al Rol' : 'Asignación de Permisos'}
                     </h2>

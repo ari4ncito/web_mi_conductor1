@@ -169,7 +169,7 @@ export default function RoleTable({
                   {/* Role Name */}
                   <td style={{ padding: '12px 18px', verticalAlign: 'middle' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'flex-start' }}>
-                      <span style={{ width: 4, height: 38, borderRadius: 2, background: accent.bar, flexShrink: 0 }} />
+                      <span style={{ width: 4, height: 38, borderRadius: 2, background: isSystem ? '#334155' : '#cbd5e1', flexShrink: 0 }} />
                       <div style={{ textAlign: 'left' }}>
                         <div style={{ color: '#0f172a', fontSize: 14, lineHeight: 1.2, fontWeight: 600 }}>{role.name}</div>
                         {role.subtitle && (
@@ -191,11 +191,11 @@ export default function RoleTable({
                         display: 'inline-block',
                         padding: '3px 10px',
                         borderRadius: 8,
-                        background: '#eff6ff',
-                        color: '#1d4ed8',
+                        background: '#f1f5f9',
+                        color: '#475569',
                         fontSize: 12,
                         fontWeight: 700,
-                        border: '1px solid #bfdbfe',
+                        border: '1px solid #cbd5e1',
                       }}
                     >
                       {String(users).padStart(2, '0')} usuarios

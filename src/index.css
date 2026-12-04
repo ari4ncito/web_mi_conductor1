@@ -3,7 +3,7 @@
 @theme {
   --color-primary: #1B768E;
   --color-primary-dark: #012538;
-  --color-accent: #FB9833;
+  --color-accent: #F4A261;
   --font-sans: Arial, Helvetica, sans-serif;
   --font-serif: Arial, Helvetica, sans-serif;
   --font-mono: Arial, Helvetica, sans-serif;
@@ -13,7 +13,7 @@
 :root {
   --color-primary: #1B768E;
   --color-primary-dark: #012538;
-  --color-accent: #FB9833;
+  --color-accent: #F4A261;
   --font-sans: Arial, Helvetica, sans-serif;
   --font-serif: Arial, Helvetica, sans-serif;
   --font-mono: Arial, Helvetica, sans-serif;
@@ -33,6 +33,18 @@
 * {
   box-sizing: border-box;
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Estandarización global de tipografía Arial en todo el panel administrativo */
+.mc-admin-main,
+.mc-admin-main *,
+.mc-modal,
+.mc-modal *,
+aside,
+aside *,
+header,
+header * {
+  font-family: Arial, Helvetica, sans-serif !important;
 }
 
 *:focus-visible {
@@ -166,7 +178,7 @@ button {
 @layer components {
 
 .mc-table-wrap {
-  @apply overflow-x-auto bg-white rounded-2xl border border-[#e2e8f0];
+  @apply overflow-x-auto bg-white rounded-2xl border border-[#e2e8f0] mt-4;
 }
 
 .mc-table {
@@ -381,7 +393,7 @@ a.mc-icon-btn {
 }
 
 .mc-modal-subtitle {
-  @apply m-0 text-[#f97316] text-[11px] sm:text-xs font-bold tracking-[0.2em] uppercase;
+  @apply m-0 text-[#F4A261] text-[11px] sm:text-xs font-bold tracking-[0.2em] uppercase;
 }
 
 .mc-modal-title {
@@ -423,6 +435,33 @@ a.mc-icon-btn {
 
 .mc-modal-footer {
   @apply flex items-center justify-end flex-wrap sm:flex-nowrap gap-3 px-5 py-4 sm:px-8 sm:pt-4 sm:pb-5 border-t border-[#111111]/8;
+}
+
+.mc-btn-create {
+  height: 36px !important;
+  padding: 0 16px !important;
+  border-radius: 10px !important;
+  border: none !important;
+  background-color: #F4A261 !important;
+  color: #111111 !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  box-shadow: 0 4px 10px rgba(244, 162, 97, 0.28) !important;
+  transition: background-color 0.2s ease, color 0.2s ease !important;
+}
+
+.mc-btn-create:hover:not(:disabled) {
+  background-color: #E76F51 !important;
+  color: #ffffff !important;
 }
 
 .mc-btn-primary {
@@ -532,4 +571,74 @@ p.text-rose-600 {
   flex-direction: column;
   flex: 1;
   min-height: 0;
+}
+
+/* =========================================
+   ESTANDARIZACIÓN VISUAL GLOBAL DE TABLAS — PANEL ADMIN
+   Referencia: Tabla de Conductores (limpia, uniforme y responsive)
+   ========================================= */
+
+.mc-admin-main table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.mc-admin-main table thead tr {
+  background-color: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.mc-admin-main table thead th {
+  padding: 12px 18px !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  color: #475569 !important;
+  white-space: nowrap;
+}
+
+.mc-admin-main table tbody tr {
+  background-color: #ffffff;
+  border-bottom: 1px solid #f1f5f9 !important;
+  transition: background-color 0.15s ease;
+}
+
+.mc-admin-main table tbody tr:hover {
+  background-color: #f8fafc !important;
+}
+
+.mc-admin-main table tbody td {
+  padding: 12px 18px !important;
+  font-size: 13.5px;
+  color: #334155;
+  vertical-align: middle;
+}
+
+.mc-admin-main table tbody tr:last-child td {
+  border-bottom: none !important;
+}
+
+/* Filtros desplegables de tablas unificados (sin afectar selects de formularios) */
+.mc-admin-main select:not(form select) {
+  height: 38px !important;
+  border-radius: 10px !important;
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: #334155 !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.mc-admin-main select:not(form select):hover {
+  border-color: #cbd5e1 !important;
+}
+
+.mc-admin-main select:not(form select):focus {
+  border-color: #F4A261 !important;
+  box-shadow: 0 0 0 3px rgba(244, 162, 97, 0.18) !important;
 }
