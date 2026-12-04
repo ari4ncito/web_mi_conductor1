@@ -1,3 +1,5 @@
+import { validarSintaxisDireccion } from '../../tracking/services/routing/geocodingService.js';
+
 // ============================================================================
 // VALIDACIONES EN TIEMPO REAL DEL MÓDULO DE CLIENTES (COLOMBIA)
 // ============================================================================
@@ -5,15 +7,6 @@
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const ONLY_DIGITS_REGEX = /^\d+$/;
 const LETTERS_TILDES_SPACES_REGEX = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/;
-
-// Dirección colombiana:
-// Debe iniciar con un tipo de vía (Calle, Carrera, Avenida, Diagonal, Transversal, Circular, Autopista, Cl, Cra, Kr, Av, Dg, Tv)
-// seguido de número de vía (con letras/bis opcionales), contener el símbolo de cruce (# o No.) seguido del número de cruce y placa (ej. "Calle 30 # 20-15").
-const TIPO_VIA_START_REGEX =
-  /^(?:calle|carrera|avenida(?:\s+(?:calle|carrera))?|diagonal|transversal|circular|autopista|cl\.?|cra\.?|kr\.?|av\.?|dg\.?|tv\.?)\s+\d+[a-zA-Z]?(?:\s+(?:bis|sur|norte|este|oeste|[a-zA-Z]))*/i;
-
-const DIRECCION_COLOMBIA_FULL_REGEX =
-  /^(?:calle|carrera|avenida(?:\s+(?:calle|carrera))?|diagonal|transversal|circular|autopista|cl\.?|cra\.?|kr\.?|av\.?|dg\.?|tv\.?)\s+\d+[a-zA-Z]?(?:\s+(?:bis|sur|norte|este|oeste|[a-zA-Z]))*\s*(?:#|no\.?|nro\.?|n°)\s*\d+[a-zA-Z]?(?:\s+(?:bis|sur|norte|este|oeste|[a-zA-Z]))*\s*(?:-\s*\d+|\s+\d+)\b/i;
 
 export function normalizeTipoDocumento(val) {
   const upper = (val || '').toString().trim().toUpperCase();
@@ -27,14 +20,42 @@ export function normalizeDocumento(val) {
   return (val || '').toString().trim();
 }
 
-export function validateTipoDocumentoCliente(tipoDoc) {
+export function calcularEdadDesdeFecha(fechaStr) {
+  if (!fechaStr) return null;
+  const parts = String(fechaStr).split('T')[0].split('-');
+  const fecha =
+    parts.length === 3
+      ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
+      : new Date(fechaStr);
+  if (isNaN(fecha.getTime())) return null;
+
+  const hoy = new Date();
+  const fechaSinHora = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+  const hoySinHora = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  if (fechaSinHora > hoySinHora) return null;
+
+  let edad = hoySinHora.getFullYear() - fechaSinHora.getFullYear();
+  const m = hoySinHora.getMonth() - fechaSinHora.getMonth();
+  if (m < 0 || (m === 0 && hoySinHora.getDate() < fechaSinHora.getDate())) {
+    edad--;
+  }
+  return edad;
+}
+
+export function validateTipoDocumentoCliente(tipoDoc, fechaNacimiento = null) {
   const raw = (tipoDoc || '').toString().trim();
   if (!raw) {
     return 'El tipo de documento es obligatorio.';
   }
   const tipo = normalizeTipoDocumento(raw);
   if (tipo === 'TI') {
-    return 'La Tarjeta de Identidad (TI) no está permitida. El cliente debe ser mayor de 18 años.';
+    if (fechaNacimiento) {
+      const edad = calcularEdadDesdeFecha(fechaNacimiento);
+      if (edad !== null && edad < 16) {
+        return 'La Tarjeta de identidad solo está habilitada para clientes de 16 años o más.';
+      }
+    }
+    return '';
   }
   if (!['CC', 'CE', 'PPT', 'PA'].includes(tipo)) {
     return 'Selecciona un tipo de documento válido.';
@@ -65,11 +86,11 @@ export function validateNombreCompleto(val) {
   if (!LETTERS_TILDES_SPACES_REGEX.test(trimmed)) {
     return 'El nombre completo solo puede contener letras, tildes, ñ y espacios.';
   }
-  if (trimmed.length < 3) {
-    return 'El nombre completo debe tener mínimo 3 caracteres.';
+  if (trimmed.length < 5) {
+    return 'El nombre completo debe tener mínimo 5 caracteres.';
   }
-  if (trimmed.length > 100) {
-    return 'El nombre completo no puede superar los 100 caracteres.';
+  if (trimmed.length > 45) {
+    return 'El nombre completo no puede superar los 45 caracteres.';
   }
   return '';
 }
@@ -85,7 +106,7 @@ export function validateCorreo(val) {
   return '';
 }
 
-export function validateFechaNacimientoYEdad(fechaStr) {
+export function validateFechaNacimientoYEdad(fechaStr, tipoDoc = 'CC') {
   if (!fechaStr) {
     return {
       isValid: false,
@@ -142,10 +163,23 @@ export function validateFechaNacimientoYEdad(fechaStr) {
     };
   }
 
-  if (edad < 18) {
+  const tipo = normalizeTipoDocumento(tipoDoc);
+  const permiteTI = tipo === 'TI';
+
+  if (edad < 16) {
     return {
       isValid: false,
-      error: `El cliente debe ser mayor de 18 años (edad calculada: ${edad} año${edad === 1 ? '' : 's'}).`,
+      error: `El cliente debe tener mínimo 16 años con Tarjeta de identidad o 18 años con otros documentos (edad calculada: ${edad} año${edad === 1 ? '' : 's'}).`,
+      edad,
+      label: `${edad} años (Menor de edad)`,
+      esMayorDeEdad: false,
+    };
+  }
+
+  if (edad < 18 && !permiteTI) {
+    return {
+      isValid: false,
+      error: `Para clientes de 16 o 17 años debes seleccionar Tarjeta de identidad (edad calculada: ${edad} años).`,
       edad,
       label: `${edad} años (Menor de edad)`,
       esMayorDeEdad: false,
@@ -183,23 +217,6 @@ export function validateDireccion(val) {
   if (!trimmed) {
     return '';
   }
-  if (trimmed.length < 5) {
-    return 'La dirección debe tener mínimo 5 caracteres.';
-  }
-  if (!/\d/.test(trimmed)) {
-    return 'La dirección debe incluir numeración (ej. Calle 30 # 20-15).';
-  }
-  if (!TIPO_VIA_START_REGEX.test(trimmed)) {
-    return 'La dirección debe iniciar con un tipo de vía válido (Calle, Carrera, Avenida, Diagonal, Transversal, Circular, Autopista, Cl, Cra, Kr, Av, Dg, Tv) seguido de número.';
-  }
-  if (!/(?:#|no\.?|nro\.?|n°)\s*\d+/i.test(trimmed)) {
-    return 'La dirección debe contener el número de cruce con "#" o "No." (ej. Calle 30 # 20-15).';
-  }
-  if (!DIRECCION_COLOMBIA_FULL_REGEX.test(trimmed)) {
-    return 'Formato de dirección inválido. Ingresa tipo de vía, número, cruce (# o No.) y placa (ej. Calle 30 # 20-15).';
-  }
-  if (trimmed.length > 200) {
-    return 'La dirección no puede superar los 200 caracteres.';
-  }
-  return '';
+  const result = validarSintaxisDireccion(trimmed, { required: false });
+  return result.isValid ? '' : result.error;
 }

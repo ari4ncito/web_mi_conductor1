@@ -68,19 +68,6 @@ function normalizarEstadoNovedad(rawEstado) {
   return 'Por revisar';
 }
 
-function normalizarPrioridadNovedad(novedad) {
-  const severidad = novedad?.prioridad || novedad?.severidad || novedad?.nivelUrgencia || '';
-  const norm = String(severidad).trim().toUpperCase();
-  if (norm === 'ALTA' || norm === 'CRITICA' || norm === 'CRÍTICA') return 'Alta';
-  if (norm === 'BAJA') return 'Baja';
-  if (norm === 'MEDIA') return 'Media';
-
-  const tipoUpper = String(novedad?.tipoNovedad || novedad?.tipo || '').trim().toUpperCase();
-  if (tipoUpper.includes('ACCIDENTE') || tipoUpper.includes('FALLA_MECANICA_GRAVE')) return 'Alta';
-  if (tipoUpper.includes('TRAFICO_LEVE') || tipoUpper.includes('CLIMA') || tipoUpper.includes('FALLA_MECANICA_LEVE')) return 'Baja';
-  return 'Media';
-}
-
 function getDayKey(dateInput) {
   if (!dateInput) return null;
   const d = new Date(dateInput);
@@ -128,12 +115,6 @@ function getMonthKey(dateInput) {
   const d = new Date(dateInput);
   if (Number.isNaN(d.getTime())) return null;
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-}
-
-function formatMonthLabel(monthKey) {
-  const [year, month] = monthKey.split('-').map(Number);
-  if (!year || !month) return monthKey;
-  return `${MESES_LARGOS[month - 1]} ${year}`;
 }
 
 function getYearKey(dateInput) {
@@ -266,7 +247,9 @@ function getInitialDashboardStats() {
         };
       }
     }
-  } catch (e) {}
+  } catch {
+    // Ignorar error de lectura de localStorage
+  }
   return {
     conductores: [],
     solicitudes: [],
@@ -305,7 +288,9 @@ export default function DashboardPage() {
       setStats(freshStats);
       try {
         localStorage.setItem(DASHBOARD_CACHE_KEY, JSON.stringify(freshStats));
-      } catch (e) {}
+      } catch {
+        // Ignorar error de escritura en localStorage
+      }
     } catch (err) {
       console.error('Error fetching dashboard stats:', err);
     } finally {
@@ -324,7 +309,9 @@ export default function DashboardPage() {
   }, [fetchAllModuleData]);
 
   useEffect(() => {
-    fetchAllModuleData();
+    const initialFetchTimer = setTimeout(() => {
+      fetchAllModuleData();
+    }, 0);
 
     // Suscripción con reconexión automática en tiempo real
     const unsubscribe = subscribeSocketConsumer(() => {
@@ -346,6 +333,7 @@ export default function DashboardPage() {
     }
 
     return () => {
+      clearTimeout(initialFetchTimer);
       unsubscribe();
       if (socket) {
         socket.off('solicitud:creada', handleSolicitudEvents);
@@ -583,38 +571,199 @@ export default function DashboardPage() {
     };
   }, [stats.solicitudes, solicitudesPeriodo]);
 
-  // Métricas reales del módulo Novedades
+  // Métricas reales del módulo Novedades agrupadas por día, semana, mes o año
   const novedadesStats = useMemo(() => {
-    const matrix = {
-      Alta: { prioridad: 'Alta', porRevisar: 0, revisado: 0 },
-      Media: { prioridad: 'Media', porRevisar: 0, revisado: 0 },
-      Baja: { prioridad: 'Baja', porRevisar: 0, revisado: 0 },
-    };
+    const novedadesList = stats.novedades;
+    let totalPorRevisar = 0;
+    let totalRevisadas = 0;
 
-    stats.novedades.forEach((n) => {
-      const prioridad = normalizarPrioridadNovedad(n);
+    novedadesList.forEach((n) => {
       const estado = normalizarEstadoNovedad(n.estado || n.status);
-
-      if (matrix[prioridad]) {
-        if (estado === 'Revisado') {
-          matrix[prioridad].revisado += 1;
-        } else {
-          matrix[prioridad].porRevisar += 1;
-        }
+      if (estado === 'Revisado') {
+        totalRevisadas += 1;
+      } else {
+        totalPorRevisar += 1;
       }
     });
 
-    const list = [matrix.Alta, matrix.Media, matrix.Baja];
-    const totalPorRevisar = list.reduce((acc, curr) => acc + curr.porRevisar, 0);
-    const totalRevisadas = list.reduce((acc, curr) => acc + curr.revisado, 0);
+    let chartData = [];
+
+    if (solicitudesPeriodo === 'dia') {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      let anchorDate = today;
+      let maxDate = null;
+      novedadesList.forEach((n) => {
+        const rawDate = n.fecha || n.createdAt || n.updatedAt;
+        const dt = new Date(rawDate);
+        if (!Number.isNaN(dt.getTime())) {
+          dt.setHours(0, 0, 0, 0);
+          if (!maxDate || dt.getTime() > maxDate.getTime()) {
+            maxDate = dt;
+          }
+        }
+      });
+
+      if (maxDate && maxDate.getTime() > today.getTime()) {
+        anchorDate = maxDate;
+      }
+
+      for (let i = 6; i >= 0; i -= 1) {
+        const d = new Date(anchorDate);
+        d.setDate(d.getDate() - i);
+        const key = getDayKey(d);
+        const isToday = getDayKey(today) === key;
+        const diaSem = DIAS_CORTOS[d.getDay()];
+
+        chartData.push({
+          key,
+          semana: isToday ? 'Hoy' : `${diaSem} ${d.getDate()}`,
+          rangoCompleto: `${diaSem} ${d.getDate()} de ${MESES_LARGOS[d.getMonth()]} ${d.getFullYear()}`,
+          porRevisar: 0,
+          revisado: 0,
+        });
+      }
+
+      const bucketMap = new Map(chartData.map((b) => [b.key, b]));
+      novedadesList.forEach((n) => {
+        const rawDate = n.fecha || n.createdAt || n.updatedAt;
+        const key = getDayKey(rawDate);
+        const bucket = bucketMap.get(key);
+        if (!bucket) return;
+        const estado = normalizarEstadoNovedad(n.estado || n.status);
+        if (estado === 'Revisado') bucket.revisado += 1;
+        else bucket.porRevisar += 1;
+      });
+    } else if (solicitudesPeriodo === 'semana') {
+      const parsedNovedades = [];
+      let maxMonday = null;
+
+      novedadesList.forEach((n) => {
+        const estado = normalizarEstadoNovedad(n.estado || n.status);
+        const rawDate = n.fecha || n.createdAt || n.updatedAt;
+        const monday = getMondayOfWeek(rawDate);
+        if (monday) {
+          parsedNovedades.push({ estado, mondayKey: getWeekKey(monday), monday });
+          if (!maxMonday || monday.getTime() > maxMonday.getTime()) {
+            maxMonday = monday;
+          }
+        }
+      });
+
+      const todayMonday = getMondayOfWeek(new Date());
+      let anchor = todayMonday;
+      if (todayMonday && maxMonday) {
+        const fiveWeeksAgo = new Date(todayMonday);
+        fiveWeeksAgo.setDate(fiveWeeksAgo.getDate() - 4 * 7);
+        const hasRecent = parsedNovedades.some((r) => r.monday.getTime() >= fiveWeeksAgo.getTime());
+        if (!hasRecent || maxMonday.getTime() > todayMonday.getTime()) {
+          anchor = maxMonday;
+        }
+      } else if (maxMonday) {
+        anchor = maxMonday;
+      }
+
+      if (anchor) {
+        for (let offset = 4; offset >= 0; offset -= 1) {
+          const d = new Date(anchor);
+          d.setDate(d.getDate() - offset * 7);
+          const key = getWeekKey(d);
+          const meta = formatWeekMeta(d);
+          chartData.push({
+            key,
+            semana: offset === 0 && todayMonday && key === getWeekKey(todayMonday) ? 'Esta sem.' : meta.label,
+            rangoCompleto: meta.rangoCompleto,
+            porRevisar: 0,
+            revisado: 0,
+          });
+        }
+
+        const bucketMap = new Map(chartData.map((b) => [b.key, b]));
+        parsedNovedades.forEach((item) => {
+          const bucket = bucketMap.get(item.mondayKey);
+          if (!bucket) return;
+          if (item.estado === 'Revisado') bucket.revisado += 1;
+          else bucket.porRevisar += 1;
+        });
+      }
+    } else if (solicitudesPeriodo === 'mes') {
+      let targetYear = new Date().getFullYear();
+      let maxNovYear = null;
+      novedadesList.forEach((n) => {
+        const rawDate = n.fecha || n.createdAt || n.updatedAt;
+        const dt = new Date(rawDate);
+        if (!Number.isNaN(dt.getTime())) {
+          const yr = dt.getFullYear();
+          if (!maxNovYear || yr > maxNovYear) maxNovYear = yr;
+        }
+      });
+      if (maxNovYear && maxNovYear > targetYear) {
+        targetYear = maxNovYear;
+      }
+
+      for (let m = 0; m < 12; m += 1) {
+        const key = `${targetYear}-${String(m + 1).padStart(2, '0')}`;
+        chartData.push({
+          key,
+          semana: MESES_CORTOS[m],
+          rangoCompleto: `${MESES_LARGOS[m]} ${targetYear}`,
+          porRevisar: 0,
+          revisado: 0,
+        });
+      }
+
+      const bucketMap = new Map(chartData.map((b) => [b.key, b]));
+      novedadesList.forEach((n) => {
+        const rawDate = n.fecha || n.createdAt || n.updatedAt;
+        const key = getMonthKey(rawDate);
+        const bucket = bucketMap.get(key);
+        if (!bucket) return;
+        const estado = normalizarEstadoNovedad(n.estado || n.status);
+        if (estado === 'Revisado') bucket.revisado += 1;
+        else bucket.porRevisar += 1;
+      });
+    } else if (solicitudesPeriodo === 'año') {
+      const currentYear = new Date().getFullYear();
+      const yearsSet = new Set([currentYear - 2, currentYear - 1, currentYear]);
+      novedadesList.forEach((n) => {
+        const rawDate = n.fecha || n.createdAt || n.updatedAt;
+        const dt = new Date(rawDate);
+        if (!Number.isNaN(dt.getTime())) {
+          yearsSet.add(dt.getFullYear());
+        }
+      });
+
+      const sortedYears = Array.from(yearsSet).sort((a, b) => a - b);
+      const displayYears = sortedYears.slice(-5);
+
+      chartData = displayYears.map((yr) => ({
+        key: String(yr),
+        semana: String(yr),
+        rangoCompleto: `Año ${yr}`,
+        porRevisar: 0,
+        revisado: 0,
+      }));
+
+      const bucketMap = new Map(chartData.map((b) => [b.key, b]));
+      novedadesList.forEach((n) => {
+        const rawDate = n.fecha || n.createdAt || n.updatedAt;
+        const key = getYearKey(rawDate);
+        const bucket = bucketMap.get(key);
+        if (!bucket) return;
+        const estado = normalizarEstadoNovedad(n.estado || n.status);
+        if (estado === 'Revisado') bucket.revisado += 1;
+        else bucket.porRevisar += 1;
+      });
+    }
 
     return {
-      prioridadesData: list,
-      totalNovedades: stats.novedades.length,
+      chartData,
+      totalNovedades: novedadesList.length,
       totalPorRevisar,
       totalRevisadas,
     };
-  }, [stats.novedades]);
+  }, [stats.novedades, solicitudesPeriodo]);
 
   // Ranking real de los mejores conductores calculado por su calificación
   const topConductores = useMemo(() => {
@@ -768,7 +917,7 @@ export default function DashboardPage() {
 
   return (
     <div
-      className="w-full max-w-[1400px] mx-auto px-3 sm:px-5 pb-12 flex flex-col gap-5 sm:gap-6 pt-4 sm:pt-5 overflow-x-hidden"
+      className="w-full max-w-350 mx-auto px-3 sm:px-5 pb-12 flex flex-col gap-5 sm:gap-6 pt-4 sm:pt-5 overflow-x-hidden"
       style={{
         fontFamily: 'Arial, Helvetica, sans-serif',
       }}
@@ -860,127 +1009,19 @@ export default function DashboardPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-              {/* Selector de Período: Día | Semana | Mes | Año */}
-              <div
-                role="group"
-                aria-label="Seleccionar período de agrupación"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  background: '#f1f5f9',
-                  padding: 3,
-                  borderRadius: 10,
-                  border: '1px solid rgba(1, 37, 56, 0.06)',
-                }}
-              >
-                {[
-                  { id: 'dia', label: 'Día' },
-                  { id: 'semana', label: 'Semana' },
-                  { id: 'mes', label: 'Mes' },
-                  { id: 'año', label: 'Año' },
-                ].map((item) => {
-                  const isActive = solicitudesPeriodo === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setSolicitudesPeriodo(item.id)}
-                      style={{
-                        border: 'none',
-                        borderRadius: 8,
-                        padding: '4px 8px',
-                        fontSize: 11.5,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        background: isActive ? brandColors.primaryDark : 'transparent',
-                        color: isActive ? '#ffffff' : brandColors.textMuted,
-                        transition: 'all 0.15s ease',
-                      }}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Selector de tipo de gráfico: Líneas / Barras */}
-              <div
-                role="group"
-                aria-label="Cambiar tipo de gráfico de solicitudes"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  background: '#f1f5f9',
-                  padding: 3,
-                  borderRadius: 10,
-                  border: '1px solid rgba(1, 37, 56, 0.06)',
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setSolicitudesChartType('area')}
-                  style={{
-                    border: 'none',
-                    borderRadius: 8,
-                    padding: '4px 9px',
-                    fontSize: 11.5,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    background: solicitudesChartType === 'area' ? brandColors.primary : 'transparent',
-                    color: solicitudesChartType === 'area' ? '#ffffff' : brandColors.textMuted,
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M3 17l6-6 4 4 8-8" />
-                    <path d="M3 21h18" />
-                  </svg>
-                  <span>Líneas</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSolicitudesChartType('bar')}
-                  style={{
-                    border: 'none',
-                    borderRadius: 8,
-                    padding: '4px 9px',
-                    fontSize: 11.5,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    background: solicitudesChartType === 'bar' ? brandColors.primary : 'transparent',
-                    color: solicitudesChartType === 'bar' ? '#ffffff' : brandColors.textMuted,
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <line x1="18" y1="20" x2="18" y2="10" />
-                    <line x1="12" y1="20" x2="12" y2="4" />
-                    <line x1="6" y1="20" x2="6" y2="14" />
-                  </svg>
-                  <span>Barras</span>
-                </button>
-              </div>
-
-              <Link
-                to="/service-requests"
-                style={{
-                  fontSize: 12,
-                  fontWeight: 700,
-                  color: brandColors.accent,
-                  textDecoration: 'none',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                Ver →
-              </Link>
-            </div>
+            <Link
+              to="/service-requests"
+              className="self-start sm:self-auto"
+              style={{
+                fontSize: 12,
+                fontWeight: 700,
+                color: brandColors.accent,
+                textDecoration: 'none',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Ver →
+            </Link>
           </div>
 
           <div style={{ width: '100%', height: 230, minHeight: 230 }}>
@@ -1189,22 +1230,133 @@ export default function DashboardPage() {
                 Novedades Operacionales
               </h2>
               <p style={{ margin: '4px 0 0', color: brandColors.textMuted, fontSize: 13 }}>
-                Distribución por nivel de prioridad y estado de atención
+                Comparativa {solicitudesPeriodo === 'dia' ? 'diaria' : solicitudesPeriodo === 'semana' ? 'semanal' : solicitudesPeriodo === 'mes' ? 'mensual' : 'anual'} por estado de atención
               </p>
             </div>
-            <Link
-              to="/incidents"
-              className="self-start sm:self-auto"
-              style={{
-                fontSize: 12,
-                fontWeight: 700,
-                color: brandColors.accent,
-                textDecoration: 'none',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              Ver →
-            </Link>
+
+            <div className="flex flex-col items-start sm:items-end gap-1.5 self-start sm:self-auto">
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {/* Selector de Período: Día | Semana | Mes | Año (actualiza ambas gráficas) */}
+                <div
+                  role="group"
+                  aria-label="Seleccionar período de agrupación"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    background: '#f1f5f9',
+                    padding: 3,
+                    borderRadius: 10,
+                    border: '1px solid rgba(1, 37, 56, 0.06)',
+                  }}
+                >
+                  {[
+                    { id: 'dia', label: 'Día' },
+                    { id: 'semana', label: 'Semana' },
+                    { id: 'mes', label: 'Mes' },
+                    { id: 'año', label: 'Año' },
+                  ].map((item) => {
+                    const isActive = solicitudesPeriodo === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSolicitudesPeriodo(item.id)}
+                        style={{
+                          border: 'none',
+                          borderRadius: 8,
+                          padding: '4px 8px',
+                          fontSize: 11.5,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          background: isActive ? brandColors.primaryDark : 'transparent',
+                          color: isActive ? '#ffffff' : brandColors.textMuted,
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Selector de tipo de gráfico: Líneas / Barras (actualiza ambas gráficas) */}
+                <div
+                  role="group"
+                  aria-label="Cambiar tipo de gráfico"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    background: '#f1f5f9',
+                    padding: 3,
+                    borderRadius: 10,
+                    border: '1px solid rgba(1, 37, 56, 0.06)',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSolicitudesChartType('area')}
+                    style={{
+                      border: 'none',
+                      borderRadius: 8,
+                      padding: '4px 9px',
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      background: solicitudesChartType === 'area' ? brandColors.primary : 'transparent',
+                      color: solicitudesChartType === 'area' ? '#ffffff' : brandColors.textMuted,
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M3 17l6-6 4 4 8-8" />
+                      <path d="M3 21h18" />
+                    </svg>
+                    <span>Líneas</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSolicitudesChartType('bar')}
+                    style={{
+                      border: 'none',
+                      borderRadius: 8,
+                      padding: '4px 9px',
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      background: solicitudesChartType === 'bar' ? brandColors.primary : 'transparent',
+                      color: solicitudesChartType === 'bar' ? '#ffffff' : brandColors.textMuted,
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <line x1="18" y1="20" x2="18" y2="10" />
+                      <line x1="12" y1="20" x2="12" y2="4" />
+                      <line x1="6" y1="20" x2="6" y2="14" />
+                    </svg>
+                    <span>Barras</span>
+                  </button>
+                </div>
+              </div>
+
+              <Link
+                to="/incidents"
+                style={{
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: brandColors.accent,
+                  textDecoration: 'none',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                Ver →
+              </Link>
+            </div>
           </div>
 
           <div style={{ width: '100%', height: 230, minHeight: 230 }}>
@@ -1216,12 +1368,70 @@ export default function DashboardPage() {
               <div style={{ height: '100%', display: 'grid', placeItems: 'center', color: '#94a3b8', fontSize: 13.5 }}>
                 No hay novedades registradas en el sistema.
               </div>
-            ) : (
+            ) : solicitudesChartType === 'area' ? (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={novedadesStats.prioridadesData} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
+                <AreaChart data={novedadesStats.chartData} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="novedadesPorRevisarGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={brandColors.accent} stopOpacity={0.3} />
+                      <stop offset="95%" stopColor={brandColors.accent} stopOpacity={0.02} />
+                    </linearGradient>
+                    <linearGradient id="novedadesRevisadasGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={brandColors.primary} stopOpacity={0.3} />
+                      <stop offset="95%" stopColor={brandColors.primary} stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(1, 37, 56, 0.06)" />
                   <XAxis
-                    dataKey="prioridad"
+                    dataKey="semana"
+                    tickLine={false}
+                    axisLine={{ stroke: 'rgba(1, 37, 56, 0.1)' }}
+                    tick={{ fill: '#64748B', fontSize: 12, fontWeight: 600 }}
+                  />
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: '#94a3b8', fontSize: 11 }}
+                    allowDecimals={false}
+                  />
+                  <Tooltip content={<CustomChartTooltip />} />
+                  <Legend
+                    verticalAlign="top"
+                    align="right"
+                    wrapperStyle={{ paddingBottom: 8, fontSize: 12, fontWeight: 600 }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="porRevisar"
+                    name="Por revisar"
+                    stroke={brandColors.accent}
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#novedadesPorRevisarGrad)"
+                    dot={{ r: 4, fill: '#ffffff', stroke: brandColors.accent, strokeWidth: 2 }}
+                    activeDot={{ r: 6, fill: brandColors.accent }}
+                    isAnimationActive={false}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="revisado"
+                    name="Revisadas"
+                    stroke={brandColors.primary}
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#novedadesRevisadasGrad)"
+                    dot={{ r: 4, fill: '#ffffff', stroke: brandColors.primary, strokeWidth: 2 }}
+                    activeDot={{ r: 6, fill: brandColors.primary }}
+                    isAnimationActive={false}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={novedadesStats.chartData} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(1, 37, 56, 0.06)" />
+                  <XAxis
+                    dataKey="semana"
                     tickLine={false}
                     axisLine={{ stroke: 'rgba(1, 37, 56, 0.1)' }}
                     tick={{ fill: '#64748B', fontSize: 12, fontWeight: 600 }}
@@ -1245,7 +1455,7 @@ export default function DashboardPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-2 pt-3" style={{ borderTop: '1px solid #f1f5f9' }}>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-3" style={{ borderTop: '1px solid #f1f5f9' }}>
             <div
               style={{
                 background: '#f8fafc',

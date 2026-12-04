@@ -98,11 +98,13 @@ export default function ClientFormModal({
     .split('T')[0];
 
   useEffect(() => {
-    if (client) {
+    if (!client) return undefined;
+    const timer = setTimeout(() => {
+      const tipoDocInit = client.tipoDocumento || client.usuario?.tipoDocumento || 'CC';
       const fechaNac = client.fechaNacimiento ? String(client.fechaNacimiento).split('T')[0] : '';
-      const ageCheck = validateFechaNacimientoYEdad(fechaNac);
+      const ageCheck = validateFechaNacimientoYEdad(fechaNac, tipoDocInit);
       setForm({
-        tipoDocumento: client.tipoDocumento || client.usuario?.tipoDocumento || 'CC',
+        tipoDocumento: tipoDocInit,
         documento: client.documento || client.usuario?.documento || '',
         nombreCompleto: getNombreCompleto(client),
         correo: client.correo || client.usuario?.correo || '',
@@ -116,7 +118,8 @@ export default function ClientFormModal({
       setErrors({});
       setTouched({});
       setGeneralError('');
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [client]);
 
   // Manejo de tecla Escape
@@ -134,7 +137,7 @@ export default function ClientFormModal({
   const validateField = (fieldName, value, currentForm = form) => {
     switch (fieldName) {
       case 'tipoDocumento':
-        return validateTipoDocumentoCliente(value);
+        return validateTipoDocumentoCliente(value, currentForm.fechaNacimiento);
       case 'documento':
         return validateDocumento(value, currentForm.tipoDocumento);
       case 'nombreCompleto':
@@ -142,7 +145,7 @@ export default function ClientFormModal({
       case 'correo':
         return validateCorreo(value);
       case 'fechaNacimiento': {
-        const check = validateFechaNacimientoYEdad(value);
+        const check = validateFechaNacimientoYEdad(value, currentForm.tipoDocumento);
         return check.error;
       }
       case 'telefono':
@@ -158,7 +161,7 @@ export default function ClientFormModal({
   const validateAll = (data = form) => {
     const newErrors = {};
 
-    const tipoDocErr = validateTipoDocumentoCliente(data.tipoDocumento);
+    const tipoDocErr = validateTipoDocumentoCliente(data.tipoDocumento, data.fechaNacimiento);
     if (tipoDocErr) newErrors.tipoDocumento = tipoDocErr;
 
     const docErr = validateDocumento(data.documento, data.tipoDocumento);
@@ -170,7 +173,7 @@ export default function ClientFormModal({
     const emailErr = validateCorreo(data.correo);
     if (emailErr) newErrors.correo = emailErr;
 
-    const ageCheck = validateFechaNacimientoYEdad(data.fechaNacimiento);
+    const ageCheck = validateFechaNacimientoYEdad(data.fechaNacimiento, data.tipoDocumento);
     if (ageCheck.error) {
       newErrors.fechaNacimiento = ageCheck.error;
     }
@@ -186,13 +189,15 @@ export default function ClientFormModal({
 
   // Validar documento no repetido en edición (excluyendo al propio cliente)
   useEffect(() => {
-    if (readOnly) return;
+    if (readOnly) return undefined;
     const docClean = (form.documento || '').trim();
     const docErr = validateDocumento(docClean, form.tipoDocumento);
     if (!docClean || docErr) {
-      setDocDupError('');
-      setDocVerifying(false);
-      return;
+      const resetTimer = setTimeout(() => {
+        setDocDupError('');
+        setDocVerifying(false);
+      }, 0);
+      return () => clearTimeout(resetTimer);
     }
 
     const currentClientId = String(client?._id || '');
@@ -200,9 +205,11 @@ export default function ClientFormModal({
     const originalDoc = String(client?.documento || client?.usuario?.documento || '').trim();
 
     if (docClean === originalDoc) {
-      setDocDupError('');
-      setDocVerifying(false);
-      return;
+      const resetTimer = setTimeout(() => {
+        setDocDupError('');
+        setDocVerifying(false);
+      }, 0);
+      return () => clearTimeout(resetTimer);
     }
 
     const repeatedLocal = existingClients.some((c) => {
@@ -216,13 +223,15 @@ export default function ClientFormModal({
     });
 
     if (repeatedLocal) {
-      setDocDupError(`El documento ${docClean} ya se encuentra registrado en otro cliente.`);
-      setDocVerifying(false);
-      return;
+      const dupTimer = setTimeout(() => {
+        setDocDupError(`El documento ${docClean} ya se encuentra registrado en otro cliente.`);
+        setDocVerifying(false);
+      }, 0);
+      return () => clearTimeout(dupTimer);
     }
 
-    setDocVerifying(true);
     const timer = setTimeout(async () => {
+      setDocVerifying(true);
       try {
         const res = await ClienteService.verificarDocumento(docClean, currentUsuarioId || undefined);
         const data = res?.data || res;
@@ -244,13 +253,15 @@ export default function ClientFormModal({
 
   // Validar correo no repetido en edición (excluyendo al propio cliente)
   useEffect(() => {
-    if (readOnly) return;
+    if (readOnly) return undefined;
     const emailClean = (form.correo || '').trim().toLowerCase();
     const emailErr = validateCorreo(emailClean);
     if (!emailClean || emailErr) {
-      setEmailDupError('');
-      setEmailVerifying(false);
-      return;
+      const resetTimer = setTimeout(() => {
+        setEmailDupError('');
+        setEmailVerifying(false);
+      }, 0);
+      return () => clearTimeout(resetTimer);
     }
 
     const currentClientId = String(client?._id || '');
@@ -258,9 +269,11 @@ export default function ClientFormModal({
     const originalEmail = String(client?.correo || client?.usuario?.correo || '').trim().toLowerCase();
 
     if (emailClean === originalEmail) {
-      setEmailDupError('');
-      setEmailVerifying(false);
-      return;
+      const resetTimer = setTimeout(() => {
+        setEmailDupError('');
+        setEmailVerifying(false);
+      }, 0);
+      return () => clearTimeout(resetTimer);
     }
 
     const repeatedEmail = existingClients.some((c) => {
@@ -274,15 +287,17 @@ export default function ClientFormModal({
     });
 
     if (repeatedEmail) {
-      setEmailDupError('Este correo electrónico ya se encuentra registrado en otro cliente.');
-      setEmailVerifying(false);
-      return;
+      const dupTimer = setTimeout(() => {
+        setEmailDupError('Este correo electrónico ya se encuentra registrado en otro cliente.');
+        setEmailVerifying(false);
+      }, 0);
+      return () => clearTimeout(dupTimer);
     }
 
     // La lista local solo contiene clientes; el backend valida contra todos los usuarios
-    setEmailDupError('');
-    setEmailVerifying(true);
     const timer = setTimeout(async () => {
+      setEmailDupError('');
+      setEmailVerifying(true);
       try {
         const res = await ClienteService.verificarCorreo(emailClean, currentUsuarioId || undefined);
         const data = res?.data || res;
@@ -298,16 +313,23 @@ export default function ClientFormModal({
   }, [form.correo, existingClients, client, readOnly]);
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name } = e.target;
     // En edición de cliente, tipoDocumento y documento están bloqueados y no pueden modificarse
     if (name === 'tipoDocumento' || name === 'documento') {
       return;
     }
+    let value = e.target.value;
+    if (name === 'telefono') {
+      value = value.slice(0, 10);
+    } else if (name === 'nombreCompleto') {
+      value = value.slice(0, 45);
+    }
+
     setGeneralError('');
     setTouched((prev) => (prev[name] ? prev : { ...prev, [name]: true }));
 
     if (name === 'fechaNacimiento') {
-      const ageCheck = validateFechaNacimientoYEdad(value);
+      const ageCheck = validateFechaNacimientoYEdad(value, form.tipoDocumento);
       let edadDisplay = '';
       if (ageCheck.edad !== null) {
         edadDisplay = ageCheck.esMayorDeEdad
@@ -383,7 +405,7 @@ export default function ClientFormModal({
     }
 
     const { nombre, apellido } = parseNombreCompleto(form.nombreCompleto);
-    const ageCheck = validateFechaNacimientoYEdad(form.fechaNacimiento);
+    const ageCheck = validateFechaNacimientoYEdad(form.fechaNacimiento, form.tipoDocumento);
     const originalTipo = normalizeTipoDocumento(client?.tipoDocumento || client?.usuario?.tipoDocumento || form.tipoDocumento);
     const originalDoc = normalizeDocumento(client?.documento || client?.usuario?.documento || form.documento, originalTipo);
 
@@ -406,10 +428,10 @@ export default function ClientFormModal({
 
   const labelStyle = {
     display: 'block',
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: 600,
     color: '#3d4f5c',
-    marginBottom: 6,
+    marginBottom: 4,
   };
 
   const getInputStyle = (fieldName) => {
@@ -417,12 +439,12 @@ export default function ClientFormModal({
     if (isLockedIdentityField) {
       return {
         width: '100%',
-        height: 42,
-        borderRadius: 12,
+        height: 38,
+        borderRadius: 10,
         border: '1px solid #cbd5e1',
         outline: 'none',
-        padding: '0 14px',
-        fontSize: 14,
+        padding: '0 12px',
+        fontSize: 13.5,
         color: '#64748b',
         background: '#e2e8f0',
         boxSizing: 'border-box',
@@ -438,12 +460,12 @@ export default function ClientFormModal({
       (fieldName === 'correo' && Boolean(emailDupError));
     return {
       width: '100%',
-      height: 42,
-      borderRadius: 12,
+      height: 38,
+      borderRadius: 10,
       border: hasError ? '1.5px solid #ef4444' : '1px solid rgba(17, 17, 17, 0.12)',
       outline: 'none',
-      padding: '0 14px',
-      fontSize: 14,
+      padding: '0 12px',
+      fontSize: 13.5,
       color: '#1b1b1b',
       background: hasError ? '#fef2f2' : readOnly ? '#f8fafc' : '#f8f9fa',
       boxSizing: 'border-box',
@@ -492,22 +514,22 @@ export default function ClientFormModal({
         aria-labelledby="client-form-title"
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: 'min(760px, 100%)',
+          width: 'min(820px, 100%)',
           maxWidth: '100%',
           backgroundColor: '#ffffff',
-          borderRadius: 24,
+          borderRadius: 22,
           boxShadow: '0 30px 90px rgba(5, 16, 24, 0.28)',
           border: '1px solid rgba(17, 17, 17, 0.08)',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
           fontFamily: 'Arial, Helvetica, sans-serif',
-          maxHeight: '92vh',
+          maxHeight: '95vh',
         }}
       >
         {/* ================= HEADER ================= */}
         <div
-          className="px-4 py-4 sm:px-7 sm:pt-5 sm:pb-4"
+          className="px-4 py-3 sm:px-6 sm:py-3.5"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -519,7 +541,7 @@ export default function ClientFormModal({
             id="client-form-title"
             style={{
               margin: 0,
-              fontSize: 22,
+              fontSize: 20,
               fontWeight: 700,
               fontFamily: 'Arial, Helvetica, sans-serif',
               color: '#11384a',
@@ -554,8 +576,8 @@ export default function ClientFormModal({
 
         {/* ================= FORMULARIO ================= */}
         <form onSubmit={handleSubmit} noValidate style={{ margin: 0, padding: 0, overflowY: 'auto' }}>
-          <div className="px-4 py-4 sm:px-7 sm:py-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4">
+          <div className="px-4 py-3 sm:px-6 sm:py-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5">
               {/* SECCIÓN FOTO DE PERFIL DEL CLIENTE */}
               <div
                 style={{
@@ -563,12 +585,12 @@ export default function ClientFormModal({
                   display: 'flex',
                   alignItems: 'center',
                   flexWrap: 'wrap',
-                  gap: 16,
-                  padding: '12px 18px',
+                  gap: 12,
+                  padding: '8px 14px',
                   background: '#f8fafc',
-                  borderRadius: 16,
+                  borderRadius: 14,
                   border: '1px solid #e2e8f0',
-                  marginBottom: 2,
+                  marginBottom: 0,
                 }}
               >
                 <div
@@ -576,8 +598,8 @@ export default function ClientFormModal({
                   title={form.foto ? 'Click para ampliar foto' : 'Cliente sin foto'}
                   style={{
                     position: 'relative',
-                    width: 58,
-                    height: 58,
+                    width: 46,
+                    height: 46,
                     borderRadius: '50%',
                     overflow: 'hidden',
                     cursor: form.foto ? 'pointer' : 'default',
@@ -682,7 +704,7 @@ export default function ClientFormModal({
                   <option value="PPT">Permiso por Protección Temporal (PPT)</option>
                   <option value="PAS">Pasaporte</option>
                   <option value="PA">Pasaporte</option>
-                  <option value="TI" disabled>Tarjeta de identidad (Solo menores de edad — No permitido)</option>
+                  <option value="TI">Tarjeta de identidad</option>
                 </select>
               </div>
 
@@ -711,6 +733,7 @@ export default function ClientFormModal({
                   readOnly={readOnly}
                   name="nombreCompleto"
                   placeholder="Ej. Alejandro Moreno Gómez"
+                  maxLength={45}
                   value={form.nombreCompleto}
                   onChange={handleChange}
                   onBlur={handleBlur}
@@ -801,10 +824,10 @@ export default function ClientFormModal({
                       style={{
                         position: 'absolute',
                         right: 10,
-                        top: 9,
+                        top: 8,
                         background: '#dc2626',
                         color: '#ffffff',
-                        fontSize: 10.5,
+                        fontSize: 10,
                         fontWeight: 700,
                         padding: '2px 8px',
                         borderRadius: 999,
@@ -820,10 +843,10 @@ export default function ClientFormModal({
                       style={{
                         position: 'absolute',
                         right: 10,
-                        top: 9,
+                        top: 8,
                         background: '#10b981',
                         color: '#ffffff',
-                        fontSize: 10.5,
+                        fontSize: 10,
                         fontWeight: 700,
                         padding: '2px 8px',
                         borderRadius: 999,
@@ -847,6 +870,7 @@ export default function ClientFormModal({
                   type="tel"
                   name="telefono"
                   placeholder="Ej. 3001234567"
+                  maxLength={10}
                   value={form.telefono}
                   onChange={handleChange}
                   onBlur={handleBlur}
@@ -862,12 +886,12 @@ export default function ClientFormModal({
 
               <div>
                 <label style={labelStyle}>
-                  Dirección
+                  Dirección de la casa
                 </label>
                 <input
                   readOnly={readOnly}
                   name="direccion"
-                  placeholder="Ej. Calle 30 # 20-15 (opcional)"
+                  placeholder="Ej: Calle 10 # 43A-30, Medellín (opcional)"
                   value={form.direccion}
                   onChange={handleChange}
                   onBlur={handleBlur}
@@ -907,14 +931,14 @@ export default function ClientFormModal({
             {/* AVISO INFORMATIVO DE SEGURIDAD (FIGMA STANDARD) */}
             <div
               style={{
-                marginTop: 16,
+                marginTop: 10,
                 background: '#eff6ff',
                 border: '1px solid #dbeafe',
-                borderRadius: 12,
-                padding: '10px 14px',
+                borderRadius: 10,
+                padding: '8px 12px',
                 display: 'flex',
                 alignItems: 'center',
-                gap: 12,
+                gap: 10,
               }}
             >
               <div style={{ color: '#2563eb', flexShrink: 0, display: 'flex', alignItems: 'center' }}>
@@ -949,27 +973,27 @@ export default function ClientFormModal({
 
           {/* ================= FOOTER ================= */}
           <div
-            className="px-4 py-3.5 sm:px-7 sm:pt-3.5 sm:pb-5"
+            className="px-4 py-2.5 sm:px-6 sm:py-3"
             style={{
               borderTop: '1px solid #f1f5f9',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'flex-end',
               flexWrap: 'wrap',
-              gap: 12,
+              gap: 10,
             }}
           >
             <button
               type="button"
               onClick={onClose}
               style={{
-                height: 42,
-                padding: '0 24px',
-                borderRadius: 12,
+                height: 38,
+                padding: '0 22px',
+                borderRadius: 10,
                 border: '1px solid #e2e8f0',
                 background: '#ffffff',
                 color: '#334155',
-                fontSize: 14,
+                fontSize: 13.5,
                 fontWeight: 500,
                 cursor: 'pointer',
                 transition: 'all 0.15s ease',
@@ -986,15 +1010,15 @@ export default function ClientFormModal({
                 disabled={!isFormValid}
                 title={!isFormValid ? 'Completa correctamente todos los campos obligatorios para guardar' : submitLabel}
                 style={{
-                  height: 42,
-                  padding: '0 28px',
-                  borderRadius: 12,
+                  height: 38,
+                  padding: '0 24px',
+                  borderRadius: 10,
                   border: 'none',
                   background: !isFormValid
                     ? '#cbd5e1'
                     : 'linear-gradient(135deg, #fb923c, #f97316)',
                   color: '#ffffff',
-                  fontSize: 14,
+                  fontSize: 13.5,
                   fontWeight: 600,
                   cursor: !isFormValid ? 'not-allowed' : 'pointer',
                   boxShadow: !isFormValid

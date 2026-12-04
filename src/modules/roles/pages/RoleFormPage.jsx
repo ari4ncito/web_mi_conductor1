@@ -74,6 +74,19 @@ function UsersGroupIcon({ className = 'w-5 h-5' }) {
   );
 }
 
+const MAX_ROLE_NAME_LENGTH = 30;
+
+function contieneInyeccionCodigo(texto) {
+  if (!texto || typeof texto !== 'string') return false;
+  const str = texto.trim();
+  if (/<\s*\/?\s*[a-zA-Z][\s\S]*>/i.test(str)) return true;
+  if (/(javascript\s*:|eval\s*\(|alert\s*\(|console\s*\.|<script|<iframe|<img|<svg|onload\s*=|onerror\s*=|onclick\s*=|onmouseover\s*=)/i.test(str)) return true;
+  if (/(\bfunction\s*\(|\bconst\s+\w+\s*=|\blet\s+\w+\s*=|\bvar\s+\w+\s*=|\bimport\s+.*from|\bexport\s+|\bclass\s+\w+)/i.test(str)) return true;
+  if (/(\bUNION\s+ALL\s+SELECT\b|\bUNION\s+SELECT\b|\bDROP\s+TABLE\b|\bINSERT\s+INTO\b|\bDELETE\s+FROM\b|\bOR\s+1\s*=\s*1\b|;\s*DROP\b|;\s*DELETE\b|--|\$where)/i.test(str)) return true;
+  if (/[<>{}[\]$`\\]/.test(str)) return true;
+  return false;
+}
+
 function FormField({
   label,
   icon,
@@ -85,6 +98,7 @@ function FormField({
   readOnly = false,
   mono = false,
   rows = 4,
+  maxLength,
 }) {
   return (
     <div className="mb-4 last:mb-0">
@@ -119,6 +133,7 @@ function FormField({
             value={value}
             onChange={onChange}
             placeholder={placeholder}
+            maxLength={maxLength}
             className={`w-full ${icon ? 'pl-11' : 'pl-4'} pr-4 py-3 rounded-xl border ${
               error ? 'border-red-400 bg-red-50/50' : 'border-slate-200 bg-white'
             } focus:border-orange-400 focus:ring-4 focus:ring-orange-100 outline-none transition text-sm font-medium text-slate-700 resize-none`}
@@ -129,6 +144,7 @@ function FormField({
             value={value}
             onChange={onChange}
             placeholder={placeholder}
+            maxLength={maxLength}
             className={`w-full ${icon ? 'pl-11' : 'pl-4'} pr-4 py-3 rounded-xl border ${
               error ? 'border-red-400 bg-red-50/50' : 'border-slate-200 bg-white'
             } focus:border-orange-400 focus:ring-4 focus:ring-orange-100 outline-none transition text-sm ${
@@ -349,25 +365,43 @@ export default function RoleFormPage({ mode: propMode }) {
   }, [mode, id, initialRoleFromState, navigate]);
 
   const handleNameChange = (e) => {
-    const value = e.target.value;
-    setName(value);
+    const rawValue = e.target.value;
+    const hadNumbers = /\d/.test(rawValue);
+    const sanitized = rawValue.replace(/\d/g, '').slice(0, MAX_ROLE_NAME_LENGTH);
+    setName(sanitized);
 
-    const generatedSlug = value
+    const generatedSlug = sanitized
       .toLowerCase()
       .trim()
       .replace(/\s+/g, '_')
       .replace(/[^a-z0-9_]/g, '');
     setSlug(generatedSlug);
 
-    if (fieldErrors.name) {
+    if (contieneInyeccionCodigo(sanitized)) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        name: 'No se permite ingresar código o scripts en este campo.',
+      }));
+    } else if (hadNumbers) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        name: 'No se permiten números en el nombre del rol.',
+      }));
+    } else if (fieldErrors.name) {
       setFieldErrors((prev) => ({ ...prev, name: '' }));
     }
     if (error) setError('');
   };
 
   const handleDescriptionChange = (e) => {
-    setDescription(e.target.value);
-    if (fieldErrors.description) {
+    const value = e.target.value;
+    setDescription(value);
+    if (contieneInyeccionCodigo(value)) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        description: 'No se permite ingresar código o scripts en este campo.',
+      }));
+    } else if (fieldErrors.description) {
       setFieldErrors((prev) => ({ ...prev, description: '' }));
     }
     if (error) setError('');
@@ -397,14 +431,20 @@ export default function RoleFormPage({ mode: propMode }) {
 
     if (!trimmedName) {
       nextErrors.name = 'El nombre del rol es obligatorio.';
+    } else if (/\d/.test(trimmedName)) {
+      nextErrors.name = 'No se permiten números en el nombre del rol.';
+    } else if (contieneInyeccionCodigo(trimmedName)) {
+      nextErrors.name = 'No se permite ingresar código o scripts en este campo.';
     } else if (trimmedName.length < 3) {
       nextErrors.name = 'El nombre debe tener mínimo 3 caracteres.';
-    } else if (trimmedName.length > 100) {
-      nextErrors.name = 'El nombre no puede superar los 100 caracteres.';
+    } else if (trimmedName.length > MAX_ROLE_NAME_LENGTH) {
+      nextErrors.name = `El nombre no puede superar los ${MAX_ROLE_NAME_LENGTH} caracteres.`;
     }
 
     if (!trimmedDesc) {
       nextErrors.description = 'La descripción es obligatoria.';
+    } else if (contieneInyeccionCodigo(trimmedDesc)) {
+      nextErrors.description = 'No se permite ingresar código o scripts en este campo.';
     } else if (trimmedDesc.length < 5) {
       nextErrors.description = 'La descripción debe tener mínimo 5 caracteres.';
     } else if (trimmedDesc.length > 250) {
@@ -494,7 +534,7 @@ export default function RoleFormPage({ mode: propMode }) {
   };
 
   return (
-    <div className="p-6 md:p-8 mx-auto">
+    <div className="p-3 sm:p-6 md:p-8 mx-auto max-w-full overflow-x-hidden">
       <PushAlertContainer alerts={alerts} onDismiss={removeAlert} />
 
       {/* Top Header & Breadcrumb (Patrón del módulo de Vehículos) */}
@@ -562,6 +602,7 @@ export default function RoleFormPage({ mode: propMode }) {
                   readOnly={isReadOnly}
                   error={fieldErrors.name}
                   onChange={handleNameChange}
+                  maxLength={MAX_ROLE_NAME_LENGTH}
                   placeholder={isReadOnly ? 'Sin nombre' : 'Ej. Supervisor Regional'}
                   icon={<ShieldIcon className="w-5 h-5" />}
                 />
