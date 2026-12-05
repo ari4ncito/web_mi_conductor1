@@ -81,6 +81,7 @@ const AdminProfilePage = lazy(() => import("../modules/profile/pages/AdminProfil
 const ClientsShell = lazy(() => import("../modules/clients/pages/ClientsShell.jsx"));
 
 const PrincipalPage = lazy(() => import("../modules/principalPage/page/PrincipalPage.jsx"));
+const RegistroAppPage = lazy(() => import("../modules/principalPage/page/RegistroAppPage.jsx"));
 const TerminosUsoPage = lazy(() => import("../modules/principalPage/page/TerminosUsoPage.jsx"));
 const TerminosServicioPage = lazy(() => import("../modules/principalPage/page/TerminosServicioPage.jsx"));
 const PoliticaPrivacidadPage = lazy(() => import("../modules/principalPage/page/PoliticaPrivacidadPage.jsx"));
@@ -101,6 +102,11 @@ export default function AppRoutes() {
                     <Route
                         path="/"
                         element={<PrincipalPage />}
+                    />
+
+                    <Route
+                        path="/registro-app"
+                        element={<RegistroAppPage />}
                     />
 
                     <Route

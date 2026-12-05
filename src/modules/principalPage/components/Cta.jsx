@@ -21,7 +21,7 @@ export default function Cta() {
           </p>
           <div data-reveal className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
-              to="/register"
+              to="/registro-app"
               data-magnetic
               className="group inline-flex items-center gap-3 bg-accent text-primary-dark font-semibold text-sm sm:text-base pl-6 pr-2 py-1.5 rounded-full no-underline shadow-[0_20px_50px_-15px_rgba(251,152,51,0.7)]"
             >
