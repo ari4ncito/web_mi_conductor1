@@ -121,7 +121,7 @@ export default function Scenarios() {
                 </ul>
               </div>
               <Link
-                to="/register"
+                to="/registro-app"
                 className="mt-4 inline-flex items-center justify-between gap-3 rounded-full bg-primary-dark text-white pl-5 pr-1.5 py-1.5 text-sm font-semibold no-underline hover:bg-primary transition-colors"
               >
                 Pedir un conductor
