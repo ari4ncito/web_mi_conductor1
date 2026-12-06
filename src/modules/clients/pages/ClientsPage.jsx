@@ -11,6 +11,7 @@ import ClientVehiclesModal from '../components/ClientVehiclesModal.jsx'
 import ClienteService from '../services/ClienteService.js'
 import exportClientsExcel from '../utils/exportClientsExcel.js'
 import StatusAlert from '../../../components/common/Alert/StatusAlert.jsx'
+import ConfirmStatusModal from '../../../components/common/Modal/ConfirmStatusModal.jsx'
 
 function DownloadIcon({ width = 17, height = 17 }) {
   return (
@@ -394,6 +395,7 @@ export default function ClientsPage({
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedClientForVehicles, setSelectedClientForVehicles] = useState(null)
   const [selectedPhoto, setSelectedPhoto] = useState(null)
+  const [pendingStatusRow, setPendingStatusRow] = useState(null)
   const pageSize = 5
 
   const searchQuery = searchQueryProp !== undefined ? searchQueryProp : internalSearch
@@ -885,7 +887,7 @@ export default function ClientsPage({
                                   ? 'Activo - Clic para desactivar'
                                   : 'Inactivo - Clic para activar'
                               }
-                              onClick={() => hasPermission('editar.clientes') && onRequestToggleStatus && onRequestToggleStatus(row)}
+                              onClick={() => hasPermission('editar.clientes') && onRequestToggleStatus && setPendingStatusRow({ row, isActive: clienteActivo })}
                               style={{
                                 cursor: hasPermission('editar.clientes') ? 'pointer' : 'not-allowed',
                                 opacity: hasPermission('editar.clientes') ? 1 : 0.6,
@@ -1066,6 +1068,21 @@ export default function ClientsPage({
           onClose={() => setSelectedPhoto(null)}
         />
       )}
+
+      <ConfirmStatusModal
+        isOpen={Boolean(pendingStatusRow)}
+        title="Confirmar cambio de estado"
+        itemName={pendingStatusRow?.row?.nombreCompleto || pendingStatusRow?.row?.nombre || pendingStatusRow?.row?.usuario?.nombre || 'este cliente'}
+        isCurrentlyActive={Boolean(pendingStatusRow?.isActive)}
+        onCancel={() => setPendingStatusRow(null)}
+        onConfirm={() => {
+          const target = pendingStatusRow?.row
+          setPendingStatusRow(null)
+          if (target && onRequestToggleStatus) {
+            onRequestToggleStatus(target)
+          }
+        }}
+      />
     </main>
   )
 }

@@ -1,5 +1,7 @@
 // modules/roles/components/RoleTable.jsx
+import { useState } from 'react';
 import RoleStatusBadge from './RoleStatusBadge';
+import ConfirmStatusModal from '../../../components/common/Modal/ConfirmStatusModal.jsx';
 
 /** Mapa de colores de acento por tipo de rol */
 const ACCENT = {
@@ -108,6 +110,7 @@ export default function RoleTable({
   pageSize = 5,
   onPageChange,
 }) {
+  const [pendingStatusRole, setPendingStatusRole] = useState(null);
   const total = totalRoles ?? roles.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -221,7 +224,7 @@ export default function RoleTable({
                         }
                         onClick={() => {
                           if (!isSystem && handleStatusToggle) {
-                            handleStatusToggle(role);
+                            setPendingStatusRole({ role, isActive });
                           }
                         }}
                         style={{
@@ -407,6 +410,21 @@ export default function RoleTable({
           </div>
         </div>
       )}
+
+      <ConfirmStatusModal
+        isOpen={Boolean(pendingStatusRole)}
+        title="Confirmar cambio de estado"
+        itemName={pendingStatusRole?.role?.name || pendingStatusRole?.role?.nombre || 'este rol'}
+        isCurrentlyActive={Boolean(pendingStatusRole?.isActive)}
+        onCancel={() => setPendingStatusRole(null)}
+        onConfirm={() => {
+          const target = pendingStatusRole?.role;
+          setPendingStatusRole(null);
+          if (target && handleStatusToggle) {
+            handleStatusToggle(target);
+          }
+        }}
+      />
     </div>
   );
 }

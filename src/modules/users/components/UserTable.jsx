@@ -26,6 +26,7 @@ function TrashIcon() {
 }
 
 import { useState, useEffect, memo } from 'react';
+import ConfirmStatusModal from '../../../components/common/Modal/ConfirmStatusModal.jsx';
 
 const UserTable = memo(function UserTable({
   users,
@@ -39,6 +40,7 @@ const UserTable = memo(function UserTable({
   canDelete = true
 }) {
   const [currentPage, setCurrentPage] = useState(1);
+  const [pendingStatusUser, setPendingStatusUser] = useState(null);
   const pageSize = 5;
 
   useEffect(() => {
@@ -335,7 +337,7 @@ const UserTable = memo(function UserTable({
                                 ? 'Activo - Clic para desactivar'
                                 : 'Inactivo - Clic para activar'
                             }
-                            onClick={() => canEdit && onToggleState(user)}
+                            onClick={() => canEdit && setPendingStatusUser({ user, isActive })}
                             style={{
                               cursor: canEdit ? 'pointer' : 'not-allowed',
                               opacity: canEdit ? 1 : 0.6,
@@ -492,6 +494,21 @@ const UserTable = memo(function UserTable({
           </div>
         </div>
       )}
+
+      <ConfirmStatusModal
+        isOpen={Boolean(pendingStatusUser)}
+        title="Confirmar cambio de estado"
+        itemName={pendingStatusUser?.user?.nombre || pendingStatusUser?.user?.nombreCompleto || pendingStatusUser?.user?.correo || 'este usuario'}
+        isCurrentlyActive={Boolean(pendingStatusUser?.isActive)}
+        onCancel={() => setPendingStatusUser(null)}
+        onConfirm={() => {
+          const target = pendingStatusUser?.user;
+          setPendingStatusUser(null);
+          if (target && onToggleState) {
+            onToggleState(target);
+          }
+        }}
+      />
     </div>
   );
 });
