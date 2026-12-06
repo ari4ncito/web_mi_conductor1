@@ -3,7 +3,7 @@
 @theme {
   --color-primary: #1B768E;
   --color-primary-dark: #012538;
-  --color-accent: #FB9833;
+  --color-accent: #F4A261;
   --font-sans: Arial, Helvetica, sans-serif;
   --font-serif: Arial, Helvetica, sans-serif;
   --font-mono: Arial, Helvetica, sans-serif;
@@ -13,7 +13,7 @@
 :root {
   --color-primary: #1B768E;
   --color-primary-dark: #012538;
-  --color-accent: #FB9833;
+  --color-accent: #F4A261;
   --font-sans: Arial, Helvetica, sans-serif;
   --font-serif: Arial, Helvetica, sans-serif;
   --font-mono: Arial, Helvetica, sans-serif;
@@ -33,6 +33,18 @@
 * {
   box-sizing: border-box;
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Estandarización global de tipografía Arial en todo el panel administrativo */
+.mc-admin-main,
+.mc-admin-main *,
+.mc-modal,
+.mc-modal *,
+aside,
+aside *,
+header,
+header * {
+  font-family: Arial, Helvetica, sans-serif !important;
 }
 
 *:focus-visible {
@@ -166,7 +178,7 @@ button {
 @layer components {
 
 .mc-table-wrap {
-  @apply overflow-x-auto bg-white rounded-2xl border border-[#e2e8f0];
+  @apply overflow-x-auto bg-white rounded-2xl border border-[#e2e8f0] mt-4;
 }
 
 .mc-table {
@@ -178,7 +190,7 @@ button {
 }
 
 .mc-table thead th {
-  @apply px-[18px] py-3 text-[#475569] text-xs font-bold uppercase tracking-[0.05em] whitespace-nowrap border-none text-left;
+  @apply px-4.5 py-3 text-[#475569] text-xs font-bold uppercase tracking-wider whitespace-nowrap border-none text-left;
 }
 
 .mc-table tbody tr {
@@ -198,7 +210,7 @@ button {
 }
 
 .mc-table tbody td {
-  @apply px-[18px] py-3 text-[#334155] text-[13.5px] font-medium align-middle border-b border-[#f1f5f9];
+  @apply px-4.5 py-3 text-[#334155] text-[13.5px] font-medium align-middle border-b border-[#f1f5f9];
 }
 
 .mc-table tbody tr:last-child td {
@@ -212,17 +224,17 @@ button {
 
 /* Fila vacía */
 .mc-table-empty {
-  @apply !px-[18px] !py-10 !text-center !text-[#64748b] !text-sm !bg-white;
+  @apply px-4.5! py-10! text-center! text-[#64748b]! text-sm! bg-white!;
 }
 
 /* ── Botones de acción (iconos) ── */
 
 .mc-icon-btn {
-  @apply w-[34px] h-[34px] rounded-[10px] border border-slate-200/60 bg-white text-slate-800 inline-flex items-center justify-center p-0 cursor-pointer transition-all duration-200 shadow-sm;
+  @apply w-8.5 	h-8.5 rounded-[10px] border border-slate-200/60 bg-white text-slate-800 inline-flex items-center justify-center p-0 cursor-pointer transition-all duration-200 shadow-sm;
 }
 
 .mc-icon-btn:hover {
-  @apply bg-blue-50 border-slate-300 shadow-md -translate-y-[1px];
+  @apply bg-blue-50 border-slate-300 shadow-md -translate-y-px;
 }
 
 .mc-icon-btn:active {
@@ -263,7 +275,7 @@ a.mc-icon-btn {
 /* ── Paginación ── */
 
 .mc-pagination {
-  @apply flex items-center justify-between px-[18px] py-2.5 bg-white border-t border-[#e2e8f0] flex-wrap gap-2.5 rounded-b-2xl;
+  @apply flex items-center justify-between px-4.5 py-2.5 bg-white border-t border-[#e2e8f0] flex-wrap gap-2.5 rounded-b-2xl;
 }
 
 .mc-pagination-info {
@@ -287,7 +299,7 @@ a.mc-icon-btn {
 }
 
 .mc-pagination-num {
-  @apply min-w-[28px] h-7 px-1.5 rounded-md border border-[#e2e8f0] text-xs font-medium cursor-pointer inline-flex items-center justify-center transition-all duration-150 bg-white text-[#475569];
+  @apply min-w-7 h-7 px-1.5 rounded-md border border-[#e2e8f0] text-xs font-medium cursor-pointer inline-flex items-center justify-center transition-all duration-150 bg-white text-[#475569];
 }
 
 .mc-pagination-num:hover:not(.mc-pagination-num--active) {
@@ -309,7 +321,7 @@ a.mc-icon-btn {
 }
 
 .mc-badge-dot {
-  @apply w-[7px] h-[7px] rounded-full inline-block shrink-0;
+  @apply w-1.75 h-1.75 rounded-full inline-block shrink-0;
 }
 
 /* =========================================
@@ -377,11 +389,11 @@ a.mc-icon-btn {
 }
 
 .mc-modal-header {
-  @apply flex items-start justify-between gap-3 px-5 py-5 sm:px-8 sm:pt-7 sm:pb-6 border-b border-[#111111]/[0.08];
+  @apply flex items-start justify-between gap-3 px-5 py-5 sm:px-8 sm:pt-7 sm:pb-6 border-b border-[#111111]/8;
 }
 
 .mc-modal-subtitle {
-  @apply m-0 text-[#f97316] text-[11px] sm:text-xs font-bold tracking-[0.2em] uppercase;
+  @apply m-0 text-[#F4A261] text-[11px] sm:text-xs font-bold tracking-[0.2em] uppercase;
 }
 
 .mc-modal-title {
@@ -422,11 +434,38 @@ a.mc-icon-btn {
 }
 
 .mc-modal-footer {
-  @apply flex items-center justify-end flex-wrap sm:flex-nowrap gap-3 px-5 py-4 sm:px-8 sm:pt-4 sm:pb-5 border-t border-[#111111]/[0.08];
+  @apply flex items-center justify-end flex-wrap sm:flex-nowrap gap-3 px-5 py-4 sm:px-8 sm:pt-4 sm:pb-5 border-t border-[#111111]/8;
+}
+
+.mc-btn-create {
+  height: 36px !important;
+  padding: 0 16px !important;
+  border-radius: 10px !important;
+  border: none !important;
+  background-color: #F4A261 !important;
+  color: #111111 !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  box-shadow: 0 4px 10px rgba(244, 162, 97, 0.28) !important;
+  transition: background-color 0.2s ease, color 0.2s ease !important;
+}
+
+.mc-btn-create:hover:not(:disabled) {
+  background-color: #E76F51 !important;
+  color: #ffffff !important;
 }
 
 .mc-btn-primary {
-  @apply w-full sm:w-auto min-w-[120px] sm:min-w-[140px] h-11 px-6 rounded-xl border-none bg-[#0e3b43] text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all duration-200 shadow-[0_4px_14px_rgba(14,59,67,0.3)];
+  @apply w-full sm:w-auto min-w-30 sm:min-w-35 h-11 px-6 rounded-xl border-none bg-[#0e3b43] text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all duration-200 shadow-[0_4px_14px_rgba(14,59,67,0.3)];
 }
 
 .mc-btn-primary:hover:not(:disabled) {
@@ -438,7 +477,7 @@ a.mc-icon-btn {
 }
 
 .mc-btn-secondary {
-  @apply h-12 px-6 rounded-2xl border border-[#111111]/[0.08] bg-white text-slate-900 text-base font-medium flex items-center justify-center cursor-pointer transition-all duration-200;
+  @apply w-full sm:w-auto h-12 px-6 rounded-2xl border border-[#111111]/8 bg-white text-slate-900 text-base font-medium flex items-center justify-center cursor-pointer transition-all duration-200;
 }
 
 .mc-btn-secondary:hover:not(:disabled) {
@@ -450,7 +489,7 @@ a.mc-icon-btn {
 }
 
 .mc-btn-danger {
-  @apply h-12 px-6 rounded-2xl border-none bg-red-600 text-white text-base font-medium flex items-center justify-center gap-2 cursor-pointer transition-all duration-200 shadow-sm;
+  @apply w-full sm:w-auto h-12 px-6 rounded-2xl border-none bg-red-600 text-white text-base font-medium flex items-center justify-center gap-2 cursor-pointer transition-all duration-200 shadow-sm;
 }
 
 .mc-btn-danger:hover:not(:disabled) {
@@ -532,4 +571,74 @@ p.text-rose-600 {
   flex-direction: column;
   flex: 1;
   min-height: 0;
+}
+
+/* =========================================
+   ESTANDARIZACIÓN VISUAL GLOBAL DE TABLAS — PANEL ADMIN
+   Referencia: Tabla de Conductores (limpia, uniforme y responsive)
+   ========================================= */
+
+.mc-admin-main table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.mc-admin-main table thead tr {
+  background-color: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.mc-admin-main table thead th {
+  padding: 12px 18px !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  color: #475569 !important;
+  white-space: nowrap;
+}
+
+.mc-admin-main table tbody tr {
+  background-color: #ffffff;
+  border-bottom: 1px solid #f1f5f9 !important;
+  transition: background-color 0.15s ease;
+}
+
+.mc-admin-main table tbody tr:hover {
+  background-color: #f8fafc !important;
+}
+
+.mc-admin-main table tbody td {
+  padding: 12px 18px !important;
+  font-size: 13.5px;
+  color: #334155;
+  vertical-align: middle;
+}
+
+.mc-admin-main table tbody tr:last-child td {
+  border-bottom: none !important;
+}
+
+/* Filtros desplegables de tablas unificados (sin afectar selects de formularios) */
+.mc-admin-main select:not(form select) {
+  height: 38px !important;
+  border-radius: 10px !important;
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: #334155 !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.mc-admin-main select:not(form select):hover {
+  border-color: #cbd5e1 !important;
+}
+
+.mc-admin-main select:not(form select):focus {
+  border-color: #F4A261 !important;
+  box-shadow: 0 0 0 3px rgba(244, 162, 97, 0.18) !important;
 }

@@ -1,6 +1,17 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { FiCheck, FiPlus } from 'react-icons/fi';
 
+function contieneInyeccionCodigo(texto) {
+  if (!texto || typeof texto !== 'string') return false;
+  const str = texto.trim();
+  if (/<\s*\/?\s*[a-zA-Z][\s\S]*>/i.test(str)) return true;
+  if (/(javascript\s*:|eval\s*\(|alert\s*\(|console\s*\.|<script|<iframe|<img|<svg|onload\s*=|onerror\s*=|onclick\s*=|onmouseover\s*=)/i.test(str)) return true;
+  if (/(\bfunction\s*\(|\bconst\s+\w+\s*=|\blet\s+\w+\s*=|\bvar\s+\w+\s*=|\bimport\s+.*from|\bexport\s+|\bclass\s+\w+)/i.test(str)) return true;
+  if (/(\bUNION\s+ALL\s+SELECT\b|\bUNION\s+SELECT\b|\bDROP\s+TABLE\b|\bINSERT\s+INTO\b|\bDELETE\s+FROM\b|\bOR\s+1\s*=\s*1\b|;\s*DROP\b|;\s*DELETE\b|--|\$where)/i.test(str)) return true;
+  if (/[<>{}[\]$`\\]/.test(str)) return true;
+  return false;
+}
+
 export default function DynamicSelectField({
   label,
   value = '',
@@ -29,16 +40,18 @@ export default function DynamicSelectField({
 
   // If forceManual changes, sync isManual
   useEffect(() => {
-    if (forceManual) {
-      setIsManual(true);
-    }
+    if (!forceManual) return undefined;
+    const timer = setTimeout(() => setIsManual(true), 0);
+    return () => clearTimeout(timer);
   }, [forceManual]);
 
   // If value changes from outside and is not known and not empty, go manual
   useEffect(() => {
-    if (value && !options.some((opt) => opt.toLowerCase() === String(value).toLowerCase())) {
-      setIsManual(true);
+    if (!value || options.some((opt) => opt.toLowerCase() === String(value).toLowerCase())) {
+      return undefined;
     }
+    const timer = setTimeout(() => setIsManual(true), 0);
+    return () => clearTimeout(timer);
   }, [value, options]);
 
   // Close dropdown on click outside
@@ -108,7 +121,7 @@ export default function DynamicSelectField({
             placeholder={customPlaceholder || placeholder}
             className={`w-full ${icon ? 'pl-11' : 'pl-4'} pr-24 py-3 rounded-xl border ${
               error ? 'border-red-500 bg-red-50/30 ring-2 ring-red-100' : 'border-slate-200 bg-white'
-            } focus:border-orange-400 focus:ring-4 focus:ring-orange-100 outline-none transition text-sm font-medium text-slate-700`}
+            } focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100 outline-none transition text-sm font-medium text-slate-700`}
           />
 
           {!forceManual && options.length > 0 && (
@@ -120,7 +133,7 @@ export default function DynamicSelectField({
                 setIsOpen(true);
               }}
               title="Volver a seleccionar de la lista predefinida"
-              className="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 text-[11px] font-bold text-orange-600 bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-lg transition flex items-center gap-1 cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 text-[11px] font-bold text-[#F4A261] bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-lg transition flex items-center gap-1 cursor-pointer"
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
@@ -167,12 +180,14 @@ export default function DynamicSelectField({
             setIsOpen(true);
           }}
           onChange={(e) => {
-            setSearchTerm(e.target.value);
+            const val = e.target.value;
+            if (contieneInyeccionCodigo(val)) return;
+            setSearchTerm(val);
             if (!isOpen) setIsOpen(true);
           }}
           className={`w-full ${icon ? 'pl-11' : 'pl-4'} pr-10 py-3 rounded-xl border ${
             error ? 'border-red-500 bg-red-50/30 ring-2 ring-red-100' : 'border-slate-200 bg-white'
-          } focus:border-orange-400 focus:ring-4 focus:ring-orange-100 outline-none transition text-sm font-medium text-slate-700 cursor-pointer`}
+          } focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100 outline-none transition text-sm font-medium text-slate-700 cursor-pointer`}
         />
 
         {/* Chevron icon */}
@@ -188,7 +203,7 @@ export default function DynamicSelectField({
           className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
         >
           <svg
-            className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180 text-orange-500' : ''}`}
+            className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#F4A261]' : ''}`}
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -244,13 +259,13 @@ export default function DynamicSelectField({
                     }}
                     className={`w-full px-4 py-2.5 text-left text-sm flex items-center justify-between transition cursor-pointer ${
                       isSelected
-                        ? 'bg-orange-50 font-bold text-orange-600'
+                        ? 'bg-orange-50 font-bold text-[#F4A261]'
                         : 'text-slate-700 hover:bg-slate-50'
                     }`}
                   >
                     <span>{opt}</span>
                     {isSelected && (
-                      <FiCheck size={14} className="text-orange-500 shrink-0" />
+                      <FiCheck size={14} className="text-[#F4A261] shrink-0" />
                     )}
                   </button>
                 );
@@ -276,7 +291,7 @@ export default function DynamicSelectField({
                   onChange('');
                 }
               }}
-              className="w-full py-2 px-3 rounded-xl bg-white hover:bg-orange-50 border border-slate-200 hover:border-orange-300 text-xs font-bold text-orange-600 flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer"
+              className="w-full py-2 px-3 rounded-xl bg-white hover:bg-orange-50 border border-slate-200 hover:border-orange-300 text-xs font-bold text-[#F4A261] flex items-center justify-center gap-1.5 transition shadow-2xs cursor-pointer"
             >
               <FiPlus size={14} className="shrink-0" />
               <span>

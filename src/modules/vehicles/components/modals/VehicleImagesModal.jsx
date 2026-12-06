@@ -243,7 +243,7 @@ export default function VehicleImagesModal({ vehicle, open, onClose }) {
                     height: 8,
                     borderRadius: 4,
                     border: 'none',
-                    backgroundColor: i === currentIndex ? '#ff9a2f' : 'rgba(255, 255, 255, 0.5)',
+                    backgroundColor: i === currentIndex ? '#F4A261' : 'rgba(255, 255, 255, 0.5)',
                     cursor: 'pointer',
                     transition: 'all 0.2s',
                     padding: 0,
@@ -278,13 +278,13 @@ export default function VehicleImagesModal({ vehicle, open, onClose }) {
                   width: 64,
                   height: 48,
                   borderRadius: 10,
-                  border: i === currentIndex ? '2px solid #ff9a2f' : '1px solid #cbd5e1',
+                  border: i === currentIndex ? '2px solid #F4A261' : '1px solid #cbd5e1',
                   overflow: 'hidden',
                   cursor: 'pointer',
                   padding: 0,
                   opacity: i === currentIndex ? 1 : 0.6,
                   transition: 'all 0.15s',
-                  boxShadow: i === currentIndex ? '0 2px 8px rgba(255, 154, 47, 0.3)' : 'none',
+                  boxShadow: i === currentIndex ? '0 2px 8px rgba(244, 162, 97, 0.3)' : 'none',
                 }}
               >
                 <img

@@ -6,15 +6,15 @@ import logoMiConductor from '../../../assets/logo-mi-conductor.png'
 const colors = {
   background: '#06293a',
   backgroundDeep: '#041c2a',
-  surfaceActive: 'rgba(255, 165, 61, 0.12)',
+  surfaceActive: 'rgba(244, 162, 97, 0.12)',
   text: '#a3bac6',
   textStrong: '#f1f5f9',
   textMuted: '#94aebc',
-  accent: '#ffa53d',
+  accent: '#F4A261',
   border: 'rgba(255, 255, 255, 0.07)',
   borderSoft: 'rgba(255, 255, 255, 0.1)',
   icon: '#7f9ca8',
-  iconStrong: '#ffa53d',
+  iconStrong: '#F4A261',
 }
 
 function IconShell({ children, size = 24, color = colors.icon, style }) {
@@ -236,8 +236,8 @@ function BrandMark({ collapsed }) {
           height: collapsed ? 42 : 128,
           borderRadius: '50%',
           overflow: 'hidden',
-          border: '3px solid #ffa53d',
-          boxShadow: '0 12px 28px rgba(0, 0, 0, 0.45), 0 0 22px rgba(255, 165, 61, 0.24)',
+          border: '3px solid #F4A261',
+          boxShadow: '0 12px 28px rgba(0, 0, 0, 0.45), 0 0 22px rgba(244, 162, 97, 0.24)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -284,8 +284,8 @@ function SectionToggle({ icon, label, expanded = false, onToggle, collapsed, act
           padding: collapsed ? '0' : '0 12px',
           cursor: 'pointer',
           borderRadius: 12,
-          background: active ? 'rgba(255, 165, 61, 0.1)' : 'transparent',
-          border: active ? '1px solid rgba(255, 165, 61, 0.2)' : '1px solid transparent',
+          background: active ? 'rgba(244, 162, 97, 0.1)' : 'transparent',
+          border: active ? '1px solid rgba(244, 162, 97, 0.2)' : '1px solid transparent',
           transition: 'background 0.2s ease, border-color 0.2s ease',
         }}
       >
@@ -358,7 +358,7 @@ function SubLink({ icon, label, to, end = false, collapsed }) {
                 width: 3,
                 background: colors.accent,
                 borderRadius: '0 3px 3px 0',
-                boxShadow: '0 0 12px rgba(255, 165, 61, 0.5)',
+                boxShadow: '0 0 12px rgba(244, 162, 97, 0.5)',
               }}
             />
           )}
@@ -379,7 +379,7 @@ function SectionButton({ icon, label, to, collapsed, active = false, onClick }) 
   const sharedStyle = {
     width: '100%',
     minHeight: 42,
-    border: active ? '1px solid rgba(255, 165, 61, 0.22)' : '1px solid transparent',
+    border: active ? '1px solid rgba(244, 162, 97, 0.22)' : '1px solid transparent',
     background: active ? colors.surfaceActive : 'transparent',
     color: active ? colors.textStrong : colors.text,
     padding: collapsed ? '0' : '0 12px',
@@ -409,7 +409,7 @@ function SectionButton({ icon, label, to, collapsed, active = false, onClick }) 
           ...sharedStyle,
           color: isActive || active ? colors.textStrong : colors.text,
           background: isActive || active ? colors.surfaceActive : 'transparent',
-          border: isActive || active ? '1px solid rgba(255, 165, 61, 0.22)' : '1px solid transparent',
+          border: isActive || active ? '1px solid rgba(244, 162, 97, 0.22)' : '1px solid transparent',
           boxShadow: isActive || active ? '0 8px 20px rgba(0, 0, 0, 0.2)' : 'none',
         })}
       >
@@ -426,7 +426,7 @@ function SectionButton({ icon, label, to, collapsed, active = false, onClick }) 
                   width: 3,
                   background: colors.accent,
                   borderRadius: '0 3px 3px 0',
-                  boxShadow: '0 0 10px rgba(255, 165, 61, 0.6)',
+                  boxShadow: '0 0 10px rgba(244, 162, 97, 0.6)',
                 }}
               />
             )}
@@ -640,7 +640,7 @@ const Sidebar = React.memo(function Sidebar({ mobileOpen = false, onCloseMobile,
               color: colors.backgroundDeep,
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 10px 22px rgba(255, 165, 61, 0.28)',
+              boxShadow: '0 10px 22px rgba(244, 162, 97, 0.28)',
               cursor: 'pointer',
               padding: 0,
             }}

@@ -11,6 +11,7 @@ import ClientVehiclesModal from '../components/ClientVehiclesModal.jsx'
 import ClienteService from '../services/ClienteService.js'
 import exportClientsExcel from '../utils/exportClientsExcel.js'
 import StatusAlert from '../../../components/common/Alert/StatusAlert.jsx'
+import ConfirmStatusModal from '../../../components/common/Modal/ConfirmStatusModal.jsx'
 
 function DownloadIcon({ width = 17, height = 17 }) {
   return (
@@ -28,7 +29,7 @@ const colors = {
   text: '#111111',
   textMuted: '#667085',
   border: 'rgba(27, 46, 61, 0.08)',
-  accent: '#ff9a2f',
+  accent: '#F4A261',
   success: '#2cc04f',
 }
 
@@ -174,7 +175,7 @@ function ClientAvatar({ foto, name, size = 40, onClick }) {
           style={{
             width: '100%',
             height: '100%',
-            background: 'linear-gradient(135deg, #fb923c, #ea580c)',
+            background: 'linear-gradient(135deg, #F4A261, #E76F51)',
             color: '#ffffff',
             fontWeight: 700,
             display: 'flex',
@@ -304,7 +305,7 @@ function PhotoPreviewModal({ photo, onClose }) {
               height: 'min(280px, 70vw)',
               borderRadius: '50%',
               overflow: 'hidden',
-              boxShadow: '0 15px 35px -5px rgba(0, 0, 0, 0.25), 0 0 0 5px #ffffff, 0 0 0 8px #ea580c',
+              boxShadow: '0 15px 35px -5px rgba(0, 0, 0, 0.25), 0 0 0 5px #ffffff, 0 0 0 8px #E76F51',
               position: 'relative',
               backgroundColor: '#ffffff',
             }}
@@ -354,7 +355,7 @@ function PhotoPreviewModal({ photo, onClose }) {
             style={{
               fontSize: 13,
               fontWeight: 600,
-              color: '#ea580c',
+              color: '#E76F51',
               textDecoration: 'none',
               display: 'inline-flex',
               alignItems: 'center',
@@ -394,6 +395,7 @@ export default function ClientsPage({
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedClientForVehicles, setSelectedClientForVehicles] = useState(null)
   const [selectedPhoto, setSelectedPhoto] = useState(null)
+  const [pendingStatusRow, setPendingStatusRow] = useState(null)
   const pageSize = 5
 
   const searchQuery = searchQueryProp !== undefined ? searchQueryProp : internalSearch
@@ -676,24 +678,7 @@ export default function ClientsPage({
             {hasPermission('crear.clientes') && (
               <Link
                 to="/clients/register"
-                className="w-full sm:w-auto"
-                style={{
-                  height: 36,
-                  borderRadius: 10,
-                  border: 'none',
-                  background: colors.accent,
-                  color: '#111111',
-                  padding: '0 16px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                  fontSize: 13,
-                  fontWeight: 500,
-                  textDecoration: 'none',
-                  boxShadow: '0 4px 10px rgba(255, 154, 47, 0.25)',
-                  cursor: 'pointer',
-                }}
+                className="mc-btn-create w-full sm:w-auto"
               >
                 <UserPlusIcon />
                 Registrar Cliente
@@ -902,7 +887,7 @@ export default function ClientsPage({
                                   ? 'Activo - Clic para desactivar'
                                   : 'Inactivo - Clic para activar'
                               }
-                              onClick={() => hasPermission('editar.clientes') && onRequestToggleStatus && onRequestToggleStatus(row)}
+                              onClick={() => hasPermission('editar.clientes') && onRequestToggleStatus && setPendingStatusRow({ row, isActive: clienteActivo })}
                               style={{
                                 cursor: hasPermission('editar.clientes') ? 'pointer' : 'not-allowed',
                                 opacity: hasPermission('editar.clientes') ? 1 : 0.6,
@@ -915,7 +900,7 @@ export default function ClientsPage({
                                 padding: '2px',
                                 border: 'none',
                                 outline: 'none',
-                                backgroundColor: clienteActivo ? '#22c55e' : '#cbd5e1',
+                                backgroundColor: clienteActivo ? '#10b981' : '#cbd5e1',
                                 transition: 'background-color 0.2s ease',
                                 margin: '0 auto',
                               }}
@@ -1083,6 +1068,21 @@ export default function ClientsPage({
           onClose={() => setSelectedPhoto(null)}
         />
       )}
+
+      <ConfirmStatusModal
+        isOpen={Boolean(pendingStatusRow)}
+        title="Confirmar cambio de estado"
+        itemName={pendingStatusRow?.row?.nombreCompleto || pendingStatusRow?.row?.nombre || pendingStatusRow?.row?.usuario?.nombre || 'este cliente'}
+        isCurrentlyActive={Boolean(pendingStatusRow?.isActive)}
+        onCancel={() => setPendingStatusRow(null)}
+        onConfirm={() => {
+          const target = pendingStatusRow?.row
+          setPendingStatusRow(null)
+          if (target && onRequestToggleStatus) {
+            onRequestToggleStatus(target)
+          }
+        }}
+      />
     </main>
   )
 }

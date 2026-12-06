@@ -17,7 +17,7 @@ function DashboardIcon({ size = 15 }) {
 }
 
 /**
- * variant="landing": fija, transparente sobre el hero y sólida al hacer scroll; se oculta al bajar.
+ * variant="landing": fija arriba siempre visible, transparente sobre el hero y semitransparente con blur al hacer scroll.
  * variant="solid": barra sólida y sticky (páginas legales).
  */
 export default function Navbar({ variant = 'solid' }) {
@@ -28,16 +28,11 @@ export default function Navbar({ variant = 'solid' }) {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(() => (typeof window !== 'undefined' ? window.scrollY > 40 : false));
-  const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
     if (!isLanding) return undefined;
-    let lastY = window.scrollY;
     const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 40);
-      setHidden(y > lastY && y > 160);
-      lastY = y;
+      setScrolled(window.scrollY > 40);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -55,12 +50,18 @@ export default function Navbar({ variant = 'solid' }) {
     navigate('/login');
   };
 
-  const solidBg = !isLanding || scrolled || mobileMenuOpen;
+  const bgClass = !isLanding
+    ? 'bg-primary-dark/95 backdrop-blur-md shadow-[0_10px_30px_-15px_rgba(0,0,0,0.45)]'
+    : mobileMenuOpen
+      ? 'bg-primary-dark/95 backdrop-blur-xl shadow-[0_10px_40px_-20px_rgba(0,0,0,0.6)]'
+      : scrolled
+        ? 'bg-primary-dark/65 backdrop-blur-md border-b border-white/10 shadow-[0_10px_30px_-15px_rgba(0,0,0,0.45)]'
+        : 'bg-transparent';
+
   const headerClass = [
     isLanding ? 'fixed inset-x-0 top-0' : 'sticky top-0',
-    'z-50 w-full text-white transition-[transform,background-color,box-shadow] duration-500 ease-out',
-    solidBg ? 'bg-primary-dark/90 backdrop-blur-xl shadow-[0_10px_40px_-20px_rgba(0,0,0,0.6)]' : 'bg-transparent',
-    isLanding && hidden && !mobileMenuOpen ? '-translate-y-full' : 'translate-y-0',
+    'z-50 w-full text-white transition-[background-color,box-shadow,border-color] duration-300 ease-out',
+    bgClass,
   ].join(' ');
 
   return (
@@ -98,7 +99,7 @@ export default function Navbar({ variant = 'solid' }) {
           {isAuthenticated ? (
             <Link
               to="/dashboard"
-              className="hidden sm:inline-flex items-center gap-2 bg-accent hover:bg-white hover:text-primary-dark transition-colors text-primary-dark text-xs sm:text-sm font-semibold px-4 sm:px-5 py-2.5 rounded-full no-underline"
+              className="hidden sm:inline-flex items-center gap-2 bg-[#F4A261] hover:bg-[#E76F51] hover:text-white transition-colors text-[#012538] text-xs font-semibold px-4 py-2 rounded-full no-underline"
             >
               <DashboardIcon />
               <span>Panel administrativo</span>
@@ -106,7 +107,7 @@ export default function Navbar({ variant = 'solid' }) {
           ) : (
             <>
               <Link
-                to="/register"
+                to="/registro-app"
                 className="hidden sm:inline text-sm font-medium text-white/80 hover:text-white transition-colors no-underline"
               >
                 Regístrate
@@ -114,7 +115,7 @@ export default function Navbar({ variant = 'solid' }) {
               <button
                 type="button"
                 onClick={handleLogin}
-                className="hidden md:inline-flex items-center gap-2 bg-accent hover:bg-white transition-colors text-primary-dark text-sm font-semibold px-5 py-2.5 rounded-full cursor-pointer border-none"
+                className="hidden md:inline-flex items-center gap-2 bg-[#F4A261] hover:bg-[#E76F51] hover:text-white transition-colors text-[#012538] text-xs font-semibold px-4 py-2 rounded-full cursor-pointer border-none"
               >
                 Iniciar sesión
               </button>
@@ -171,7 +172,7 @@ export default function Navbar({ variant = 'solid' }) {
                   Iniciar sesión
                 </button>
                 <Link
-                  to="/register"
+                  to="/registro-app"
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-full text-center py-3 text-sm font-medium text-white border border-white/20 rounded-full no-underline"
                 >

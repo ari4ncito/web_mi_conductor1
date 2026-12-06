@@ -13,13 +13,13 @@ const colors = {
   text: '#1b1b1b',
   textMuted: '#7a7680',
   border: 'rgba(17, 17, 17, 0.08)',
-  accent: '#ff9a2f',
+  accent: '#F4A261',
   backdrop: 'rgba(15, 23, 42, 0.6)',
   disabled: '#f3f4f6',
 }
 
 const statusConfig = {
-  'Pendiente': { color: '#f97316', bg: '#fff7ed' },
+  'Pendiente': { color: '#F4A261', bg: '#fff7ed' },
   'En Proceso': { color: '#2563eb', bg: '#eff6ff' },
   'Completado': { color: '#16a34a', bg: '#f0fdf4' },
   'Cancelado': { color: '#dc2626', bg: '#fef2f2' },
@@ -90,7 +90,7 @@ export default function IncidentViewModal({ incident, onClose }) {
 
         {/* Body */}
         <div className="mc-modal-body">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '22px 18px' }}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4.5 gap-y-5.5">
 
             {/* ID */}
             <div>
@@ -281,11 +281,7 @@ export default function IncidentViewModal({ incident, onClose }) {
             {incident.evidencias && incident.evidencias.length > 0 && (
               <div style={{ gridColumn: '1 / -1' }}>
                 <div style={{ color: '#6b5e52', fontSize: 16, marginBottom: 8 }}>Evidencias</div>
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(2, 1fr)',
-                  gap: 12,
-                }}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {incident.evidencias.map((path, idx) => {
                     const src = getEvidenceSrc(path)
                     return src ? (

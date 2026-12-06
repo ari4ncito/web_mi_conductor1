@@ -161,8 +161,9 @@ export default function CreateUserModal({
         setDocAvailable(true);
         setErrors((prev) => {
           if (prev.documento === "Este número de documento ya está registrado en el sistema.") {
-            const { documento: _, ...rest } = prev;
-            return rest;
+            const next = { ...prev };
+            delete next.documento;
+            return next;
           }
           return prev;
         });
@@ -203,8 +204,9 @@ export default function CreateUserModal({
         setEmailAvailable(true);
         setErrors((prev) => {
           if (prev.correo === "Este correo electrónico ya se encuentra registrado.") {
-            const { correo: _, ...rest } = prev;
-            return rest;
+            const next = { ...prev };
+            delete next.correo;
+            return next;
           }
           return prev;
         });
@@ -219,18 +221,20 @@ export default function CreateUserModal({
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
 
-    setServerError("");
-    setErrors({});
-    setTouched({});
-    setDocAvailable(null);
-    setEmailAvailable(null);
+    let cancelled = false;
 
     const cargarRoles = async () => {
       try {
+        setServerError("");
+        setErrors({});
+        setTouched({});
+        setDocAvailable(null);
+        setEmailAvailable(null);
         setLoadingRoles(true);
         const response = await RoleService.getAll();
+        if (cancelled) return;
 
         let availableRoles = [];
         if (Array.isArray(response)) {
@@ -265,36 +269,49 @@ export default function CreateUserModal({
           estado: true,
         });
       } catch (error) {
+        if (cancelled) return;
         console.error("Error al cargar roles:", error);
         setRoles([]);
       } finally {
-        setLoadingRoles(false);
+        if (!cancelled) setLoadingRoles(false);
       }
     };
 
-    cargarRoles();
+    const timer = setTimeout(() => {
+      if (!cancelled) cargarRoles();
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [open]);
 
   if (!open) return null;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    // Bloquear caracteres de inyección (XSS / HTML / NoSQL / SQL) en campos de texto
+    const safeValue =
+      typeof value === "string" && name !== "rol" && name !== "fechaNacimiento"
+        ? value.replace(/[<>{}$;`\\]/g, "")
+        : value;
     let edadCalculada = form.edad;
 
     if (name === "fechaNacimiento") {
-      edadCalculada = calcularEdad(value);
+      edadCalculada = calcularEdad(safeValue);
     }
 
     const updatedForm = {
       ...form,
-      [name]: value,
+      [name]: safeValue,
       ...(name === "fechaNacimiento" ? { edad: edadCalculada } : {}),
     };
 
     setForm(updatedForm);
 
     // Validación síncrona
-    const fieldError = validateField(name, value, updatedForm);
+    const fieldError = validateField(name, safeValue, updatedForm);
     setErrors((prev) => ({
       ...prev,
       [name]: fieldError,
@@ -601,13 +618,7 @@ export default function CreateUserModal({
           )}
 
           {/* Fila 1: Tipo de documento y Documento */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "10px 18px",
-            }}
-          >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4.5 gap-y-2.5">
             <div>
               <label style={labelStyle}>
                 Tipo de documento {requiredAsterisk}
@@ -621,7 +632,6 @@ export default function CreateUserModal({
               >
                 <option value="CC">Cédula de ciudadanía</option>
                 <option value="CE">Cédula de extranjería</option>
-                <option value="TI">Tarjeta de identidad</option>
                 <option value="PAS">Pasaporte</option>
               </select>
               {renderFeedback("tipoDocumento")}
@@ -645,13 +655,7 @@ export default function CreateUserModal({
           </div>
 
           {/* Fila 2: Nombre completo y Correo electrónico */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "10px 18px",
-            }}
-          >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4.5 gap-y-2.5">
             <div>
               <label style={labelStyle}>
                 Nombre completo {requiredAsterisk}
@@ -687,13 +691,7 @@ export default function CreateUserModal({
           </div>
 
           {/* Fila 3: Fecha de nacimiento y Edad (automática) */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "10px 18px",
-            }}
-          >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4.5 gap-y-2.5">
             <div>
               <label style={labelStyle}>
                 Fecha de nacimiento {requiredAsterisk}
@@ -729,13 +727,7 @@ export default function CreateUserModal({
           </div>
 
           {/* Fila 4: Teléfono y Rol */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "10px 18px",
-            }}
-          >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4.5 gap-y-2.5">
             <div>
               <label style={labelStyle}>
                 Teléfono {requiredAsterisk}

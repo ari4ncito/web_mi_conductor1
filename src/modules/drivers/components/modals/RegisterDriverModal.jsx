@@ -490,7 +490,7 @@ export default function RegisterDriverModal({ open, onClose, onRegister }) {
           {/* SECCIÓN 1: IDENTIFICACIÓN Y DATOS PERSONALES */}
           <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/80">
             <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-orange-500 inline-block"></span>
+              <span className="w-2 h-2 rounded-full bg-[#F4A261] inline-block"></span>
               Identificación y Datos del Usuario
             </h3>
 
@@ -504,7 +504,7 @@ export default function RegisterDriverModal({ open, onClose, onRegister }) {
                   name="tipoDocumento"
                   value={form.tipoDocumento}
                   onChange={handleChange}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]"
                 >
                   {DOCUMENT_TYPE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -539,7 +539,7 @@ export default function RegisterDriverModal({ open, onClose, onRegister }) {
                         : docStatus === 'available'
                         ? 'border-emerald-400 bg-emerald-50/30'
                         : 'border-slate-200 bg-white'
-                    } focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500`}
+                    } focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]`}
                   />
                 </div>
                 {errors.documento && touched.documento && (
@@ -569,7 +569,7 @@ export default function RegisterDriverModal({ open, onClose, onRegister }) {
                   placeholder="Ej. Carlos Alberto Pérez Gómez"
                   className={`w-full px-3 py-2 text-xs rounded-xl border ${
                     errors.nombreCompleto && touched.nombreCompleto ? 'border-red-400' : 'border-slate-200'
-                  } bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500`}
+                  } bg-white focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]`}
                 />
                 {errors.nombreCompleto && touched.nombreCompleto && (
                   <p className="text-[11px] text-red-600 mt-1">{errors.nombreCompleto}</p>
@@ -588,7 +588,7 @@ export default function RegisterDriverModal({ open, onClose, onRegister }) {
                   placeholder="conductor@miconductor.com"
                   className={`w-full px-3 py-2 text-xs rounded-xl border ${
                     errors.correo && touched.correo ? 'border-red-400' : 'border-slate-200'
-                  } bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500`}
+                  } bg-white focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]`}
                 />
                 {errors.correo && touched.correo && (
                   <p className="text-[11px] text-red-600 mt-1">{errors.correo}</p>
@@ -609,7 +609,7 @@ export default function RegisterDriverModal({ open, onClose, onRegister }) {
                   placeholder="3001234567"
                   className={`w-full px-3 py-2 text-xs rounded-xl border ${
                     errors.telefono && touched.telefono ? 'border-red-400' : 'border-slate-200'
-                  } bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500`}
+                  } bg-white focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]`}
                 />
                 {errors.telefono && touched.telefono && (
                   <p className="text-[11px] text-red-600 mt-1">{errors.telefono}</p>
@@ -627,7 +627,7 @@ export default function RegisterDriverModal({ open, onClose, onRegister }) {
                   onChange={handleChange}
                   className={`w-full px-3 py-2 text-xs rounded-xl border ${
                     errors.fechaNacimiento && touched.fechaNacimiento ? 'border-red-400' : 'border-slate-200'
-                  } bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500`}
+                  } bg-white focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]`}
                 />
                 {errors.fechaNacimiento && touched.fechaNacimiento && (
                   <p className="text-[11px] text-red-600 mt-1">{errors.fechaNacimiento}</p>
@@ -679,7 +679,7 @@ export default function RegisterDriverModal({ open, onClose, onRegister }) {
                   placeholder="Ej. QWE1234567"
                   className={`w-full px-3 py-2 text-xs rounded-xl border ${
                     errors.licencia && touched.licencia ? 'border-red-400' : 'border-slate-200'
-                  } bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500`}
+                  } bg-white focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]`}
                 />
                 {errors.licencia && touched.licencia && (
                   <p className="text-[11px] text-red-600 mt-1">{errors.licencia}</p>
@@ -700,7 +700,7 @@ export default function RegisterDriverModal({ open, onClose, onRegister }) {
                   placeholder="Ej. 5"
                   className={`w-full px-3 py-2 text-xs rounded-xl border ${
                     errors.experiencia && touched.experiencia ? 'border-red-400' : 'border-slate-200'
-                  } bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500`}
+                  } bg-white focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]`}
                 />
                 {errors.experiencia && touched.experiencia && (
                   <p className="text-[11px] text-red-600 mt-1">{errors.experiencia}</p>
@@ -760,7 +760,7 @@ export default function RegisterDriverModal({ open, onClose, onRegister }) {
                   onChange={handleChange}
                   className={`w-full px-3 py-2 text-xs rounded-xl border ${
                     errors.fechaExpedicion && touched.fechaExpedicion ? 'border-red-400' : 'border-slate-200'
-                  } bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500`}
+                  } bg-white focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]`}
                 />
                 {errors.fechaExpedicion && touched.fechaExpedicion && (
                   <p className="text-[11px] text-red-600 mt-1">{errors.fechaExpedicion}</p>
@@ -778,7 +778,7 @@ export default function RegisterDriverModal({ open, onClose, onRegister }) {
                   onChange={handleChange}
                   className={`w-full px-3 py-2 text-xs rounded-xl border ${
                     errors.fechaVencimiento && touched.fechaVencimiento ? 'border-red-400' : 'border-slate-200'
-                  } bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500`}
+                  } bg-white focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]`}
                 />
                 {errors.fechaVencimiento && touched.fechaVencimiento && (
                   <p className="text-[11px] text-red-600 mt-1">{errors.fechaVencimiento}</p>
@@ -827,7 +827,7 @@ export default function RegisterDriverModal({ open, onClose, onRegister }) {
                   {...getRootProps()}
                   className={`border-2 border-dashed rounded-2xl p-4 text-center cursor-pointer transition ${
                     isDragActive
-                      ? 'border-orange-500 bg-orange-50/50'
+                      ? 'border-[#F4A261] bg-orange-50/50'
                       : 'border-slate-300 hover:border-slate-400 bg-white'
                   }`}
                 >
@@ -860,7 +860,7 @@ export default function RegisterDriverModal({ open, onClose, onRegister }) {
               className={`px-5 py-2 rounded-xl text-xs font-bold text-white shadow-sm transition flex items-center gap-1.5 ${
                 submitting || checkingDoc || docStatus === 'exists_conductor'
                   ? 'bg-slate-400 cursor-not-allowed'
-                  : 'bg-orange-500 hover:bg-orange-600 cursor-pointer'
+                  : 'bg-[#F4A261] hover:bg-[#E76F51] cursor-pointer'
               }`}
             >
               {submitting ? 'Registrando conductor...' : 'Registrar conductor'}

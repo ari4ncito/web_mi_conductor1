@@ -584,24 +584,7 @@ export default function DriversPage() {
                 <button
                   type="button"
                   onClick={() => navigate('/drivers/new')}
-                  style={{
-                    height: 36,
-                    borderRadius: 10,
-                    background: '#ff9a2f',
-                    color: '#111111',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    padding: '0 16px',
-                    fontSize: 13,
-                    fontWeight: 600,
-                    border: 'none',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 10px rgba(255, 154, 47, 0.25)',
-                    transition: 'opacity 0.15s ease',
-                  }}
-                  onMouseOver={(e) => (e.currentTarget.style.opacity = '0.92')}
-                  onMouseOut={(e) => (e.currentTarget.style.opacity = '1')}
+                  className="mc-btn-create"
                 >
                   <PlusIcon />
                   <span>Nuevo conductor</span>
@@ -624,29 +607,6 @@ export default function DriversPage() {
                 }}
               >
                 Cargando conductores...
-              </div>
-            ) : filteredDrivers.length === 0 ? (
-              <div
-                style={{
-                  minHeight: 260,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#94a3b8',
-                  gap: 8,
-                  padding: 40,
-                }}
-              >
-                <MdSearch style={{ fontSize: 44, color: '#94a3b8' }} />
-                <p style={{ fontSize: 15, fontWeight: 600, color: '#475569' }}>
-                  No se encontraron conductores
-                </p>
-                <p style={{ fontSize: 13, color: '#94a3b8' }}>
-                  {search || statusFilter !== 'all'
-                    ? 'No hay resultados para los filtros seleccionados. Intenta con otro término o limpia la búsqueda.'
-                    : 'Aún no hay conductores registrados en la plataforma.'}
-                </p>
               </div>
             ) : (
               <DriverTable

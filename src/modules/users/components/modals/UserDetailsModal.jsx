@@ -131,7 +131,7 @@ export default function UserDetailsModal({
                 width: 38,
                 height: 38,
                 borderRadius: "50%",
-                background: "linear-gradient(135deg, #fb923c, #ea580c)",
+                background: "linear-gradient(135deg, #F4A261, #E76F51)",
                 color: "#ffffff",
                 fontWeight: 700,
                 display: "flex",
@@ -229,7 +229,7 @@ export default function UserDetailsModal({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "#ea580c",
+                  color: "#E76F51",
                 }}
               >
                 <UserIcon />
@@ -248,13 +248,7 @@ export default function UserDetailsModal({
               </h3>
             </div>
 
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: "10px 18px",
-              }}
-            >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4.5 gap-y-2.5">
               {/* 1. Tipo de documento y Documento */}
               <div>
                 <p style={fieldLabelStyle}>Tipo de documento</p>

@@ -388,7 +388,7 @@ export default function EditDriverModal({ driver, open, onClose, onUpdate }) {
           {/* SECCIÓN 1: DATOS PERSONALES Y DOCUMENTO PROTEGIDO */}
           <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/80">
             <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-orange-500 inline-block"></span>
+              <span className="w-2 h-2 rounded-full bg-[#F4A261] inline-block"></span>
               Identificación y Datos de Contacto
             </h3>
 
@@ -434,7 +434,7 @@ export default function EditDriverModal({ driver, open, onClose, onUpdate }) {
                   onChange={handleChange}
                   className={`w-full px-3 py-2 text-xs rounded-xl border ${
                     errors.nombreCompleto ? 'border-red-400' : 'border-slate-200'
-                  } bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500`}
+                  } bg-white focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]`}
                 />
                 {errors.nombreCompleto && (
                   <p className="text-[11px] text-red-600 mt-1">{errors.nombreCompleto}</p>
@@ -452,7 +452,7 @@ export default function EditDriverModal({ driver, open, onClose, onUpdate }) {
                   onChange={handleChange}
                   className={`w-full px-3 py-2 text-xs rounded-xl border ${
                     errors.correo ? 'border-red-400' : 'border-slate-200'
-                  } bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500`}
+                  } bg-white focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]`}
                 />
                 {errors.correo && (
                   <p className="text-[11px] text-red-600 mt-1">{errors.correo}</p>
@@ -472,7 +472,7 @@ export default function EditDriverModal({ driver, open, onClose, onUpdate }) {
                   onChange={handleChange}
                   className={`w-full px-3 py-2 text-xs rounded-xl border ${
                     errors.telefono ? 'border-red-400' : 'border-slate-200'
-                  } bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500`}
+                  } bg-white focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]`}
                 />
                 {errors.telefono && (
                   <p className="text-[11px] text-red-600 mt-1">{errors.telefono}</p>
@@ -489,7 +489,7 @@ export default function EditDriverModal({ driver, open, onClose, onUpdate }) {
                   value={form.telefonoEmergencia}
                   onChange={handleChange}
                   placeholder="Opcional"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]"
                 />
               </div>
             </div>
@@ -515,7 +515,7 @@ export default function EditDriverModal({ driver, open, onClose, onUpdate }) {
                   onChange={handleChange}
                   className={`w-full px-3 py-2 text-xs rounded-xl border ${
                     errors.licencia ? 'border-red-400' : 'border-slate-200'
-                  } bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500`}
+                  } bg-white focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]`}
                 />
                 {errors.licencia && (
                   <p className="text-[11px] text-red-600 mt-1">{errors.licencia}</p>
@@ -535,7 +535,7 @@ export default function EditDriverModal({ driver, open, onClose, onUpdate }) {
                   onChange={handleChange}
                   className={`w-full px-3 py-2 text-xs rounded-xl border ${
                     errors.experiencia ? 'border-red-400' : 'border-slate-200'
-                  } bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500`}
+                  } bg-white focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]`}
                 />
                 {errors.experiencia && (
                   <p className="text-[11px] text-red-600 mt-1">{errors.experiencia}</p>
@@ -592,7 +592,7 @@ export default function EditDriverModal({ driver, open, onClose, onUpdate }) {
                   onChange={handleChange}
                   className={`w-full px-3 py-2 text-xs rounded-xl border ${
                     errors.fechaExpedicion ? 'border-red-400' : 'border-slate-200'
-                  } bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500`}
+                  } bg-white focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]`}
                 />
                 {errors.fechaExpedicion && (
                   <p className="text-[11px] text-red-600 mt-1">{errors.fechaExpedicion}</p>
@@ -610,7 +610,7 @@ export default function EditDriverModal({ driver, open, onClose, onUpdate }) {
                   onChange={handleChange}
                   className={`w-full px-3 py-2 text-xs rounded-xl border ${
                     errors.fechaVencimiento ? 'border-red-400' : 'border-slate-200'
-                  } bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500`}
+                  } bg-white focus:outline-none focus:ring-2 focus:ring-[#F4A261]/20 focus:border-[#F4A261]`}
                 />
                 {errors.fechaVencimiento && (
                   <p className="text-[11px] text-red-600 mt-1">{errors.fechaVencimiento}</p>
@@ -671,7 +671,7 @@ export default function EditDriverModal({ driver, open, onClose, onUpdate }) {
                   {...getRootProps()}
                   className={`border-2 border-dashed rounded-2xl p-4 text-center cursor-pointer transition ${
                     isDragActive
-                      ? 'border-orange-500 bg-orange-50/50'
+                      ? 'border-[#F4A261] bg-orange-50/50'
                       : 'border-slate-300 hover:border-slate-400 bg-white'
                   }`}
                 >
@@ -704,7 +704,7 @@ export default function EditDriverModal({ driver, open, onClose, onUpdate }) {
               className={`px-5 py-2 rounded-xl text-xs font-bold text-white shadow-sm transition flex items-center gap-1.5 ${
                 submitting
                   ? 'bg-slate-400 cursor-not-allowed'
-                  : 'bg-orange-500 hover:bg-orange-600 cursor-pointer'
+                  : 'bg-[#F4A261] hover:bg-[#E76F51] cursor-pointer'
               }`}
             >
               {submitting ? 'Guardando cambios...' : 'Guardar cambios'}

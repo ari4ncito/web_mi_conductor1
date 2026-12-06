@@ -5,6 +5,15 @@ import {
   verificarDireccionTiempoReal,
 } from "../../tracking/services/routing/geocodingService.js";
 import ServiceRouteDetailSection from "./ServiceRouteDetailSection.jsx";
+import DynamicSelectField from "../../vehicles/components/DynamicSelectField.jsx";
+import {
+  VEHICLE_BRANDS_MODELS,
+  VEHICLE_COLORS,
+  VEHICLE_TYPES,
+} from "../../vehicles/data/vehicleData.js";
+
+const VEHICLE_PLACA_REGEX = /^[A-Z]{3}\d{2}[0-9A-Z]$/;
+const VEHICLE_BRAND_NAMES = Object.keys(VEHICLE_BRANDS_MODELS).sort();
 
 function useDireccionRealtimeValidation(direccion = "", { enabled = true } = {}) {
   const normalized = String(direccion || "").trim();
@@ -272,22 +281,6 @@ function ColorIcon({ className = "w-5 h-5" }) {
   );
 }
 
-function BriefcaseIcon({ className = "w-5 h-5" }) {
-  return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-    </svg>
-  );
-}
-
-function FlagIcon({ className = "w-5 h-5" }) {
-  return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" />
-    </svg>
-  );
-}
-
 function MapPinIcon({ className = "w-5 h-5" }) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
@@ -324,6 +317,9 @@ function FormField({
   readOnly = false,
   textarea = false,
   rows = 3,
+  maxLength,
+  min,
+  max,
   required = false,
   children
 }) {
@@ -334,11 +330,9 @@ function FormField({
       <div className="relative">
         {icon && (
           <div
-            className={`absolute ${
-              textarea ? "top-3.5" : "inset-y-0"
-            } left-0 pl-4 flex items-center pointer-events-none transition-colors ${
-              hasError ? "text-red-500" : "text-slate-400"
-            }`}
+            className={`absolute ${textarea ? "top-3.5" : "inset-y-0"
+              } left-0 pl-4 flex items-center pointer-events-none transition-colors ${hasError ? "text-red-500" : "text-slate-400"
+              }`}
           >
             {icon}
           </div>
@@ -365,11 +359,10 @@ function FormField({
             onBlur={onBlur}
             disabled={readOnly}
             aria-required={required}
-            className={`w-full ${icon ? "pl-11" : "pl-4"} pr-9 py-3 rounded-xl border ${
-              hasError
-                ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
-                : "border-slate-200 bg-white text-slate-800 focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
-            } outline-none transition text-sm font-medium appearance-none cursor-pointer`}
+            className={`w-full ${icon ? "pl-11" : "pl-4"} pr-9 py-3 rounded-xl border ${hasError
+              ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
+              : "border-slate-200 bg-white text-slate-800 focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100"
+              } outline-none transition text-sm font-medium appearance-none cursor-pointer`}
           >
             {options.map((opt, i) => (
               <option key={i} value={opt.value}>
@@ -386,13 +379,13 @@ function FormField({
             onBlur={onBlur}
             placeholder={placeholder}
             rows={rows}
+            maxLength={maxLength}
             readOnly={readOnly}
             aria-required={required}
-            className={`w-full ${icon ? "pl-11" : "pl-4"} pr-4 py-3 rounded-xl border ${
-              hasError
-                ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
-                : "border-slate-200 bg-white text-slate-800 focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
-            } outline-none transition text-sm font-medium resize-y`}
+            className={`w-full ${icon ? "pl-11" : "pl-4"} pr-4 py-3 rounded-xl border ${hasError
+              ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
+              : "border-slate-200 bg-white text-slate-800 focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100"
+              } outline-none transition text-sm font-medium resize-y`}
           />
         ) : (
           <input
@@ -404,22 +397,23 @@ function FormField({
             onFocus={onFocus}
             onBlur={onBlur}
             placeholder={placeholder}
+            maxLength={maxLength}
+            min={min}
+            max={max}
             readOnly={readOnly}
             aria-required={required}
-            className={`w-full ${icon ? "pl-11" : "pl-4"} pr-4 py-3 rounded-xl border ${
-              hasError
-                ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
-                : "border-slate-200 bg-white text-slate-800 focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
-            } outline-none transition text-sm font-medium`}
+            className={`w-full ${icon ? "pl-11" : "pl-4"} pr-4 py-3 rounded-xl border ${hasError
+              ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
+              : "border-slate-200 bg-white text-slate-800 focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100"
+              } outline-none transition text-sm font-medium`}
           />
         )}
 
         {label && (
           <label
             htmlFor={id}
-            className={`absolute -top-2 left-3 bg-white px-1.5 text-[10px] font-bold uppercase tracking-wider rounded ${
-              hasError ? "text-red-500 font-extrabold" : "text-slate-500"
-            }`}
+            className={`absolute -top-2 left-3 bg-white px-1.5 text-[10px] font-bold uppercase tracking-wider rounded ${hasError ? "text-red-500 font-extrabold" : "text-slate-500"
+              }`}
           >
             {label}
             {required && !readOnly && <span className="text-red-500 ml-1 font-extrabold">*</span>}
@@ -501,24 +495,24 @@ function DriverSelectField({
   const searchWords = normalizedQuery.split(/\s+/).filter(Boolean);
   const filteredDrivers = searchWords.length > 0
     ? drivers.filter(d => {
-        const searchCorpus = normalizarTexto(
-          [
-            getDriverName(d),
-            d?.usuario?.nombre,
-            d?.usuario?.apellido,
-            d?.usuario?.nombreCompleto,
-            d?.nombre,
-            d?.apellido,
-            d?.nombreCompleto,
-            getDriverDocument(d),
-            d?.usuario?.correo,
-            d?.correo,
-          ]
-            .filter(Boolean)
-            .join(" ")
-        );
-        return searchWords.every(word => searchCorpus.includes(word));
-      })
+      const searchCorpus = normalizarTexto(
+        [
+          getDriverName(d),
+          d?.usuario?.nombre,
+          d?.usuario?.apellido,
+          d?.usuario?.nombreCompleto,
+          d?.nombre,
+          d?.apellido,
+          d?.nombreCompleto,
+          getDriverDocument(d),
+          d?.usuario?.correo,
+          d?.correo,
+        ]
+          .filter(Boolean)
+          .join(" ")
+      );
+      return searchWords.every(word => searchCorpus.includes(word));
+    })
     : drivers;
 
   const safeHighlight =
@@ -609,9 +603,8 @@ function DriverSelectField({
       <div className="relative">
         {/* Left Icon */}
         <div
-          className={`absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors ${
-            hasError ? "text-red-500" : "text-slate-400"
-          }`}
+          className={`absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors ${hasError ? "text-red-500" : "text-slate-400"
+            }`}
         >
           <DriverIcon />
         </div>
@@ -658,11 +651,10 @@ function DriverSelectField({
               aria-expanded={isOpen}
               aria-autocomplete="list"
               aria-required={required}
-              className={`w-full pl-11 pr-10 py-3 rounded-xl border ${
-                hasError
-                  ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
-                  : "border-slate-200 bg-white text-slate-800 focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
-              } outline-none transition text-sm font-medium`}
+              className={`w-full pl-11 pr-10 py-3 rounded-xl border ${hasError
+                ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
+                : "border-slate-200 bg-white text-slate-800 focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100"
+                } outline-none transition text-sm font-medium`}
             />
 
             {inputValue && (
@@ -709,15 +701,14 @@ function DriverSelectField({
                           if (!busy) setHighlightedIndex(idx);
                         }}
                         onClick={() => handleChoose(driver)}
-                        className={`w-full text-left px-4 py-2.5 transition flex items-center justify-between gap-3 ${
-                          busy
-                            ? "bg-slate-50/90 text-slate-400 opacity-60 cursor-not-allowed select-none"
-                            : isSelected
-                              ? "bg-orange-50/90 text-slate-900 border-l-4 border-l-orange-500 cursor-pointer"
-                              : isHighlighted
-                                ? "bg-slate-50 text-slate-900 cursor-pointer"
-                                : "bg-white hover:bg-slate-50 text-slate-800 cursor-pointer"
-                        }`}
+                        className={`w-full text-left px-4 py-2.5 transition flex items-center justify-between gap-3 ${busy
+                          ? "bg-slate-50/90 text-slate-400 opacity-60 cursor-not-allowed select-none"
+                          : isSelected
+                            ? "bg-orange-50/90 text-slate-900 border-l-4 border-l-orange-500 cursor-pointer"
+                            : isHighlighted
+                              ? "bg-slate-50 text-slate-900 cursor-pointer"
+                              : "bg-white hover:bg-slate-50 text-slate-800 cursor-pointer"
+                          }`}
                       >
                         <div className="flex flex-col justify-center min-w-0">
                           <span className={`text-[13px] font-bold truncate ${busy ? "text-slate-400" : "text-slate-900"}`}>
@@ -733,9 +724,8 @@ function DriverSelectField({
                           )}
                         </div>
 
-                        <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold whitespace-nowrap shrink-0 ${
-                          isAvailable ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
-                        }`}>
+                        <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold whitespace-nowrap shrink-0 ${isAvailable ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
+                          }`}>
                           {isAvailable ? "• Disponible" : "• En servicio"}
                         </span>
                       </button>
@@ -749,15 +739,23 @@ function DriverSelectField({
 
         {/* Floating Label */}
         {label && (
-          <label
-            htmlFor={id}
-            className={`absolute -top-2 left-3 bg-white px-1.5 text-[10px] font-bold uppercase tracking-wider rounded ${
-              hasError ? "text-red-500 font-extrabold" : "text-slate-500"
-            }`}
-          >
-            {label}
-            {required && !readOnly && <span className="text-red-500 ml-1 font-extrabold">*</span>}
-          </label>
+          readOnly ? (
+            <span
+              className={`absolute -top-2 left-3 bg-white px-1.5 text-[10px] font-bold uppercase tracking-wider rounded ${hasError ? "text-red-500 font-extrabold" : "text-slate-500"
+                }`}
+            >
+              {label}
+            </span>
+          ) : (
+            <label
+              htmlFor={id}
+              className={`absolute -top-2 left-3 bg-white px-1.5 text-[10px] font-bold uppercase tracking-wider rounded ${hasError ? "text-red-500 font-extrabold" : "text-slate-500"
+                }`}
+            >
+              {label}
+              {required && !readOnly && <span className="text-red-500 ml-1 font-extrabold">*</span>}
+            </label>
+          )
         )}
       </div>
 
@@ -816,23 +814,23 @@ function ClientSearchField({
   const searchWords = normalizedQuery.split(/\s+/).filter(Boolean);
   const filteredClients = searchWords.length > 0
     ? clients.filter(c => {
-        const searchCorpus = normalizarTexto(
-          [
-            getClientName(c),
-            c?.usuario?.nombre,
-            c?.usuario?.apellido,
-            c?.usuario?.nombreCompleto,
-            c?.nombre,
-            c?.apellido,
-            c?.nombreCompleto,
-            getClientDocument(c),
-            getClientEmail(c),
-          ]
-            .filter(Boolean)
-            .join(" ")
-        );
-        return searchWords.every(word => searchCorpus.includes(word));
-      })
+      const searchCorpus = normalizarTexto(
+        [
+          getClientName(c),
+          c?.usuario?.nombre,
+          c?.usuario?.apellido,
+          c?.usuario?.nombreCompleto,
+          c?.nombre,
+          c?.apellido,
+          c?.nombreCompleto,
+          getClientDocument(c),
+          getClientEmail(c),
+        ]
+          .filter(Boolean)
+          .join(" ")
+      );
+      return searchWords.every(word => searchCorpus.includes(word));
+    })
     : clients;
 
   const safeHighlight =
@@ -926,9 +924,8 @@ function ClientSearchField({
     <div className="mb-4" ref={containerRef}>
       <div className="relative">
         <div
-          className={`absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors ${
-            hasError ? "text-red-500" : "text-slate-400"
-          }`}
+          className={`absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors ${hasError ? "text-red-500" : "text-slate-400"
+            }`}
         >
           <UserIcon />
         </div>
@@ -952,11 +949,10 @@ function ClientSearchField({
           aria-expanded={isOpen}
           aria-autocomplete="list"
           aria-required={required}
-          className={`w-full pl-11 pr-10 py-3 rounded-xl border ${
-            hasError
-              ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
-              : "border-slate-200 bg-white text-slate-800 focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
-          } outline-none transition text-sm font-medium`}
+          className={`w-full pl-11 pr-10 py-3 rounded-xl border ${hasError
+            ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
+            : "border-slate-200 bg-white text-slate-800 focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100"
+            } outline-none transition text-sm font-medium`}
         />
 
         {inputValue && (
@@ -1004,15 +1000,14 @@ function ClientSearchField({
                       if (!busy) setHighlightedIndex(idx);
                     }}
                     onClick={() => handleChoose(client)}
-                    className={`w-full text-left px-4 py-2.5 transition flex items-center justify-between gap-3 ${
-                      busy
-                        ? "bg-slate-50/90 text-slate-400 opacity-60 cursor-not-allowed select-none"
-                        : isSelected
-                          ? "bg-orange-50/90 text-slate-900 border-l-4 border-l-orange-500 cursor-pointer"
-                          : isHighlighted
-                            ? "bg-slate-50 text-slate-900 cursor-pointer"
-                            : "bg-white text-slate-800 hover:bg-slate-50 cursor-pointer"
-                    }`}
+                    className={`w-full text-left px-4 py-2.5 transition flex items-center justify-between gap-3 ${busy
+                      ? "bg-slate-50/90 text-slate-400 opacity-60 cursor-not-allowed select-none"
+                      : isSelected
+                        ? "bg-orange-50/90 text-slate-900 border-l-4 border-l-orange-500 cursor-pointer"
+                        : isHighlighted
+                          ? "bg-slate-50 text-slate-900 cursor-pointer"
+                          : "bg-white text-slate-800 hover:bg-slate-50 cursor-pointer"
+                      }`}
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -1037,7 +1032,7 @@ function ClientSearchField({
                       )}
                     </div>
                     {isSelected && !busy && (
-                      <CheckIcon className="w-4 h-4 text-orange-500 shrink-0" />
+                      <CheckIcon className="w-4 h-4 text-[#F4A261] shrink-0" />
                     )}
                   </button>
                 );
@@ -1049,9 +1044,8 @@ function ClientSearchField({
         {label && (
           <label
             htmlFor={id}
-            className={`absolute -top-2 left-3 bg-white px-1.5 text-[10px] font-bold uppercase tracking-wider rounded ${
-              hasError ? "text-red-500 font-extrabold" : "text-slate-500"
-            }`}
+            className={`absolute -top-2 left-3 bg-white px-1.5 text-[10px] font-bold uppercase tracking-wider rounded ${hasError ? "text-red-500 font-extrabold" : "text-slate-500"
+              }`}
           >
             {label}
             {required && !readOnly && <span className="text-red-500 ml-1 font-extrabold">*</span>}
@@ -1180,9 +1174,8 @@ function VehicleSelectField({
     <div className="mb-4" ref={containerRef}>
       <div className="relative">
         <div
-          className={`absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors ${
-            hasError ? "text-red-500" : "text-slate-400"
-          }`}
+          className={`absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors ${hasError ? "text-red-500" : "text-slate-400"
+            }`}
         >
           <CarIcon />
         </div>
@@ -1200,13 +1193,12 @@ function VehicleSelectField({
           aria-expanded={isOpen}
           aria-haspopup="listbox"
           aria-required={required}
-          className={`w-full pl-11 pr-9 py-3 rounded-xl border text-left outline-none transition text-sm font-medium truncate ${
-            disabled
-              ? "border-slate-200 bg-slate-100/75 text-slate-400 cursor-not-allowed"
-              : hasError
-                ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100 cursor-pointer"
-                : "border-slate-200 bg-white text-slate-800 focus:border-orange-400 focus:ring-4 focus:ring-orange-100 cursor-pointer"
-          }`}
+          className={`w-full pl-11 pr-9 py-3 rounded-xl border text-left outline-none transition text-sm font-medium truncate ${disabled
+            ? "border-slate-200 bg-slate-100/75 text-slate-400 cursor-not-allowed"
+            : hasError
+              ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100 cursor-pointer"
+              : "border-slate-200 bg-white text-slate-800 focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100 cursor-pointer"
+            }`}
         >
           {selectedLabel || <span className="text-slate-400">{placeholder}</span>}
         </button>
@@ -1252,19 +1244,17 @@ function VehicleSelectField({
                       onChange(vId);
                       setIsOpen(false);
                     }}
-                    className={`w-full text-left px-4 py-2.5 transition flex items-center justify-between gap-3 ${
-                      busy
-                        ? "bg-slate-50/90 text-slate-400 opacity-60 cursor-not-allowed select-none"
-                        : isSelected
-                          ? "bg-orange-50/90 text-slate-900 border-l-4 border-l-orange-500 cursor-pointer"
-                          : "bg-white hover:bg-slate-50 text-slate-800 cursor-pointer"
-                    }`}
+                    className={`w-full text-left px-4 py-2.5 transition flex items-center justify-between gap-3 ${busy
+                      ? "bg-slate-50/90 text-slate-400 opacity-60 cursor-not-allowed select-none"
+                      : isSelected
+                        ? "bg-orange-50/90 text-slate-900 border-l-4 border-l-orange-500 cursor-pointer"
+                        : "bg-white hover:bg-slate-50 text-slate-800 cursor-pointer"
+                      }`}
                   >
                     <div className="min-w-0">
                       <span
-                        className={`text-[13px] font-bold block truncate ${
-                          busy ? "text-slate-400" : "text-slate-900"
-                        }`}
+                        className={`text-[13px] font-bold block truncate ${busy ? "text-slate-400" : "text-slate-900"
+                          }`}
                       >
                         {vLabel}
                       </span>
@@ -1275,7 +1265,7 @@ function VehicleSelectField({
                       )}
                     </div>
                     {isSelected && !busy && (
-                      <CheckIcon className="w-4 h-4 text-orange-500 shrink-0" />
+                      <CheckIcon className="w-4 h-4 text-[#F4A261] shrink-0" />
                     )}
                   </button>
                 );
@@ -1287,9 +1277,8 @@ function VehicleSelectField({
         {label && (
           <label
             htmlFor={id}
-            className={`absolute -top-2 left-3 bg-white px-1.5 text-[10px] font-bold uppercase tracking-wider rounded ${
-              hasError ? "text-red-500 font-extrabold" : "text-slate-500"
-            }`}
+            className={`absolute -top-2 left-3 bg-white px-1.5 text-[10px] font-bold uppercase tracking-wider rounded ${hasError ? "text-red-500 font-extrabold" : "text-slate-500"
+              }`}
           >
             {label}
             {required && <span className="text-red-500 ml-1 font-extrabold">*</span>}
@@ -1598,9 +1587,9 @@ export default function ServiceRequestFormModal({
         ) ||
           sonDireccionesIguales(
             originValidation.verifiedInfo?.direccion ||
-              originValidation.verifiedInfo?.address,
+            originValidation.verifiedInfo?.address,
             destinationValidation.verifiedInfo?.direccion ||
-              destinationValidation.verifiedInfo?.address
+            destinationValidation.verifiedInfo?.address
           ))));
 
   const [clientVehicles, setClientVehicles] = useState(() => {
@@ -1900,6 +1889,9 @@ export default function ServiceRequestFormModal({
         if (/[^0-9]/.test(trimmed)) {
           return "No se admiten signos especiales en este campo.";
         }
+        if (trimmed.length < 6 || trimmed.length > 10) {
+          return "El documento debe tener entre 6 y 10 números.";
+        }
       }
       return "";
     }
@@ -1912,6 +1904,12 @@ export default function ServiceRequestFormModal({
         }
         if (/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/.test(value)) {
           return "No se admiten signos especiales en este campo.";
+        }
+        if (trimmed.length < 5) {
+          return "El nombre completo debe tener mínimo 5 caracteres.";
+        }
+        if (trimmed.length > 45) {
+          return "El nombre completo no puede superar los 45 caracteres.";
         }
         if (matchedClient) {
           const nombreExistente = getClientName(matchedClient);
@@ -1932,8 +1930,8 @@ export default function ServiceRequestFormModal({
         if (/[^0-9]/.test(value)) {
           return "No se admiten signos especiales en este campo.";
         }
-        if (trimmed.length < 7 || trimmed.length > 15) {
-          return "El teléfono debe tener entre 7 y 15 números.";
+        if (trimmed.length !== 10) {
+          return "El teléfono debe tener exactamente 10 números.";
         }
         if (matchedClient) {
           const telExistente = limpiarDigitos(
@@ -2041,11 +2039,23 @@ export default function ServiceRequestFormModal({
       return "";
     }
 
+    if (field === "vehicleTipoVehiculo") {
+      if (isGuest && trimmed) {
+        if (trimmed.length < 2 || trimmed.length > 40) {
+          return "El tipo de vehículo debe tener entre 2 y 40 caracteres.";
+        }
+        if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s/-]+$/.test(trimmed)) {
+          return "El tipo de vehículo solo debe contener letras.";
+        }
+      }
+      return "";
+    }
+
     if (field === "vehicleMarca") {
       if (isGuest) {
         if (!trimmed) return "La marca del vehículo es obligatoria.";
-        if (/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s-]/.test(value)) {
-          return "No se admiten signos especiales en este campo.";
+        if (trimmed.length < 2 || trimmed.length > 50) {
+          return "La marca debe tener entre 2 y 50 caracteres.";
         }
       }
       return "";
@@ -2053,9 +2063,14 @@ export default function ServiceRequestFormModal({
 
     if (field === "vehicleModelo") {
       if (isGuest) {
+        if (!nextForm.vehicleMarca || !nextForm.vehicleMarca.trim()) {
+          return trimmed
+            ? "Primero debes seleccionar la marca del vehículo."
+            : "El modelo del vehículo es obligatorio.";
+        }
         if (!trimmed) return "El modelo del vehículo es obligatorio.";
-        if (/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s-]/.test(value)) {
-          return "No se admiten signos especiales en este campo.";
+        if (trimmed.length < 2 || trimmed.length > 60) {
+          return "El modelo debe tener entre 2 y 60 caracteres.";
         }
       }
       return "";
@@ -2064,13 +2079,13 @@ export default function ServiceRequestFormModal({
     if (field === "vehiclePlaca") {
       if (isGuest) {
         if (!trimmed) return "La placa del vehículo es obligatoria.";
-        if (/[^a-zA-Z0-9]/.test(trimmed)) {
-          return "No se admiten signos especiales en la placa.";
-        }
-        if (trimmed.length < 5 || trimmed.length > 7) {
-          return "La placa debe tener entre 5 y 7 caracteres.";
-        }
         const placaUpper = trimmed.toUpperCase();
+        if (!VEHICLE_PLACA_REGEX.test(placaUpper)) {
+          return "La placa debe estar en mayúsculas con formato ABC123 (carro) o ABC12D (moto).";
+        }
+        if (busyVehiclePlacas.has(placaUpper)) {
+          return "Este vehículo se encuentra actualmente en servicio.";
+        }
         const vehExistente = vehicles.find(
           v => (v.placa || "").trim().toUpperCase() === placaUpper
         );
@@ -2093,16 +2108,13 @@ export default function ServiceRequestFormModal({
 
     if (field === "vehicleAnio") {
       if (isGuest && trimmed) {
-        if (/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]/.test(trimmed)) {
-          return "No se permiten letras en este campo (solo números).";
-        }
-        if (/[^0-9]/.test(trimmed)) {
-          return "No se admiten signos especiales en este campo.";
+        if (!/^\d{4}$/.test(trimmed)) {
+          return "El año debe tener exactamente 4 dígitos numéricos.";
         }
         const anioNum = Number(trimmed);
         const maxAnio = new Date().getFullYear() + 1;
-        if (anioNum < 1900 || anioNum > maxAnio) {
-          return `El año debe estar entre 1900 y ${maxAnio}.`;
+        if (anioNum < 1980 || anioNum > maxAnio) {
+          return `El año debe estar entre 1980 y ${maxAnio}.`;
         }
       }
       return "";
@@ -2110,11 +2122,11 @@ export default function ServiceRequestFormModal({
 
     if (field === "vehicleColor") {
       if (isGuest && trimmed) {
-        if (/[0-9]/.test(trimmed)) {
-          return "No se permiten números en este campo (solo letras).";
+        if (trimmed.length < 3 || trimmed.length > 40) {
+          return "El color debe tener entre 3 y 40 caracteres.";
         }
-        if (/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/.test(trimmed)) {
-          return "No se admiten signos especiales en este campo.";
+        if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s/,-]+$/.test(trimmed)) {
+          return "El color solo debe contener letras (ej. Negro, Blanco).";
         }
       }
       return "";
@@ -2165,7 +2177,7 @@ export default function ServiceRequestFormModal({
   };
 
   const handleGuestDocumentChange = e => {
-    const query = e.target.value;
+    const query = String(e.target.value || "").slice(0, 10);
     const nextForm = {
       ...form,
       documento: query
@@ -2182,13 +2194,12 @@ export default function ServiceRequestFormModal({
       documento: docError
     }));
 
-    if (docError) {
+    const trimmed = query.trim();
+    if (!/^\d+$/.test(trimmed)) {
       setDocSuggestions([]);
       setShowDocSuggestions(false);
       return;
     }
-
-    const trimmed = query.trim();
     if (trimmed.length >= 2) {
       const matches = clients.filter(c => {
         const doc = String(c.documento || c.usuario?.documento || "").toLowerCase();
@@ -2230,7 +2241,12 @@ export default function ServiceRequestFormModal({
   };
 
   const updateField = (field, { uppercase = false } = {}) => event => {
-    const raw = event.target.value;
+    let raw = event.target.value;
+    if (isGuest && field === "clientPhone") {
+      raw = String(raw || "").slice(0, 10);
+    } else if (isGuest && field === "clientName") {
+      raw = String(raw || "").slice(0, 45);
+    }
     const value = uppercase ? raw.toUpperCase() : raw;
     const nextForm = {
       ...form,
@@ -2276,6 +2292,57 @@ export default function ServiceRequestFormModal({
       ...current,
       [field]: liveError
     }));
+  };
+
+  // Handlers de Datos Básicos del Vehículo en modo Invitado (idénticos al módulo Vehículo)
+  const isKnownVehicleBrand = Object.keys(VEHICLE_BRANDS_MODELS).includes(form.vehicleMarca);
+  const currentVehicleModels = isKnownVehicleBrand
+    ? VEHICLE_BRANDS_MODELS[form.vehicleMarca]
+    : [];
+
+  const handleGuestVehicleFieldValue = (field, val) => {
+    const nextForm = { ...form, [field]: val };
+    setForm(current => ({ ...current, [field]: val }));
+    setErrors(current => ({
+      ...current,
+      [field]: validarCampoEnTiempoReal(field, val, nextForm),
+    }));
+  };
+
+  const handleGuestVehicleMarcaChange = newMarca => {
+    const allowedModels = VEHICLE_BRANDS_MODELS[newMarca] || [];
+    const shouldResetModel =
+      form.vehicleModelo &&
+      allowedModels.length > 0 &&
+      !allowedModels.includes(form.vehicleModelo);
+    const nextModelo = shouldResetModel ? "" : form.vehicleModelo;
+    const nextForm = {
+      ...form,
+      vehicleMarca: newMarca,
+      vehicleModelo: nextModelo,
+    };
+    setForm(current => ({
+      ...current,
+      vehicleMarca: newMarca,
+      vehicleModelo: nextModelo,
+    }));
+    setErrors(current => ({
+      ...current,
+      vehicleMarca: validarCampoEnTiempoReal("vehicleMarca", newMarca, nextForm),
+      vehicleModelo: nextModelo
+        ? validarCampoEnTiempoReal("vehicleModelo", nextModelo, nextForm)
+        : "",
+    }));
+  };
+
+  const handleGuestVehiclePlacaChange = e => {
+    const val = e.target.value.replace(/[\s-]/g, "").toUpperCase().slice(0, 6);
+    handleGuestVehicleFieldValue("vehiclePlaca", val);
+  };
+
+  const handleGuestVehicleAnioChange = e => {
+    const val = e.target.value.replace(/[^\d]/g, "").slice(0, 4);
+    handleGuestVehicleFieldValue("vehicleAnio", val);
   };
 
   // Auto-fill Tipo de documento y Documento al seleccionar cliente
@@ -2492,82 +2559,29 @@ export default function ServiceRequestFormModal({
         }
       }
 
-      // 7. Marca del vehículo (alfanumérico y guion, sin código ni signos)
-      if (!form.vehicleMarca?.trim()) {
-        siguientesErrores.vehicleMarca = "La marca del vehículo es obligatoria.";
-      } else if (contieneCodigo(form.vehicleMarca)) {
-        siguientesErrores.vehicleMarca = "No se permite ingresar código en este campo.";
-      } else if (/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s-]/.test(form.vehicleMarca.trim())) {
-        siguientesErrores.vehicleMarca = "No se admiten signos especiales en este campo.";
-      }
+      // 7. Marca del vehículo (idéntico al módulo Vehículo)
+      const marcaErr = validarCampoEnTiempoReal("vehicleMarca", form.vehicleMarca, form);
+      if (marcaErr) siguientesErrores.vehicleMarca = marcaErr;
 
-      // 8. Modelo del vehículo (alfanumérico y guion, sin código ni signos)
-      if (!form.vehicleModelo?.trim()) {
-        siguientesErrores.vehicleModelo = "El modelo del vehículo es obligatorio.";
-      } else if (contieneCodigo(form.vehicleModelo)) {
-        siguientesErrores.vehicleModelo = "No se permite ingresar código en este campo.";
-      } else if (/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s-]/.test(form.vehicleModelo.trim())) {
-        siguientesErrores.vehicleModelo = "No se admiten signos especiales en este campo.";
-      }
+      // 8. Modelo del vehículo (idéntico al módulo Vehículo)
+      const modeloErr = validarCampoEnTiempoReal("vehicleModelo", form.vehicleModelo, form);
+      if (modeloErr) siguientesErrores.vehicleModelo = modeloErr;
 
-      // 9. Placa del vehículo (solo letras y números, sin signos especiales ni código)
-      if (!form.vehiclePlaca?.trim()) {
-        siguientesErrores.vehiclePlaca = "La placa del vehículo es obligatoria.";
-      } else if (contieneCodigo(form.vehiclePlaca)) {
-        siguientesErrores.vehiclePlaca = "No se permite ingresar código en la placa.";
-      } else if (/[^a-zA-Z0-9]/.test(form.vehiclePlaca.trim())) {
-        siguientesErrores.vehiclePlaca = "No se admiten signos especiales en la placa.";
-      } else if (form.vehiclePlaca.trim().length < 5 || form.vehiclePlaca.trim().length > 7) {
-        siguientesErrores.vehiclePlaca = "La placa debe tener entre 5 y 7 caracteres.";
-      } else {
-        const placaUpper = form.vehiclePlaca.trim().toUpperCase();
-        if (busyVehiclePlacas.has(placaUpper)) {
-          siguientesErrores.vehiclePlaca = "Este vehículo se encuentra actualmente en servicio.";
-        } else {
-          const vehExistente = vehicles.find(
-            v => (v.placa || "").trim().toUpperCase() === placaUpper
-          );
-          if (vehExistente) {
-            const ownerId = getVehicleClientId(vehExistente);
-            const currentClientId = String(form.clientId || getClientId(matchedClient) || "");
-            if (ownerId && (!currentClientId || ownerId !== currentClientId)) {
-              const dueno = clients.find(c => getClientId(c) === ownerId);
-              const nombreDueno = dueno ? getClientName(dueno) : "otro cliente registrado";
-              siguientesErrores.vehiclePlaca = `Esta placa ya está asociada a ${nombreDueno} y no puede ser utilizada por otro cliente.`;
-            }
-          }
-        }
-      }
+      // 9. Placa del vehículo (formato RUNT ABC123 / ABC12D + verificación de propietario y servicio activo)
+      const placaErr = validarCampoEnTiempoReal("vehiclePlaca", form.vehiclePlaca, form);
+      if (placaErr) siguientesErrores.vehiclePlaca = placaErr;
 
-      // 10. Año (opcional, solo números)
-      if (form.vehicleAnio) {
-        const anioStr = String(form.vehicleAnio).trim();
-        if (contieneCodigo(anioStr)) {
-          siguientesErrores.vehicleAnio = "No se permite ingresar código en este campo.";
-        } else if (/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]/.test(anioStr)) {
-          siguientesErrores.vehicleAnio = "No se permiten letras en este campo (solo números).";
-        } else if (/[^0-9]/.test(anioStr)) {
-          siguientesErrores.vehicleAnio = "No se admiten signos especiales en este campo.";
-        } else {
-          const anioNum = Number(anioStr);
-          const maxAnio = new Date().getFullYear() + 1;
-          if (anioNum < 1900 || anioNum > maxAnio) {
-            siguientesErrores.vehicleAnio = `El año debe estar entre 1900 y ${maxAnio}.`;
-          }
-        }
-      }
+      // 10. Año (4 dígitos entre 1980 y año actual + 1)
+      const anioErr = validarCampoEnTiempoReal("vehicleAnio", form.vehicleAnio, form);
+      if (anioErr) siguientesErrores.vehicleAnio = anioErr;
 
-      // 11. Color (opcional, solo letras)
-      if (form.vehicleColor?.trim()) {
-        const colorStr = form.vehicleColor.trim();
-        if (contieneCodigo(colorStr)) {
-          siguientesErrores.vehicleColor = "No se permite ingresar código en este campo.";
-        } else if (/[0-9]/.test(colorStr)) {
-          siguientesErrores.vehicleColor = "No se permiten números en este campo (solo letras).";
-        } else if (/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/.test(colorStr)) {
-          siguientesErrores.vehicleColor = "No se admiten signos especiales en este campo.";
-        }
-      }
+      // 11. Color (solo letras y separadores válidos)
+      const colorErr = validarCampoEnTiempoReal("vehicleColor", form.vehicleColor, form);
+      if (colorErr) siguientesErrores.vehicleColor = colorErr;
+
+      // 12. Tipo de vehículo
+      const tipoVehErr = validarCampoEnTiempoReal("vehicleTipoVehiculo", form.vehicleTipoVehiculo, form);
+      if (tipoVehErr) siguientesErrores.vehicleTipoVehiculo = tipoVehErr;
     } else {
       // Validaciones formulario estándar
       if (!form.clientId) {
@@ -2812,30 +2826,12 @@ export default function ServiceRequestFormModal({
     }
   };
 
-  const serviceTypes = [
-    "Transporte Ejecutivo",
-    "Servicio Empresarial",
-    "Servicio Día Completo",
-    "Traslado Aeropuerto"
-  ];
-
-  const priorities = ["Alta", "Media", "Baja", "Urgente"];
-
   const tipoDocumentoOptions = [
     { value: "", label: "Seleccionar tipo" },
     { value: "CC", label: "Cédula de Ciudadanía (CC)" },
     { value: "CE", label: "Cédula de Extranjería (CE)" },
-    { value: "TI", label: "Tarjeta de Identidad (TI)" },
     { value: "NIT", label: "NIT" },
     { value: "PASAPORTE", label: "Pasaporte" }
-  ];
-
-  const vehicleTypeOptions = [
-    { label: "Selecciona el tipo", value: "" },
-    { label: "Sedán", value: "Sedán" },
-    { label: "SUV", value: "SUV" },
-    { label: "Camioneta", value: "Camioneta" },
-    { label: "Hatchback", value: "Hatchback" }
   ];
 
   // Regla: si el cliente seleccionado no tiene vehículos o todos están en servicio
@@ -2904,13 +2900,12 @@ export default function ServiceRequestFormModal({
             </button>
             <div>
               <div className="flex items-center gap-2">
-                <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${
-                  readOnly
-                    ? "bg-blue-100 text-blue-800"
-                    : isGuest
+                <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${readOnly
+                  ? "bg-blue-100 text-blue-800"
+                  : isGuest
                     ? "bg-amber-100 text-amber-800"
                     : "bg-orange-100 text-orange-700"
-                }`}>
+                  }`}>
                   {readOnly ? (form.code || "Detalle") : isGuest ? "Cliente Invitado" : "Nuevo Registro"}
                 </span>
               </div>
@@ -2919,12 +2914,12 @@ export default function ServiceRequestFormModal({
                   {readOnly
                     ? (title || "Detalle de la Solicitud")
                     : isGuest ? (
-                    <>
-                      Registrar Nueva Solicitud<span className="font-extrabold">-Invitado</span>
-                    </>
-                  ) : (
-                    title
-                  )}
+                      <>
+                        Registrar Nueva Solicitud<span className="font-extrabold">-Invitado</span>
+                      </>
+                    ) : (
+                      title
+                    )}
                 </h1>
 
                 {/* Botón para alternar a Invitado solo si no es readOnly */}
@@ -2943,7 +2938,7 @@ export default function ServiceRequestFormModal({
                     <button
                       type="button"
                       onClick={() => cambiarModoInvitado(true)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#ff9a2f]/15 hover:bg-[#ff9a2f]/25 text-[#d97706] border border-[#ff9a2f]/30 transition shadow-2xs cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#F4A261]/15 hover:bg-[#F4A261]/25 text-[#d97706] border border-[#F4A261]/30 transition shadow-2xs cursor-pointer"
                       title="Abrir formulario para cliente invitado"
                     >
                       <UserIcon className="w-3.5 h-3.5" />
@@ -2966,7 +2961,7 @@ export default function ServiceRequestFormModal({
               {/* Card 1: Datos del Cliente (Invitado - Todos editables) */}
               <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                  <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                   <h2 className="text-base font-bold text-slate-800">Datos del Cliente</h2>
                 </div>
                 <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -3004,6 +2999,7 @@ export default function ServiceRequestFormModal({
                       name="documento"
                       label="DOCUMENTO"
                       type="text"
+                      maxLength={10}
                       value={form.documento}
                       onChange={handleGuestDocumentChange}
                       onBlur={handleFieldBlur("documento")}
@@ -3037,7 +3033,7 @@ export default function ServiceRequestFormModal({
                               >
                                 <div>
                                   <div className="flex items-center gap-2">
-                                    <span className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition">
+                                    <span className="text-xs font-bold text-slate-900 group-hover:text-[#F4A261] transition">
                                       {cName || "Cliente"}
                                     </span>
                                     <span className="text-[10px] px-1.5 py-0.5 rounded-md font-semibold bg-slate-100 text-slate-600">
@@ -3050,7 +3046,7 @@ export default function ServiceRequestFormModal({
                                     </span>
                                   )}
                                 </div>
-                                <span className="text-xs font-semibold text-orange-500 shrink-0 opacity-0 group-hover:opacity-100 transition">
+                                <span className="text-xs font-semibold text-[#F4A261] shrink-0 opacity-0 group-hover:opacity-100 transition">
                                   Seleccionar →
                                 </span>
                               </button>
@@ -3068,6 +3064,7 @@ export default function ServiceRequestFormModal({
                       name="clientName"
                       label="NOMBRE COMPLETO"
                       type="text"
+                      maxLength={45}
                       value={form.clientName}
                       onChange={updateField("clientName")}
                       onBlur={handleFieldBlur("clientName")}
@@ -3102,6 +3099,7 @@ export default function ServiceRequestFormModal({
                       name="clientPhone"
                       label="TELÉFONO"
                       type="tel"
+                      maxLength={10}
                       value={form.clientPhone}
                       onChange={updateField("clientPhone")}
                       onBlur={handleFieldBlur("clientPhone")}
@@ -3129,7 +3127,7 @@ export default function ServiceRequestFormModal({
               {/* Card 2: Datos Básicos del Vehículo (Campos del módulo Vehículo) */}
               <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                  <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                   <h2 className="text-base font-bold text-slate-800">Datos Básicos del Vehículo</h2>
                 </div>
                 <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -3153,13 +3151,12 @@ export default function ServiceRequestFormModal({
                             onClick={() => {
                               if (!busy) applyExistingVehicle(v);
                             }}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition border text-left ${
-                              busy
-                                ? "bg-slate-100 text-slate-400 border-slate-200 opacity-60 cursor-not-allowed"
-                                : form.vehiclePlaca === (v.placa || "").toUpperCase()
-                                  ? "bg-amber-500 text-white border-amber-600 shadow-2xs cursor-pointer"
-                                  : "bg-white text-slate-700 border-slate-300 hover:bg-amber-100 cursor-pointer"
-                            }`}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition border text-left ${busy
+                              ? "bg-slate-100 text-slate-400 border-slate-200 opacity-60 cursor-not-allowed"
+                              : form.vehiclePlaca === (v.placa || "").toUpperCase()
+                                ? "bg-amber-500 text-white border-amber-600 shadow-2xs cursor-pointer"
+                                : "bg-white text-slate-700 border-slate-300 hover:bg-amber-100 cursor-pointer"
+                              }`}
                             title={busy ? "Vehículo en servicio" : "Usar este vehículo"}
                           >
                             <span className="block">{v.placa} • {v.marca} {v.modelo}</span>
@@ -3176,100 +3173,106 @@ export default function ServiceRequestFormModal({
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4">
-                  {/* Marca */}
-                  <div ref={el => { fieldRefs.current.vehicleMarca = el; }}>
-                    <FormField
-                      id="sr-guest-marca"
-                      name="vehicleMarca"
-                      label="MARCA"
-                      type="text"
-                      value={form.vehicleMarca}
-                      onChange={updateField("vehicleMarca")}
-                      onBlur={handleFieldBlur("vehicleMarca")}
-                      placeholder="Ej. Toyota, Chevrolet, Mazda"
-                      error={errors.vehicleMarca}
-                      icon={<ArrowsIcon />}
-                      required
+                  {/* Tipo de vehículo (idéntico al módulo Vehículo) */}
+                  <div ref={el => { fieldRefs.current.vehicleTipoVehiculo = el; }}>
+                    <DynamicSelectField
+                      label="TIPO DE VEHÍCULO"
+                      value={form.vehicleTipoVehiculo}
+                      options={VEHICLE_TYPES}
+                      error={errors.vehicleTipoVehiculo}
+                      onChange={val => handleGuestVehicleFieldValue("vehicleTipoVehiculo", val)}
+                      onBlur={handleFieldBlur("vehicleTipoVehiculo")}
+                      placeholder="Selecciona o busca el tipo..."
+                      customPlaceholder="Escribe el tipo de vehículo (ej. Camioneta, Sedán)..."
+                      icon={<CarIcon />}
                     />
                   </div>
 
-                  {/* Modelo */}
-                  <div ref={el => { fieldRefs.current.vehicleModelo = el; }}>
-                    <FormField
-                      id="sr-guest-modelo"
-                      name="vehicleModelo"
-                      label="MODELO"
-                      type="text"
-                      value={form.vehicleModelo}
-                      onChange={updateField("vehicleModelo")}
-                      onBlur={handleFieldBlur("vehicleModelo")}
-                      placeholder="Ej. Corolla, Tracker, Mazda 3"
-                      error={errors.vehicleModelo}
-                      icon={<CarFrontIcon />}
-                      required
-                    />
-                  </div>
-
-                  {/* Placa */}
+                  {/* Placa (idéntico al módulo Vehículo) */}
                   <div ref={el => { fieldRefs.current.vehiclePlaca = el; }}>
                     <FormField
                       id="sr-guest-placa"
                       name="vehiclePlaca"
                       label="PLACA"
                       type="text"
+                      maxLength={6}
                       value={form.vehiclePlaca}
-                      onChange={updateField("vehiclePlaca", { uppercase: true })}
+                      onChange={handleGuestVehiclePlacaChange}
                       onBlur={handleFieldBlur("vehiclePlaca")}
-                      placeholder="Ej. ABC123"
+                      placeholder="Ej. ABC123 o ABC12D"
                       error={errors.vehiclePlaca}
                       icon={<PlateIcon />}
                       required
                     />
                   </div>
 
-                  {/* Año */}
+                  {/* Marca (idéntico al módulo Vehículo) */}
+                  <div ref={el => { fieldRefs.current.vehicleMarca = el; }}>
+                    <DynamicSelectField
+                      label="MARCA"
+                      required
+                      value={form.vehicleMarca}
+                      options={VEHICLE_BRAND_NAMES}
+                      error={errors.vehicleMarca}
+                      onChange={handleGuestVehicleMarcaChange}
+                      onBlur={handleFieldBlur("vehicleMarca")}
+                      placeholder="Selecciona o busca la marca..."
+                      customPlaceholder="Escribe la marca del vehículo..."
+                      icon={<ArrowsIcon />}
+                    />
+                  </div>
+
+                  {/* Modelo (idéntico al módulo Vehículo) */}
+                  <div ref={el => { fieldRefs.current.vehicleModelo = el; }}>
+                    <DynamicSelectField
+                      label="MODELO"
+                      required
+                      value={form.vehicleModelo}
+                      options={currentVehicleModels}
+                      forceManual={!isKnownVehicleBrand && Boolean(form.vehicleMarca)}
+                      error={errors.vehicleModelo}
+                      onChange={val => handleGuestVehicleFieldValue("vehicleModelo", val)}
+                      onBlur={handleFieldBlur("vehicleModelo")}
+                      placeholder={
+                        !form.vehicleMarca
+                          ? "Primero selecciona una marca"
+                          : "Selecciona o busca el modelo..."
+                      }
+                      customPlaceholder="Escribe el modelo o línea del vehículo..."
+                      icon={<CarFrontIcon />}
+                    />
+                  </div>
+
+                  {/* Año (idéntico al módulo Vehículo) */}
                   <div ref={el => { fieldRefs.current.vehicleAnio = el; }}>
                     <FormField
                       id="sr-guest-anio"
                       name="vehicleAnio"
                       label="AÑO"
                       type="number"
+                      min="1980"
+                      max={new Date().getFullYear() + 1}
                       value={form.vehicleAnio}
-                      onChange={updateField("vehicleAnio")}
+                      onChange={handleGuestVehicleAnioChange}
                       onBlur={handleFieldBlur("vehicleAnio")}
                       error={errors.vehicleAnio}
-                      placeholder="Ej. 2023"
+                      placeholder="Ej. 2024"
                       icon={<CalendarIcon />}
                     />
                   </div>
 
-                  {/* Color */}
+                  {/* Color (idéntico al módulo Vehículo) */}
                   <div ref={el => { fieldRefs.current.vehicleColor = el; }}>
-                    <FormField
-                      id="sr-guest-color"
-                      name="vehicleColor"
+                    <DynamicSelectField
                       label="COLOR"
-                      type="text"
                       value={form.vehicleColor}
-                      onChange={updateField("vehicleColor")}
-                      onBlur={handleFieldBlur("vehicleColor")}
+                      options={VEHICLE_COLORS}
                       error={errors.vehicleColor}
-                      placeholder="Ej. Blanco, Gris, Negro"
+                      onChange={val => handleGuestVehicleFieldValue("vehicleColor", val)}
+                      onBlur={handleFieldBlur("vehicleColor")}
+                      placeholder="Selecciona o busca el color..."
+                      customPlaceholder="Escribe el color (ej. Blanco perlado)..."
                       icon={<ColorIcon />}
-                    />
-                  </div>
-
-                  {/* Tipo de vehículo */}
-                  <div ref={el => { fieldRefs.current.vehicleTipoVehiculo = el; }}>
-                    <FormField
-                      id="sr-guest-tipoVehiculo"
-                      name="vehicleTipoVehiculo"
-                      label="TIPO DE VEHÍCULO"
-                      type="select"
-                      value={form.vehicleTipoVehiculo}
-                      onChange={updateField("vehicleTipoVehiculo")}
-                      options={vehicleTypeOptions}
-                      icon={<CarIcon />}
                     />
                   </div>
                 </div>
@@ -3278,7 +3281,7 @@ export default function ServiceRequestFormModal({
               {/* Card 3: Asignación del Servicio */}
               <div className="col-span-1 lg:col-span-2 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                  <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                   <h2 className="text-base font-bold text-slate-800">Asignación del Servicio</h2>
                 </div>
                 <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -3311,7 +3314,7 @@ export default function ServiceRequestFormModal({
               {/* Card 4: Detalles y Ruta del Servicio */}
               <div className="col-span-1 lg:col-span-2 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                  <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                   <h2 className="text-base font-bold text-slate-800">Detalles y Ruta del Servicio</h2>
                 </div>
                 <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -3380,7 +3383,7 @@ export default function ServiceRequestFormModal({
               {/* Card 1: Datos del Cliente */}
               <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                  <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                   <h2 className="text-base font-bold text-slate-800">Datos del Cliente</h2>
                 </div>
                 <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -3467,7 +3470,7 @@ export default function ServiceRequestFormModal({
               {/* Card 2: Asignación del Servicio */}
               <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                  <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                   <h2 className="text-base font-bold text-slate-800">Asignación del Servicio</h2>
                 </div>
                 <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -3542,7 +3545,7 @@ export default function ServiceRequestFormModal({
               {/* Card 3: Detalles y Ruta del Servicio */}
               <div className="col-span-1 lg:col-span-2 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                  <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                   <h2 className="text-base font-bold text-slate-800">Detalles y Ruta del Servicio</h2>
                 </div>
                 <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -3622,7 +3625,7 @@ export default function ServiceRequestFormModal({
               {readOnly && ((form.fotosIniciales && form.fotosIniciales.length > 0) || (form.fotosEntrega && form.fotosEntrega.length > 0) || (form.imagenesServicio && form.imagenesServicio.length > 0)) && (
                 <div className="col-span-1 lg:col-span-2 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs space-y-6">
                   <div className="flex items-center gap-2 mb-1">
-                    <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                    <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                     <h2 className="text-base font-bold text-slate-800">Fotografías del Vehículo (Inspección y Entrega)</h2>
                   </div>
                   <p className="text-xs text-slate-500 -mt-4 ml-3.5">
@@ -3668,7 +3671,7 @@ export default function ServiceRequestFormModal({
                   {form.fotosEntrega && form.fotosEntrega.length > 0 && (
                     <div>
                       <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-orange-500 inline-block"></span>
+                        <span className="w-2 h-2 rounded-full bg-[#F4A261] inline-block"></span>
                         Fotos de Entrega del Vehículo (Punto de Llegada)
                       </h3>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
@@ -3701,37 +3704,37 @@ export default function ServiceRequestFormModal({
 
                   {/* Otras imágenes del servicio si no estuvieran en iniciales ni entrega */}
                   {(!form.fotosIniciales || form.fotosIniciales.length === 0) &&
-                   (!form.fotosEntrega || form.fotosEntrega.length === 0) &&
-                   form.imagenesServicio && form.imagenesServicio.length > 0 && (
-                    <div>
-                      <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-blue-500 inline-block"></span>
-                        Fotos registradas del servicio
-                      </h3>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                        {form.imagenesServicio.map((url, idx) => (
-                          <div
-                            key={`foto-srv-${idx}`}
-                            onClick={() => window.open(url, '_blank')}
-                            className="group relative aspect-4/3 rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 cursor-pointer shadow-xs hover:shadow-md transition"
-                            title="Clic para ver en tamaño completo"
-                          >
-                            <img
-                              src={url}
-                              alt={`Servicio ${idx + 1}`}
-                              className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                              loading="lazy"
-                            />
-                            <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-                              <span className="bg-black/60 text-white text-[11px] px-2.5 py-1 rounded-full font-medium backdrop-blur-xs flex items-center gap-1">
-                                Ampliar
-                              </span>
+                    (!form.fotosEntrega || form.fotosEntrega.length === 0) &&
+                    form.imagenesServicio && form.imagenesServicio.length > 0 && (
+                      <div>
+                        <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-blue-500 inline-block"></span>
+                          Fotos registradas del servicio
+                        </h3>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                          {form.imagenesServicio.map((url, idx) => (
+                            <div
+                              key={`foto-srv-${idx}`}
+                              onClick={() => window.open(url, '_blank')}
+                              className="group relative aspect-4/3 rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 cursor-pointer shadow-xs hover:shadow-md transition"
+                              title="Clic para ver en tamaño completo"
+                            >
+                              <img
+                                src={url}
+                                alt={`Servicio ${idx + 1}`}
+                                className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                                loading="lazy"
+                              />
+                              <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                                <span className="bg-black/60 text-white text-[11px] px-2.5 py-1 rounded-full font-medium backdrop-blur-xs flex items-center gap-1">
+                                  Ampliar
+                                </span>
+                              </div>
                             </div>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
                 </div>
               )}
 
@@ -3739,7 +3742,7 @@ export default function ServiceRequestFormModal({
               {readOnly && (
                 <div className="col-span-1 lg:col-span-2 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
                   <div className="flex items-center gap-2 mb-1">
-                    <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+                    <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
                     <h2 className="text-base font-bold text-slate-800">Tiempos y Estado del Servicio</h2>
                   </div>
                   <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -3800,11 +3803,10 @@ export default function ServiceRequestFormModal({
               <button
                 type="submit"
                 disabled={submitting || sameAddressRealtime}
-                className={`px-8 h-12 rounded-xl border-0 text-white text-sm font-bold transition flex items-center gap-2 cursor-pointer shadow-md ${
-                  submitting || sameAddressRealtime
-                    ? "bg-slate-400 cursor-not-allowed"
-                    : "bg-[#ff9a2f] hover:bg-[#f08c23] shadow-[0_4px_14px_rgba(255,154,47,0.35)]"
-                }`}
+                className={`px-8 h-12 rounded-xl border-0 text-white text-sm font-bold transition flex items-center gap-2 cursor-pointer shadow-md ${submitting || sameAddressRealtime
+                  ? "bg-slate-400 cursor-not-allowed"
+                  : "bg-[#F4A261] hover:bg-[#f08c23] shadow-[0_4px_14px_rgba(244, 162, 97,0.35)]"
+                  }`}
               >
                 {submitting ? (
                   <svg className="animate-spin w-5 h-5 text-white" fill="none" viewBox="0 0 24 24">
@@ -3888,7 +3890,7 @@ export default function ServiceRequestFormModal({
                     <button
                       type="button"
                       onClick={() => cambiarModoInvitado(true)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#ff9a2f]/15 hover:bg-[#ff9a2f]/25 text-[#d97706] border border-[#ff9a2f]/30 transition cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#F4A261]/15 hover:bg-[#F4A261]/25 text-[#d97706] border border-[#F4A261]/30 transition cursor-pointer"
                     >
                       <UserIcon className="w-3 h-3" />
                       Invitado
@@ -3909,7 +3911,7 @@ export default function ServiceRequestFormModal({
         <div className="mc-modal-body" style={{ padding: "16px 28px 24px" }}>
           {isGuest ? (
             /* Modal - Modo Invitado */
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "16px 14px" }}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-[14px] gap-y-4">
               <div ref={el => { fieldRefs.current.tipoDocumento = el; }}>
                 <FormField
                   id="sr-modal-guest-tipoDocumento"
@@ -3937,6 +3939,7 @@ export default function ServiceRequestFormModal({
                   name="documento"
                   label="Documento"
                   type="text"
+                  maxLength={10}
                   value={form.documento}
                   onChange={handleGuestDocumentChange}
                   onBlur={handleFieldBlur("documento")}
@@ -3970,7 +3973,7 @@ export default function ServiceRequestFormModal({
                           >
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition">
+                                <span className="text-xs font-bold text-slate-900 group-hover:text-[#F4A261] transition">
                                   {cName || "Cliente"}
                                 </span>
                                 <span className="text-[10px] px-1.5 py-0.5 rounded-md font-semibold bg-slate-100 text-slate-600">
@@ -3983,7 +3986,7 @@ export default function ServiceRequestFormModal({
                                 </span>
                               )}
                             </div>
-                            <span className="text-xs font-semibold text-orange-500 shrink-0 opacity-0 group-hover:opacity-100 transition">
+                            <span className="text-xs font-semibold text-[#F4A261] shrink-0 opacity-0 group-hover:opacity-100 transition">
                               Seleccionar →
                             </span>
                           </button>
@@ -4000,6 +4003,7 @@ export default function ServiceRequestFormModal({
                   name="clientName"
                   label="Nombre completo"
                   type="text"
+                  maxLength={45}
                   value={form.clientName}
                   onChange={updateField("clientName")}
                   onBlur={handleFieldBlur("clientName")}
@@ -4032,6 +4036,7 @@ export default function ServiceRequestFormModal({
                   name="clientPhone"
                   label="Teléfono"
                   type="tel"
+                  maxLength={10}
                   value={form.clientPhone}
                   onChange={updateField("clientPhone")}
                   onBlur={handleFieldBlur("clientPhone")}
@@ -4067,11 +4072,10 @@ export default function ServiceRequestFormModal({
                         key={getVehicleId(v)}
                         type="button"
                         onClick={() => applyExistingVehicle(v)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${
-                          form.vehiclePlaca === (v.placa || "").toUpperCase()
-                            ? "bg-amber-500 text-white border-amber-600 shadow-2xs"
-                            : "bg-white text-slate-700 border-slate-300 hover:bg-amber-100"
-                        }`}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${form.vehiclePlaca === (v.placa || "").toUpperCase()
+                          ? "bg-amber-500 text-white border-amber-600 shadow-2xs"
+                          : "bg-white text-slate-700 border-slate-300 hover:bg-amber-100"
+                          }`}
                         title="Usar este vehículo"
                       >
                         {v.placa} • {v.marca} {v.modelo}
@@ -4081,36 +4085,18 @@ export default function ServiceRequestFormModal({
                 </div>
               )}
 
-              {/* Datos del vehículo */}
-              <div ref={el => { fieldRefs.current.vehicleMarca = el; }}>
-                <FormField
-                  id="sr-modal-guest-marca"
-                  name="vehicleMarca"
-                  label="Marca"
-                  type="text"
-                  value={form.vehicleMarca}
-                  onChange={updateField("vehicleMarca")}
-                  onBlur={handleFieldBlur("vehicleMarca")}
-                  placeholder="Ej. Toyota, Chevrolet, Mazda"
-                  error={errors.vehicleMarca}
-                  icon={<ArrowsIcon />}
-                  required
-                />
-              </div>
-
-              <div ref={el => { fieldRefs.current.vehicleModelo = el; }}>
-                <FormField
-                  id="sr-modal-guest-modelo"
-                  name="vehicleModelo"
-                  label="Modelo"
-                  type="text"
-                  value={form.vehicleModelo}
-                  onChange={updateField("vehicleModelo")}
-                  onBlur={handleFieldBlur("vehicleModelo")}
-                  placeholder="Ej. Corolla, Tracker, Mazda 3"
-                  error={errors.vehicleModelo}
-                  icon={<CarFrontIcon />}
-                  required
+              {/* Datos del vehículo (idénticos al módulo Vehículo) */}
+              <div ref={el => { fieldRefs.current.vehicleTipoVehiculo = el; }}>
+                <DynamicSelectField
+                  label="TIPO DE VEHÍCULO"
+                  value={form.vehicleTipoVehiculo}
+                  options={VEHICLE_TYPES}
+                  error={errors.vehicleTipoVehiculo}
+                  onChange={val => handleGuestVehicleFieldValue("vehicleTipoVehiculo", val)}
+                  onBlur={handleFieldBlur("vehicleTipoVehiculo")}
+                  placeholder="Selecciona o busca el tipo..."
+                  customPlaceholder="Escribe el tipo de vehículo (ej. Camioneta, Sedán)..."
+                  icon={<CarIcon />}
                 />
               </div>
 
@@ -4118,15 +4104,51 @@ export default function ServiceRequestFormModal({
                 <FormField
                   id="sr-modal-guest-placa"
                   name="vehiclePlaca"
-                  label="Placa"
+                  label="PLACA"
                   type="text"
+                  maxLength={6}
                   value={form.vehiclePlaca}
-                  onChange={updateField("vehiclePlaca", { uppercase: true })}
+                  onChange={handleGuestVehiclePlacaChange}
                   onBlur={handleFieldBlur("vehiclePlaca")}
-                  placeholder="Ej. ABC123"
+                  placeholder="Ej. ABC123 o ABC12D"
                   error={errors.vehiclePlaca}
                   icon={<PlateIcon />}
                   required
+                />
+              </div>
+
+              <div ref={el => { fieldRefs.current.vehicleMarca = el; }}>
+                <DynamicSelectField
+                  label="MARCA"
+                  required
+                  value={form.vehicleMarca}
+                  options={VEHICLE_BRAND_NAMES}
+                  error={errors.vehicleMarca}
+                  onChange={handleGuestVehicleMarcaChange}
+                  onBlur={handleFieldBlur("vehicleMarca")}
+                  placeholder="Selecciona o busca la marca..."
+                  customPlaceholder="Escribe la marca del vehículo..."
+                  icon={<ArrowsIcon />}
+                />
+              </div>
+
+              <div ref={el => { fieldRefs.current.vehicleModelo = el; }}>
+                <DynamicSelectField
+                  label="MODELO"
+                  required
+                  value={form.vehicleModelo}
+                  options={currentVehicleModels}
+                  forceManual={!isKnownVehicleBrand && Boolean(form.vehicleMarca)}
+                  error={errors.vehicleModelo}
+                  onChange={val => handleGuestVehicleFieldValue("vehicleModelo", val)}
+                  onBlur={handleFieldBlur("vehicleModelo")}
+                  placeholder={
+                    !form.vehicleMarca
+                      ? "Primero selecciona una marca"
+                      : "Selecciona o busca el modelo..."
+                  }
+                  customPlaceholder="Escribe el modelo o línea del vehículo..."
+                  icon={<CarFrontIcon />}
                 />
               </div>
 
@@ -4134,42 +4156,30 @@ export default function ServiceRequestFormModal({
                 <FormField
                   id="sr-modal-guest-anio"
                   name="vehicleAnio"
-                  label="Año"
+                  label="AÑO"
                   type="number"
+                  min="1980"
+                  max={new Date().getFullYear() + 1}
                   value={form.vehicleAnio}
-                  onChange={updateField("vehicleAnio")}
+                  onChange={handleGuestVehicleAnioChange}
                   onBlur={handleFieldBlur("vehicleAnio")}
                   error={errors.vehicleAnio}
-                  placeholder="Ej. 2023"
+                  placeholder="Ej. 2024"
                   icon={<CalendarIcon />}
                 />
               </div>
 
               <div ref={el => { fieldRefs.current.vehicleColor = el; }}>
-                <FormField
-                  id="sr-modal-guest-color"
-                  name="vehicleColor"
-                  label="Color"
-                  type="text"
+                <DynamicSelectField
+                  label="COLOR"
                   value={form.vehicleColor}
-                  onChange={updateField("vehicleColor")}
-                  onBlur={handleFieldBlur("vehicleColor")}
+                  options={VEHICLE_COLORS}
                   error={errors.vehicleColor}
-                  placeholder="Ej. Blanco, Gris, Negro"
+                  onChange={val => handleGuestVehicleFieldValue("vehicleColor", val)}
+                  onBlur={handleFieldBlur("vehicleColor")}
+                  placeholder="Selecciona o busca el color..."
+                  customPlaceholder="Escribe el color (ej. Blanco perlado)..."
                   icon={<ColorIcon />}
-                />
-              </div>
-
-              <div ref={el => { fieldRefs.current.vehicleTipoVehiculo = el; }}>
-                <FormField
-                  id="sr-modal-guest-tipoVehiculo"
-                  name="vehicleTipoVehiculo"
-                  label="Tipo de vehículo"
-                  type="select"
-                  value={form.vehicleTipoVehiculo}
-                  onChange={updateField("vehicleTipoVehiculo")}
-                  options={vehicleTypeOptions}
-                  icon={<CarIcon />}
                 />
               </div>
 
@@ -4246,7 +4256,7 @@ export default function ServiceRequestFormModal({
             </div>
           ) : (
             /* Modal - Modo Estándar */
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "16px 14px" }}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-[14px] gap-y-4">
               {/* 1. Tipo de documento */}
               <div ref={el => { fieldRefs.current.tipoDocumento = el; }}>
                 <FormField
@@ -4459,52 +4469,52 @@ export default function ServiceRequestFormModal({
                     readOnly
                   />
 
-              {/* Fotos del Vehículo (Inspección y Entrega) en Modal */}
-              {readOnly && ((form.fotosIniciales && form.fotosIniciales.length > 0) || (form.fotosEntrega && form.fotosEntrega.length > 0) || (form.imagenesServicio && form.imagenesServicio.length > 0)) && (
-                <div style={{ gridColumn: "1 / -1", marginTop: 8 }} className="space-y-4">
-                  <div style={{ color: "#334155", fontSize: 14, fontWeight: 700 }}>
-                    Fotografías del Vehículo (Inspección y Entrega)
-                  </div>
-                  {form.fotosIniciales && form.fotosIniciales.length > 0 && (
-                    <div>
-                      <div style={{ color: "#059669", fontSize: 12, fontWeight: 700, marginBottom: 8, textTransform: "uppercase" }}>
-                        Inspección Inicial (Punto de Recogida)
+                  {/* Fotos del Vehículo (Inspección y Entrega) en Modal */}
+                  {readOnly && ((form.fotosIniciales && form.fotosIniciales.length > 0) || (form.fotosEntrega && form.fotosEntrega.length > 0) || (form.imagenesServicio && form.imagenesServicio.length > 0)) && (
+                    <div style={{ gridColumn: "1 / -1", marginTop: 8 }} className="space-y-4">
+                      <div style={{ color: "#334155", fontSize: 14, fontWeight: 700 }}>
+                        Fotografías del Vehículo (Inspección y Entrega)
                       </div>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: 8 }}>
-                        {form.fotosIniciales.map((url, idx) => (
-                          <div
-                            key={`modal-ini-${idx}`}
-                            onClick={() => window.open(url, '_blank')}
-                            style={{ position: "relative", height: 80, borderRadius: 12, overflow: "hidden", border: "1px solid #e2e8f0", cursor: "pointer" }}
-                            title="Clic para ver en tamaño completo"
-                          >
-                            <img src={url} alt={`Inicial ${idx + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      {form.fotosIniciales && form.fotosIniciales.length > 0 && (
+                        <div>
+                          <div style={{ color: "#059669", fontSize: 12, fontWeight: 700, marginBottom: 8, textTransform: "uppercase" }}>
+                            Inspección Inicial (Punto de Recogida)
                           </div>
-                        ))}
-                      </div>
+                          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: 8 }}>
+                            {form.fotosIniciales.map((url, idx) => (
+                              <div
+                                key={`modal-ini-${idx}`}
+                                onClick={() => window.open(url, '_blank')}
+                                style={{ position: "relative", height: 80, borderRadius: 12, overflow: "hidden", border: "1px solid #e2e8f0", cursor: "pointer" }}
+                                title="Clic para ver en tamaño completo"
+                              >
+                                <img src={url} alt={`Inicial ${idx + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {form.fotosEntrega && form.fotosEntrega.length > 0 && (
+                        <div style={{ marginTop: 12 }}>
+                          <div style={{ color: "#E76F51", fontSize: 12, fontWeight: 700, marginBottom: 8, textTransform: "uppercase" }}>
+                            Entrega del Vehículo (Punto de Llegada)
+                          </div>
+                          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: 8 }}>
+                            {form.fotosEntrega.map((url, idx) => (
+                              <div
+                                key={`modal-ent-${idx}`}
+                                onClick={() => window.open(url, '_blank')}
+                                style={{ position: "relative", height: 80, borderRadius: 12, overflow: "hidden", border: "1px solid #e2e8f0", cursor: "pointer" }}
+                                title="Clic para ver en tamaño completo"
+                              >
+                                <img src={url} alt={`Entrega ${idx + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
-                  {form.fotosEntrega && form.fotosEntrega.length > 0 && (
-                    <div style={{ marginTop: 12 }}>
-                      <div style={{ color: "#ea580c", fontSize: 12, fontWeight: 700, marginBottom: 8, textTransform: "uppercase" }}>
-                        Entrega del Vehículo (Punto de Llegada)
-                      </div>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: 8 }}>
-                        {form.fotosEntrega.map((url, idx) => (
-                          <div
-                            key={`modal-ent-${idx}`}
-                            onClick={() => window.open(url, '_blank')}
-                            style={{ position: "relative", height: 80, borderRadius: 12, overflow: "hidden", border: "1px solid #e2e8f0", cursor: "pointer" }}
-                            title="Clic para ver en tamaño completo"
-                          >
-                            <img src={url} alt={`Entrega ${idx + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
 
                   <FormField
                     id="sr-modal-fechaFin"

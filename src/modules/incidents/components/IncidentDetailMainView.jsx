@@ -203,10 +203,24 @@ export default function IncidentDetailMainView({
   const [rutaNuevaCalculada, setRutaNuevaCalculada] = useState(null);
   const [puntosRuta, setPuntosRuta] = useState(null);
 
-  // Validación de tipo de cambio de ruta
+  // Extraer nueva dirección desde la descripción si vino desde la app móvil con cambio de ruta
+  const destinoDesdeDescripcion = (() => {
+    const desc = String(incident?.descripcion || incident?.description || "");
+    const match = desc.match(/\[NUEVA DIRECCI[ÓO]N\s*\/\s*DESTINO\]:\s*(.+)/i);
+    return match && match[1] ? match[1].trim() : "";
+  })();
+
+  const destinoNuevaRuta =
+    incident?.rutaNueva?.destino ||
+    incident?.nuevoDestino ||
+    destinoDesdeDescripcion ||
+    "";
+
+  // Validación de tipo de cambio de ruta (incluye incidentes de otro tipo que activaron cambio de ruta)
   const esCambioDeRuta =
     incident?.tipoOriginal === "CAMBIO_RUTA" ||
-    (incident?.tipo && incident.tipo.toLowerCase().includes("cambio de ruta"));
+    (incident?.tipo && incident.tipo.toLowerCase().includes("cambio de ruta")) ||
+    Boolean(destinoNuevaRuta);
 
   // Para cambio de ruta, priorizar siempre la ruta inicial (vieja) guardada en la novedad
   const origenServicio =
@@ -225,10 +239,6 @@ export default function IncidentDetailMainView({
     incident?.ubicacionTexto ||
     incident?.ubicacion?.direccion ||
     origenServicio;
-  const destinoNuevaRuta =
-    incident?.rutaNueva?.destino ||
-    incident?.nuevoDestino ||
-    "";
 
   // Calcular ruta vieja y nueva ruta (si es cambio de ruta)
   useEffect(() => {
@@ -418,7 +428,7 @@ export default function IncidentDetailMainView({
         {/* ── CARD 1: Datos del Conductor ── */}
         <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
           <div className="flex items-center gap-2 mb-1">
-            <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+            <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
             <h2 className="text-base font-bold text-slate-800">Datos del Conductor</h2>
           </div>
           <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -456,7 +466,7 @@ export default function IncidentDetailMainView({
         {/* ── CARD 2: Datos del Cliente ── */}
         <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
           <div className="flex items-center gap-2 mb-1">
-            <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+            <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
             <h2 className="text-base font-bold text-slate-800">Datos del Cliente</h2>
           </div>
           <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -494,7 +504,7 @@ export default function IncidentDetailMainView({
         {/* ── CARD 3: Datos de la Novedad (Span completo de 2 columnas) ── */}
         <div className="col-span-1 lg:col-span-2 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
           <div className="flex items-center gap-2 mb-1">
-            <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+            <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
             <h2 className="text-base font-bold text-slate-800">Datos de la Novedad</h2>
           </div>
           <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -556,9 +566,9 @@ export default function IncidentDetailMainView({
           </div>
 
           <div className="mt-2">
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
               DESCRIPCIÓN DEL INCIDENTE
-            </label>
+            </span>
             <div className="w-full p-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-sm font-medium leading-relaxed select-all">
               {incident?.descripcion || "Sin descripción adicional."}
             </div>
@@ -568,7 +578,7 @@ export default function IncidentDetailMainView({
         {/* ── CARD 4: Ruta (Izquierda - Mapa Cuadrado estilo Trazabilidad) ── */}
         <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs flex flex-col">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+            <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
             <h2 className="text-base font-bold text-slate-800">Ruta</h2>
           </div>
 
@@ -639,7 +649,7 @@ export default function IncidentDetailMainView({
                 <>
                   <Polyline
                     positions={rutaNuevaCoordenadas}
-                    pathOptions={{ color: "#f97316", weight: 5, opacity: 0.9, dashArray: "8, 8", lineCap: "round" }}
+                    pathOptions={{ color: "#F4A261", weight: 5, opacity: 0.9, dashArray: "8, 8", lineCap: "round" }}
                   />
                   <CircleMarker
                     center={rutaNuevaCoordenadas[rutaNuevaCoordenadas.length - 1]}
@@ -647,7 +657,7 @@ export default function IncidentDetailMainView({
                     pathOptions={{
                       color: "#ffffff",
                       weight: 3,
-                      fillColor: "#ea580c",
+                      fillColor: "#E76F51",
                       fillOpacity: 1,
                     }}
                   >
@@ -691,7 +701,7 @@ export default function IncidentDetailMainView({
           {/* CARD FOTOS DE EVIDENCIA */}
           <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+              <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
               <h2 className="text-base font-bold text-slate-800">Fotos de Evidencia</h2>
             </div>
 
@@ -728,7 +738,7 @@ export default function IncidentDetailMainView({
           {/* CARD DESCRIPCIÓN DE LA SOLUCIÓN DE LA NOVEDAD */}
           <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs flex flex-col">
             <div className="flex items-center gap-2 mb-1">
-              <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+              <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
               <h2 className="text-base font-bold text-slate-800">Descripción de la solución de la novedad.</h2>
             </div>
             <p className="text-xs text-slate-500 mb-5 ml-3.5">
@@ -804,7 +814,7 @@ export default function IncidentDetailMainView({
                   className={`w-full p-3.5 rounded-xl border text-xs sm:text-sm text-slate-800 outline-none transition resize-y font-medium ${
                     errorNotes
                       ? "border-red-500 bg-red-50/40 focus:ring-4 focus:ring-red-100"
-                      : "border-slate-200 bg-white focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                      : "border-slate-200 bg-white focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100"
                   }`}
                 />
                 {errorNotes && (

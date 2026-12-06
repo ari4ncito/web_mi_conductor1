@@ -16,14 +16,14 @@ const colors = {
   text: '#111111',
   textMuted: '#667085',
   border: 'rgba(27, 46, 61, 0.08)',
-  accent: '#ff9a2f',
+  accent: '#F4A261',
   success: '#2cc04f',
 }
 
 const statusConfig = {
-  'Pendiente': { color: '#f97316', bg: '#fff7ed', dot: '#f97316' },
-  'En Proceso': { color: '#2563eb', bg: '#eff6ff', dot: '#2563eb' },
-  'Completado': { color: '#16a34a', bg: '#f0fdf4', dot: '#16a34a' },
+  'Pendiente': { color: '#c26a27', bg: 'rgba(244, 162, 97, 0.16)', dot: '#F4A261' },
+  'En Proceso': { color: '#1B768E', bg: 'rgba(27, 118, 142, 0.12)', dot: '#1B768E' },
+  'Completado': { color: '#012538', bg: 'rgba(1, 37, 56, 0.09)', dot: '#012538' },
   'Cancelado': { color: '#dc2626', bg: '#fef2f2', dot: '#dc2626' },
 };
 
@@ -60,23 +60,7 @@ function OrangeButton() {
   return (
     <Link
       to="/service-requests/register"
-      style={{
-        height: 36,
-        borderRadius: 10,
-        border: 'none',
-        background: colors.accent,
-        color: '#111111',
-        padding: '0 16px',
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 8,
-        fontSize: 13,
-        fontWeight: 500,
-        textDecoration: 'none',
-        boxShadow: '0 4px 10px rgba(255, 154, 47, 0.25)',
-        cursor: 'pointer',
-      }}
+      className="mc-btn-create"
     >
       <PlusIcon />
       Registrar Solicitud
@@ -112,6 +96,9 @@ function SearchPill({ value, onChange }) {
       </span>
 
       <input
+        id="sr-search-input"
+        name="searchRequest"
+        aria-label="Buscar solicitud"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Buscar solicitud..."
@@ -216,6 +203,9 @@ export default function ServiceRequestsPage({
 
             <div style={{ position: 'relative', minWidth: 160 }}>
               <select
+                id="sr-filter-status"
+                name="filterStatus"
+                aria-label="Filtrar solicitudes por estado"
                 value={filterStatus}
                 onChange={(e) => {
                   onFilterStatusChange(e.target.value);

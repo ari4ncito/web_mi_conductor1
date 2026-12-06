@@ -1,16 +1,20 @@
+import {
+  buildStyledXlsxBlob,
+  triggerDownload,
+} from "../../serviceRequests/services/exportServiceRequestsExcel.js";
+
 /**
  * Genera y descarga un reporte en formato Excel (.xlsx) con el listado
- * filtrado o total de clientes de Mi Conductor.
+ * filtrado o total de clientes de Mi Conductor, usando el diseño corporativo
+ * idéntico al módulo de Solicitud.
  *
  * @param {Array} clients - Listado de clientes a exportar
  * @param {string} [filename] - Nombre del archivo a descargar
  */
-export async function exportClientsExcel(clients = [], filename = "Reporte_Clientes_MiConductor.xlsx") {
+export async function exportClientsExcel(clients = [], filename) {
   if (!clients || clients.length === 0) {
     throw new Error("No hay clientes para exportar.");
   }
-
-  const XLSX = await import("xlsx");
 
   const dataRows = clients.map((c, index) => {
     const usuario = c?.usuario || {};
@@ -39,7 +43,7 @@ export async function exportClientsExcel(clients = [], filename = "Reporte_Clien
       : "No disponible";
 
     return {
-      "N°": index + 1,
+      "#": index + 1,
       "Tipo de documento": tipoDoc,
       "Número de documento": numDoc,
       "Nombre completo": nombreCompleto,
@@ -53,26 +57,29 @@ export async function exportClientsExcel(clients = [], filename = "Reporte_Clien
     };
   });
 
-  const worksheet = XLSX.utils.json_to_sheet(dataRows);
+  const centeredKeys = new Set([
+    "#",
+    "Tipo de documento",
+    "Número de documento",
+    "Teléfono",
+    "Vehículos registrados",
+    "Servicios solicitados",
+    "Estado",
+    "Fecha de registro",
+  ]);
 
-  worksheet["!cols"] = [
-    { wch: 6 },  // N°
-    { wch: 18 }, // Tipo doc
-    { wch: 22 }, // Num doc
-    { wch: 30 }, // Nombre
-    { wch: 32 }, // Correo
-    { wch: 18 }, // Teléfono
-    { wch: 26 }, // Dirección
-    { wch: 22 }, // Vehículos
-    { wch: 22 }, // Servicios
-    { wch: 14 }, // Estado
-    { wch: 18 }, // Fecha
-  ];
+  const today = new Date();
+  const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "Clientes");
+  const blob = buildStyledXlsxBlob({
+    sheetName: "Clientes",
+    title: "Mi conductor",
+    subtitle: "Reporte de Clientes",
+    rows: dataRows,
+    centeredKeys,
+  });
 
-  XLSX.writeFile(workbook, filename);
+  triggerDownload(blob, filename || `Clientes_MiConductor_${dateStr}.xlsx`);
 }
 
 export default exportClientsExcel;

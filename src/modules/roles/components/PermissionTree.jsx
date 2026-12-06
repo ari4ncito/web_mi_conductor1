@@ -1,5 +1,6 @@
+/* eslint-disable react-refresh/only-export-components */
 // modules/roles/components/PermissionTree.jsx
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import permisoService from '../services/permisoService.js';
 
 export const MODULES = [
@@ -182,7 +183,7 @@ export function mapearCodigoPermiso(codigoRaw) {
   const [accion, moduloRaw] = partes;
   const modulo = moduloRaw === 'vehículos' ? 'vehiculos' : moduloRaw;
 
-  let frontendModulo = null;
+  let frontendModulo;
   let frontendRecurso = modulo;
 
   switch (modulo) {
@@ -206,7 +207,7 @@ export function mapearCodigoPermiso(codigoRaw) {
       return null;
   }
 
-  let frontendAccion = null;
+  let frontendAccion;
   if (modulo === 'solicitudes') {
     switch (accion) {
       case 'crear':
@@ -513,7 +514,7 @@ export default function PermissionTree({
 
                       {/* CHECKBOXES */}
 
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
 
                         {actionsToRender.map((action) => {
 
@@ -550,8 +551,8 @@ export default function PermissionTree({
                                     rounded
                                     border
                                     border-slate-300
-                                    checked:bg-orange-500
-                                    checked:border-orange-500
+                                    checked:bg-[#F4A261]
+                                    checked:border-[#F4A261]
                                     disabled:opacity-60
                                     disabled:cursor-not-allowed
                                     cursor-pointer

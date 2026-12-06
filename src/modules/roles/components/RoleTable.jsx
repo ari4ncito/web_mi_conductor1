@@ -1,5 +1,7 @@
 // modules/roles/components/RoleTable.jsx
+import { useState } from 'react';
 import RoleStatusBadge from './RoleStatusBadge';
+import ConfirmStatusModal from '../../../components/common/Modal/ConfirmStatusModal.jsx';
 
 /** Mapa de colores de acento por tipo de rol */
 const ACCENT = {
@@ -108,6 +110,7 @@ export default function RoleTable({
   pageSize = 5,
   onPageChange,
 }) {
+  const [pendingStatusRole, setPendingStatusRole] = useState(null);
   const total = totalRoles ?? roles.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -169,7 +172,7 @@ export default function RoleTable({
                   {/* Role Name */}
                   <td style={{ padding: '12px 18px', verticalAlign: 'middle' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'flex-start' }}>
-                      <span style={{ width: 4, height: 38, borderRadius: 2, background: accent.bar, flexShrink: 0 }} />
+                      <span style={{ width: 4, height: 38, borderRadius: 2, background: isSystem ? '#334155' : '#cbd5e1', flexShrink: 0 }} />
                       <div style={{ textAlign: 'left' }}>
                         <div style={{ color: '#0f172a', fontSize: 14, lineHeight: 1.2, fontWeight: 600 }}>{role.name}</div>
                         {role.subtitle && (
@@ -191,11 +194,11 @@ export default function RoleTable({
                         display: 'inline-block',
                         padding: '3px 10px',
                         borderRadius: 8,
-                        background: '#eff6ff',
-                        color: '#1d4ed8',
+                        background: '#f1f5f9',
+                        color: '#475569',
                         fontSize: 12,
                         fontWeight: 700,
-                        border: '1px solid #bfdbfe',
+                        border: '1px solid #cbd5e1',
                       }}
                     >
                       {String(users).padStart(2, '0')} usuarios
@@ -221,7 +224,7 @@ export default function RoleTable({
                         }
                         onClick={() => {
                           if (!isSystem && handleStatusToggle) {
-                            handleStatusToggle(role);
+                            setPendingStatusRole({ role, isActive });
                           }
                         }}
                         style={{
@@ -407,6 +410,21 @@ export default function RoleTable({
           </div>
         </div>
       )}
+
+      <ConfirmStatusModal
+        isOpen={Boolean(pendingStatusRole)}
+        title="Confirmar cambio de estado"
+        itemName={pendingStatusRole?.role?.name || pendingStatusRole?.role?.nombre || 'este rol'}
+        isCurrentlyActive={Boolean(pendingStatusRole?.isActive)}
+        onCancel={() => setPendingStatusRole(null)}
+        onConfirm={() => {
+          const target = pendingStatusRole?.role;
+          setPendingStatusRole(null);
+          if (target && handleStatusToggle) {
+            handleStatusToggle(target);
+          }
+        }}
+      />
     </div>
   );
 }

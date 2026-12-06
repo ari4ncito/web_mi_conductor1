@@ -35,12 +35,8 @@ export default function NotificationDropdown({ onClose }) {
 
     return (
         <div
+            className="fixed sm:absolute right-3 sm:right-0 top-17 sm:top-[calc(100%+10px)] w-[calc(100vw-24px)] sm:w-95 max-w-[calc(100vw-24px)]"
             style={{
-                position: "absolute",
-                right: 0,
-                top: "calc(100% + 10px)",
-                width: 380,
-                maxWidth: "calc(100vw - 32px)",
                 background: "#ffffff",
                 border: "1px solid rgba(15, 23, 42, 0.08)",
                 borderRadius: 16,

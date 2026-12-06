@@ -89,33 +89,6 @@ export default function EditUserModal({
     }
   };
 
-  useEffect(() => {
-    if (!open || !user) return;
-
-    cargarRoles();
-    setErrors({});
-    setTouched({});
-
-    const fechaFormatted = user.fechaNacimiento
-      ? new Date(user.fechaNacimiento).toISOString().split("T")[0]
-      : "";
-
-    const nombreCompletoInicial =
-      user.nombreCompleto ||
-      `${user.nombre || ""} ${user.apellido || ""}`.trim();
-
-    setForm({
-      nombreCompleto: nombreCompletoInicial,
-      fechaNacimiento: fechaFormatted,
-      edad:
-        user.edad !== undefined && user.edad !== null
-          ? user.edad
-          : calcularEdad(fechaFormatted),
-      telefono: user.telefono || "",
-      rol: user.rol?._id || user.rol || "",
-    });
-  }, [open, user]);
-
   const cargarRoles = async () => {
     try {
       setLoadingRoles(true);
@@ -142,6 +115,37 @@ export default function EditUserModal({
       setLoadingRoles(false);
     }
   };
+
+  useEffect(() => {
+    if (!open || !user) return undefined;
+
+    const timer = setTimeout(() => {
+      cargarRoles();
+      setErrors({});
+      setTouched({});
+
+      const fechaFormatted = user.fechaNacimiento
+        ? new Date(user.fechaNacimiento).toISOString().split("T")[0]
+        : "";
+
+      const nombreCompletoInicial =
+        user.nombreCompleto ||
+        `${user.nombre || ""} ${user.apellido || ""}`.trim();
+
+      setForm({
+        nombreCompleto: nombreCompletoInicial,
+        fechaNacimiento: fechaFormatted,
+        edad:
+          user.edad !== undefined && user.edad !== null
+            ? user.edad
+            : calcularEdad(fechaFormatted),
+        telefono: user.telefono || "",
+        rol: user.rol?._id || user.rol || "",
+      });
+    }, 0);
+
+    return () => clearTimeout(timer);
+  }, [open, user]);
 
   if (!open || !user) return null;
 
@@ -382,13 +386,7 @@ export default function EditUserModal({
           </div>
 
           {/* Fila 1: Tipo Documento y Documento (Protegidos) */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "10px 18px",
-            }}
-          >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4.5 gap-y-2.5">
             <div>
               <label style={labelStyle}>
                 Tipo de documento <span style={{ fontSize: 11, color: "#64748b" }}>(Protegido)</span>
@@ -415,13 +413,7 @@ export default function EditUserModal({
           </div>
 
           {/* Fila 2: Nombre completo y Correo (Protegido) */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "10px 18px",
-            }}
-          >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4.5 gap-y-2.5">
             <div>
               <label style={labelStyle}>
                 Nombre completo <span style={{ color: "#e11d48" }}>*</span>
@@ -452,13 +444,7 @@ export default function EditUserModal({
           </div>
 
           {/* Fila 3: Fecha de nacimiento y Edad */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "10px 18px",
-            }}
-          >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4.5 gap-y-2.5">
             <div>
               <label style={labelStyle}>Fecha de nacimiento</label>
               <input
@@ -492,13 +478,7 @@ export default function EditUserModal({
           </div>
 
           {/* Fila 4: Teléfono y Rol */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "10px 18px",
-            }}
-          >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4.5 gap-y-2.5">
             <div>
               <label style={labelStyle}>
                 Teléfono <span style={{ color: "#e11d48" }}>*</span>

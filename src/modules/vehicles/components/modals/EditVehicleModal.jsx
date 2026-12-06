@@ -384,7 +384,7 @@ export default function EditVehicleModal({ open, onClose, vehicle, onUpdate }) {
           </div>
 
           <div className="flex items-center gap-2 px-2 pt-2">
-            <div className="w-1 h-4 bg-orange-500 rounded-full"></div>
+            <div className="w-1 h-4 bg-[#F4A261] rounded-full"></div>
             <h3 className="text-xs font-bold text-slate-700 tracking-wider uppercase">Información técnica y de seguridad</h3>
           </div>
 
@@ -474,7 +474,7 @@ export default function EditVehicleModal({ open, onClose, vehicle, onUpdate }) {
           </div>
 
           <div className="flex items-center gap-2 px-2 pt-2">
-            <div className="w-1 h-4 bg-orange-500 rounded-full"></div>
+            <div className="w-1 h-4 bg-[#F4A261] rounded-full"></div>
             <h3 className="text-xs font-bold text-slate-700 tracking-wider uppercase">Documentos del vehículo</h3>
           </div>
 

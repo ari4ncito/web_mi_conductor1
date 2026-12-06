@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import AuthService from '../services/authService';
+import logoIcon from '../../../assets/logo-mi-conductor-icon.png';
+import {
+  validateRegistrationPassword,
+  getPasswordRequirements,
+} from '../../../utils/validators';
 
 function parseJwtPayload(token) {
   try {
@@ -20,7 +25,6 @@ function parseJwtPayload(token) {
 }
 
 export default function ActivarCuenta() {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
 
@@ -81,8 +85,9 @@ export default function ActivarCuenta() {
       return;
     }
 
-    if (password.length < 6) {
-      setError('La contraseña debe tener mínimo 6 caracteres.');
+    const pwdErr = validateRegistrationPassword(password);
+    if (pwdErr) {
+      setError(pwdErr);
       return;
     }
 
@@ -123,55 +128,147 @@ export default function ActivarCuenta() {
 
   return (
     <div
-      className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6"
+      className="min-h-screen w-full relative overflow-hidden flex flex-col items-center justify-center p-4 sm:p-6"
       style={{
-        background: 'radial-gradient(ellipse at 50% 25%, #154e63 0%, #0d3242 45%, #051c27 100%)',
-        fontFamily: 'Arial, Helvetica, sans-serif'
+        background: 'radial-gradient(ellipse at 50% 20%, #154e63 0%, #092c3b 48%, #04141f 100%)',
+        fontFamily: 'Arial, Helvetica, sans-serif',
       }}
     >
+      {/* Destellos ambientales sutiles de marca */}
       <div
-        className="w-full max-w-[460px] bg-white rounded-[24px] shadow-2xl p-6 sm:p-8 relative animate-in fade-in zoom-in-95 duration-300"
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full opacity-25 blur-3xl"
+        style={{ background: 'radial-gradient(circle, #FB9833 0%, transparent 70%)' }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-28 -left-24 w-96 h-96 rounded-full opacity-30 blur-3xl"
+        style={{ background: 'radial-gradient(circle, #1B768E 0%, transparent 70%)' }}
+      />
+
+      {/* Marca superior */}
+      <Link
+        to="/"
+        className="relative z-10 flex items-center gap-3 mb-6 group"
+      >
+        <div className="w-11 h-11 rounded-full p-0.5 bg-gradient-to-br from-[#FB9833] to-[#1B768E] shadow-lg">
+          <img
+            src={logoIcon}
+            alt="Mi Conductor"
+            className="w-full h-full rounded-full object-cover bg-[#012538]"
+          />
+        </div>
+        <span className="text-xl font-extrabold tracking-tight text-white">
+          Mi Conductor<span className="text-[#FB9833]">.</span>
+        </span>
+      </Link>
+
+      <div
+        className="relative z-10 w-full max-w-[470px] bg-white rounded-[26px] overflow-hidden border border-white/20 animate-in fade-in zoom-in-95 duration-300"
         style={{
-          boxShadow: '0 24px 60px rgba(1, 37, 56, 0.45), 0 8px 24px rgba(0, 0, 0, 0.25)'
+          boxShadow: '0 28px 70px rgba(1, 37, 56, 0.55), 0 10px 26px rgba(0, 0, 0, 0.28)',
         }}
       >
-        {/* Badge superior */}
-        <div className="flex justify-center mb-4">
-          <span
-            className="inline-block px-3 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase text-[#ea580c] bg-[#fff7ed] border border-[#ffedd5]"
-          >
-            Mi Conductor · Activación de {roleBadgeLabel}
-          </span>
-        </div>
+        {/* Franja superior corporativa */}
+        <div
+          className="h-1.5 w-full"
+          style={{
+            background: 'linear-gradient(90deg, #012538 0%, #1B768E 55%, #FB9833 100%)',
+          }}
+        />
 
-        {/* Verificando estado inicial */}
-        {verifying && (
-          <div className="py-12 text-center text-sm text-slate-600">
-            <div className="inline-block animate-spin w-8 h-8 border-3 border-[#FB9833] border-t-transparent rounded-full mb-3" />
-            <p className="font-medium text-slate-700">Verificando enlace de activación...</p>
+        <div className="p-7 sm:p-9">
+          {/* Badge superior */}
+          <div className="flex justify-center mb-5">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-bold tracking-[0.12em] uppercase text-[#B45309] bg-[#FFF7ED] border border-[#FED7AA]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FB9833]" />
+              Activación de {roleBadgeLabel}
+            </span>
           </div>
-        )}
 
-        {/* Error de token inválido / expirado */}
-        {!verifying && !tokenValid && !success && (
-          <div className="text-center py-4">
-            <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-3">
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+          {/* Verificando estado inicial */}
+          {verifying && (
+            <div className="py-12 text-center text-sm text-slate-600">
+              <div className="inline-block animate-spin w-9 h-9 border-[3px] border-[#FB9833] border-t-transparent rounded-full mb-4" />
+              <p className="font-semibold text-[#012538]">Verificando enlace de activación...</p>
+              <p className="text-xs text-slate-400 mt-1">Esto tomará solo un momento.</p>
             </div>
-            <h2 className="text-xl font-bold text-slate-900 mb-1">Enlace no válido</h2>
-            <div className="mc-alert-error my-3 text-left">
-              {error}
+          )}
+
+          {/* Error de token inválido / expirado */}
+          {!verifying && !tokenValid && !success && (
+            <div className="text-center">
+              {/* Ícono con halo de profundidad */}
+              <div className="relative w-16 h-16 mx-auto mb-5 flex items-center justify-center">
+                <span className="absolute inset-0 rounded-full bg-rose-100/80 animate-pulse" />
+                <div className="relative w-12 h-12 rounded-full bg-gradient-to-br from-rose-500 to-rose-600 text-white flex items-center justify-center shadow-md shadow-rose-500/30">
+                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m0 3.75h.007v.008H12v-.008zM10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                  </svg>
+                </div>
+              </div>
+
+              <h2 className="text-[22px] font-extrabold text-[#012538] tracking-tight leading-snug">
+                Enlace de activación no disponible
+              </h2>
+              <p className="text-[13px] text-slate-500 mt-1.5 leading-relaxed max-w-[360px] mx-auto">
+                Por tu seguridad, los enlaces de activación son personales, de un solo uso y tienen vigencia limitada.
+              </p>
+
+              {/* Caja de detalle del error con espaciado profesional */}
+              <div className="mt-5 rounded-2xl bg-[#FFF5F6] border border-[#FECDD3] px-4 py-3.5 text-left flex items-start gap-3">
+                <div className="w-7 h-7 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20 10 10 0 000-20z" />
+                  </svg>
+                </div>
+                <p className="text-[13px] font-medium text-[#9F1239] leading-relaxed">
+                  {error}
+                </p>
+              </div>
+
+              {/* Pasos sugeridos */}
+              <div className="mt-4 rounded-2xl bg-[#F4F8FA] border border-[#DCE6EA] px-4 py-3.5 text-left space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#12566B]">
+                  ¿Qué puedes hacer ahora?
+                </p>
+                <div className="flex items-start gap-2.5 text-[12.5px] text-slate-600 leading-snug">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#FB9833] mt-1.5 shrink-0" />
+                  <span>Si ya activaste tu cuenta anteriormente, ingresa directamente desde iniciar sesión.</span>
+                </div>
+                <div className="flex items-start gap-2.5 text-[12.5px] text-slate-600 leading-snug">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#1B768E] mt-1.5 shrink-0" />
+                  <span>Si aún no la has activado, solicita al administrador un nuevo enlace de activación.</span>
+                </div>
+              </div>
+
+              {/* Acciones */}
+              <div className="mt-6 flex flex-col gap-2.5">
+                <Link
+                  to="/login"
+                  className="w-full inline-flex items-center justify-center gap-2.5 py-3.5 px-5 rounded-full text-sm font-bold text-white transition-all duration-200 shadow-lg hover:shadow-xl hover:-translate-y-0.5"
+                  style={{
+                    background: 'linear-gradient(135deg, #0B3B4A 0%, #012538 100%)',
+                    boxShadow: '0 10px 24px rgba(1, 37, 56, 0.28)',
+                  }}
+                >
+                  <span>Ir a Iniciar Sesión</span>
+                  <span className="w-6 h-6 rounded-full bg-[#FB9833] text-[#012538] inline-flex items-center justify-center">
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                    </svg>
+                  </span>
+                </Link>
+
+                <Link
+                  to="/"
+                  className="w-full inline-flex items-center justify-center py-2.5 px-4 rounded-full text-xs font-semibold text-slate-500 hover:text-[#012538] hover:bg-slate-100 transition-colors"
+                >
+                  Volver a la página principal
+                </Link>
+              </div>
             </div>
-            <Link
-              to="/login"
-              className="inline-block mt-2 bg-slate-900 text-white px-5 py-2.5 rounded-xl text-xs font-semibold hover:bg-slate-800 transition-colors"
-            >
-              Ir a Iniciar Sesión
-            </Link>
-          </div>
-        )}
+          )}
 
         {/* Vista de Éxito (Coincide exactamente con la segunda captura del usuario) */}
         {success && (
@@ -214,7 +311,7 @@ export default function ActivarCuenta() {
                 </div>
                 <Link
                   to="/login"
-                  className="w-full inline-flex items-center justify-center py-3 px-4 bg-[#FB9833] hover:bg-[#ea580c] text-white font-bold rounded-xl text-sm transition-all shadow-md hover:shadow-lg"
+                  className="w-full inline-flex items-center justify-center py-3 px-4 bg-[#F4A261] hover:bg-[#E76F51] text-white font-bold rounded-xl text-sm transition-all shadow-md hover:shadow-lg"
                 >
                   Ir al inicio de sesión
                 </Link>
@@ -268,10 +365,17 @@ export default function ActivarCuenta() {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Mínimo 6 caracteres"
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (error) setError('');
+                    }}
+                    placeholder="Mínimo 8 caracteres (mayúscula, minúscula, número y símbolo)"
                     required
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#FB9833]/30 focus:border-[#FB9833] transition-all pr-10"
+                    className={`w-full px-3.5 py-2.5 text-sm rounded-xl border ${
+                      password && validateRegistrationPassword(password)
+                        ? 'mc-input-error'
+                        : 'border-slate-300'
+                    } focus:outline-none focus:ring-2 focus:ring-[#F4A261]/30 focus:border-[#F4A261] transition-all pr-10`}
                   />
                   <button
                     type="button"
@@ -291,6 +395,23 @@ export default function ActivarCuenta() {
                     )}
                   </button>
                 </div>
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {getPasswordRequirements(password).map((req) => (
+                    <span
+                      key={req.id}
+                      className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
+                        req.valid
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-slate-50 text-slate-500 border-slate-200'
+                      }`}
+                    >
+                      {req.valid ? '✓' : '•'} {req.label}
+                    </span>
+                  ))}
+                </div>
+                {password && validateRegistrationPassword(password) && (
+                  <p className="mc-field-error">{validateRegistrationPassword(password)}</p>
+                )}
               </div>
 
               <div>
@@ -301,10 +422,17 @@ export default function ActivarCuenta() {
                   <input
                     type={showConfirmPassword ? 'text' : 'password'}
                     value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      if (error) setError('');
+                    }}
                     placeholder="Repite la contraseña"
                     required
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#FB9833]/30 focus:border-[#FB9833] transition-all pr-10"
+                    className={`w-full px-3.5 py-2.5 text-sm rounded-xl border ${
+                      confirmPassword && confirmPassword !== password
+                        ? 'mc-input-error'
+                        : 'border-slate-300'
+                    } focus:outline-none focus:ring-2 focus:ring-[#F4A261]/30 focus:border-[#F4A261] transition-all pr-10`}
                   />
                   <button
                     type="button"
@@ -324,19 +452,28 @@ export default function ActivarCuenta() {
                     )}
                   </button>
                 </div>
+                {confirmPassword && confirmPassword !== password && (
+                  <p className="mc-field-error">Las contraseñas no coinciden.</p>
+                )}
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 px-4 bg-[#FB9833] hover:bg-[#ea580c] text-white font-bold rounded-xl text-sm transition-all shadow-md hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed mt-2"
+                className="w-full py-3 px-4 bg-[#F4A261] hover:bg-[#E76F51] text-white font-bold rounded-xl text-sm transition-all shadow-md hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed mt-2"
               >
                 {loading ? 'Activando cuenta...' : 'Activar cuenta y guardar contraseña'}
               </button>
             </form>
           </div>
         )}
+        </div>
       </div>
+
+      {/* Pie discreto */}
+      <p className="relative z-10 mt-6 text-[11px] text-white/45 text-center">
+        © {new Date().getFullYear()} Mi Conductor · Seguridad y respaldo en cada trayecto
+      </p>
     </div>
   );
 }

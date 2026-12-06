@@ -484,7 +484,7 @@ function FormField({
             className={`w-full ${icon ? "pl-11" : "pl-4"} pr-9 py-3 rounded-xl border ${
               hasError
                 ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
-                : "border-slate-200 bg-white text-slate-800 focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                : "border-slate-200 bg-white text-slate-800 focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100"
             } outline-none transition text-sm font-medium appearance-none cursor-pointer`}
           >
             {options.map((opt) => (
@@ -507,7 +507,7 @@ function FormField({
             className={`w-full ${icon ? "pl-11" : "pl-4"} pr-4 py-3 rounded-xl border ${
               hasError
                 ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
-                : "border-slate-200 bg-white text-slate-800 focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                : "border-slate-200 bg-white text-slate-800 focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100"
             } outline-none transition text-sm font-medium resize-y`}
           />
         ) : (
@@ -524,7 +524,7 @@ function FormField({
             className={`w-full ${icon ? "pl-11" : "pl-4"} pr-4 py-3 rounded-xl border ${
               hasError
                 ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
-                : "border-slate-200 bg-white text-slate-800 focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                : "border-slate-200 bg-white text-slate-800 focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100"
             } outline-none transition text-sm font-medium`}
           />
         )}
@@ -708,7 +708,7 @@ function SolicitudSearchField({
           className={`w-full pl-11 pr-10 py-3 rounded-xl border ${
             hasError
               ? "border-red-500 bg-red-50/50 text-red-900 focus:border-red-500 focus:ring-4 focus:ring-red-100"
-              : "border-slate-200 bg-white text-slate-800 focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+              : "border-slate-200 bg-white text-slate-800 focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100"
           } outline-none transition text-sm font-medium`}
         />
 
@@ -788,7 +788,7 @@ function SolicitudSearchField({
                         {sol.origen ? ` · ${sol.origen}` : ""}
                       </span>
                     </div>
-                    {isSelected && <CheckIcon className="w-4 h-4 text-orange-500 shrink-0" />}
+                    {isSelected && <CheckIcon className="w-4 h-4 text-[#F4A261] shrink-0" />}
                   </button>
                 );
               })
@@ -840,6 +840,7 @@ export default function IncidentRegisterView({
     ubicacion: "",
     nuevoDestino: "",
     descripcion: "",
+    observaciones: "",
   });
 
   const [photoItems, setPhotoItems] = useState([]); // [{ id, file, previewUrl }]
@@ -983,7 +984,7 @@ export default function IncidentRegisterView({
   const validarCampo = (field, value, nextForm = form) => {
     const trimmed = String(value ?? "").trim();
 
-    if (field !== "descripcion" && contieneCodigo(String(value ?? ""))) {
+    if (field !== "descripcion" && field !== "observaciones" && contieneCodigo(String(value ?? ""))) {
       return "No se permite ingresar código en este campo.";
     }
 
@@ -1003,14 +1004,14 @@ export default function IncidentRegisterView({
     if (field === "motivoOtro") {
       if (nextForm.tipo === "OTRO") {
         if (!trimmed) return "Escribe el motivo de la novedad.";
+        if (/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s.,-]/.test(trimmed)) {
+          return "No se admiten caracteres especiales en este campo.";
+        }
         if (trimmed.length < MIN_MOTIVO_OTRO) {
           return `Ingresa al menos ${MIN_MOTIVO_OTRO} caracteres.`;
         }
         if (trimmed.length > MAX_MOTIVO_OTRO) {
           return `Máximo ${MAX_MOTIVO_OTRO} caracteres.`;
-        }
-        if (/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s.,-]/.test(trimmed)) {
-          return "No se admiten caracteres especiales en este campo.";
         }
       }
       return "";
@@ -1042,6 +1043,16 @@ export default function IncidentRegisterView({
       return "";
     }
 
+    if (field === "observaciones") {
+      if (!trimmed) return "Por favor, describe la solución aplicada a la novedad.";
+      if (contieneInyeccionCodigo(String(value ?? ""))) {
+        return "No se permite ingresar código o scripts en la solución.";
+      }
+      if (trimmed.length < 5) return "Ingresa al menos 5 caracteres.";
+      if (trimmed.length > 1000) return "La solución no puede superar los 1000 caracteres.";
+      return "";
+    }
+
     return "";
   };
 
@@ -1064,12 +1075,27 @@ export default function IncidentRegisterView({
 
   const handleFieldChange = (field) => (e) => {
     const rawValue = e.target.value;
-    const value = field === "motivoOtro" ? rawValue.slice(0, MAX_MOTIVO_OTRO) : rawValue;
-    const nextForm = { ...form, [field]: value };
+    if (field === "motivoOtro") {
+      const hadInvalidChars = /[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s.,-]/.test(rawValue);
+      const sanitized = rawValue
+        .replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s.,-]/g, "")
+        .slice(0, MAX_MOTIVO_OTRO);
+      const nextForm = { ...form, motivoOtro: sanitized };
+      setForm(nextForm);
+      setErrors((prev) => ({
+        ...prev,
+        motivoOtro: hadInvalidChars
+          ? "No se admiten caracteres especiales en este campo."
+          : validarCampo("motivoOtro", sanitized, nextForm),
+      }));
+      return;
+    }
+
+    const nextForm = { ...form, [field]: rawValue };
     setForm(nextForm);
     setErrors((prev) => ({
       ...prev,
-      [field]: validarCampo(field, value, nextForm),
+      [field]: validarCampo(field, rawValue, nextForm),
     }));
   };
 
@@ -1156,6 +1182,7 @@ export default function IncidentRegisterView({
       motivoOtro: "inc-field-motivoOtro",
       ubicacion: "inc-field-ubicacion",
       descripcion: "inc-field-descripcion",
+      observaciones: "admin-incident-notes",
     };
     const elementId = fieldIds[campo];
     if (!elementId) return;
@@ -1189,6 +1216,7 @@ export default function IncidentRegisterView({
       "motivoOtro",
       "ubicacion",
       "descripcion",
+      "observaciones",
     ];
     const nuevosErrores = {};
     camposValidar.forEach((campo) => {
@@ -1278,6 +1306,7 @@ export default function IncidentRegisterView({
       severidad: form.severidad,
       titulo: tituloGenerado,
       descripcion: form.descripcion.trim(),
+      observaciones: form.observaciones.trim(),
       estadoNovedad: "POR_REVISAR",
       solicitud: form.solicitud,
       ubicacion: {
@@ -1323,7 +1352,7 @@ export default function IncidentRegisterView({
   };
 
   return (
-    <div className="p-6 md:p-8 mx-auto">
+    <div className="p-3 sm:p-6 md:p-8 mx-auto max-w-full overflow-x-hidden">
       {/* Top Header & Breadcrumb (idéntico a Registrar Nueva Solicitud) */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div className="flex items-center gap-3">
@@ -1356,7 +1385,7 @@ export default function IncidentRegisterView({
           {/* Card 1: Datos del Servicio y Conductor (Conductor solo lectura) */}
           <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs h-full">
             <div className="flex items-center gap-2 mb-1">
-              <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+              <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
               <h2 className="text-base font-bold text-slate-800">Datos del Servicio</h2>
             </div>
             <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -1428,7 +1457,7 @@ export default function IncidentRegisterView({
           {/* Card 2: Tipo de Novedad (7 botones seleccionables) y Prioridad editable */}
           <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs h-full">
             <div className="flex items-center gap-2 mb-1">
-              <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+              <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
               <h2 className="text-base font-bold text-slate-800">Tipo de Novedad</h2>
             </div>
             <p className="text-xs text-slate-500 mb-5 ml-3.5">
@@ -1446,7 +1475,7 @@ export default function IncidentRegisterView({
                       onClick={() => handleSelectTipo(item)}
                       className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         isSelected
-                          ? "bg-[#ff9a2f] text-white border-[#ff9a2f] shadow-xs"
+                          ? "bg-[#F4A261] text-white border-[#F4A261] shadow-xs"
                           : "bg-slate-50 text-slate-700 border-slate-200 hover:border-orange-300 hover:bg-orange-50/60"
                       }`}
                     >
@@ -1525,7 +1554,7 @@ export default function IncidentRegisterView({
           {/* Card 3: Ubicación, Mapa de Ruta del Servicio, Descripción y Evidencia */}
           <div className="col-span-1 lg:col-span-2 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs">
             <div className="flex items-center gap-2 mb-1">
-              <div className="w-1.5 h-4 bg-orange-500 rounded-full" />
+              <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
               <h2 className="text-base font-bold text-slate-800">Ubicación, Detalles y Evidencia</h2>
             </div>
             <p className="text-xs text-slate-500 mb-6 ml-3.5">
@@ -1570,7 +1599,7 @@ export default function IncidentRegisterView({
               </div>
 
               <div className="md:col-span-2 my-3">
-                <div className="w-full h-[400px] rounded-2xl overflow-hidden border border-slate-200 shadow-inner relative z-0">
+                <div className="w-full h-[280px] sm:h-[400px] rounded-2xl overflow-hidden border border-slate-200 shadow-inner relative z-0">
                   <MapContainer
                     center={DEFAULT_MAP_CENTER}
                     zoom={13}
@@ -1594,7 +1623,7 @@ export default function IncidentRegisterView({
                       <Polyline
                         positions={previewRutaNueva}
                         pathOptions={{
-                          color: "#f97316",
+                          color: "#F4A261",
                           weight: 5,
                           opacity: 0.95,
                           dashArray: "8, 8",
@@ -1636,7 +1665,7 @@ export default function IncidentRegisterView({
                       <CircleMarker
                         center={previewPuntos.nuevoDestino}
                         radius={8}
-                        pathOptions={{ color: "#fff", weight: 2, fillColor: "#ea580c", fillOpacity: 1 }}
+                        pathOptions={{ color: "#fff", weight: 2, fillColor: "#E76F51", fillOpacity: 1 }}
                       >
                         <Popup>Nuevo destino: {form.nuevoDestino}</Popup>
                       </CircleMarker>
@@ -1648,11 +1677,16 @@ export default function IncidentRegisterView({
 
             {/* Carga de Fotos de Evidencia (subida de archivos, no URL) */}
             <div className="mt-2">
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+              <label
+                htmlFor="inc-field-fotos"
+                className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2"
+              >
                 FOTOS DE EVIDENCIA (OPCIONAL · MÁX. {MAX_FOTOS} IMÁGENES)
               </label>
 
               <input
+                id="inc-field-fotos"
+                name="fotosEvidencia"
                 ref={fileInputRef}
                 type="file"
                 accept="image/*"
@@ -1665,9 +1699,9 @@ export default function IncidentRegisterView({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={photoItems.length >= MAX_FOTOS || isBusy}
-                className="w-full p-5 rounded-2xl border-2 border-dashed border-slate-200 hover:border-orange-400 hover:bg-orange-50/40 transition flex flex-col items-center justify-center gap-1.5 text-slate-600 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full p-5 rounded-2xl border-2 border-dashed border-slate-200 hover:border-[#F4A261] hover:bg-orange-50/40 transition flex flex-col items-center justify-center gap-1.5 text-slate-600 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <UploadIcon className="w-6 h-6 text-orange-500" />
+                <UploadIcon className="w-6 h-6 text-[#F4A261]" />
                 <span className="text-sm font-semibold text-slate-700">
                   Haz clic para subir fotos de evidencia
                 </span>
@@ -1712,15 +1746,52 @@ export default function IncidentRegisterView({
               )}
             </div>
           </div>
+
+          {/* Card 4: Descripción de la solución de la novedad (idéntico a IncidentDetailMainView) */}
+          <div className="col-span-1 lg:col-span-2 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs flex flex-col">
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
+              <h2 className="text-base font-bold text-slate-800">Descripción de la solución de la novedad.</h2>
+            </div>
+            <p className="text-xs text-slate-500 mb-5 ml-3.5">
+              Registro de la solución aplicada y observaciones del administrador para la novedad.
+            </p>
+
+            <div>
+              <label htmlFor="admin-incident-notes" className="block text-[10px] font-bold uppercase tracking-wider text-slate-700 mb-2">
+                NOTAS DEL ADMINISTRADOR *
+              </label>
+              <textarea
+                id="admin-incident-notes"
+                rows={4}
+                value={form.observaciones}
+                onChange={handleFieldChange("observaciones")}
+                onBlur={handleFieldBlur("observaciones")}
+                disabled={isBusy}
+                placeholder="Descripción de la solución de la novedad."
+                className={`w-full p-3.5 rounded-xl border text-xs sm:text-sm text-slate-800 outline-none transition resize-y font-medium ${
+                  errors.observaciones
+                    ? "border-red-500 bg-red-50/40 focus:ring-4 focus:ring-red-100"
+                    : "border-slate-200 bg-white focus:border-[#F4A261] focus:ring-4 focus:ring-orange-100"
+                }`}
+              />
+              {errors.observaciones && (
+                <p className="text-xs text-red-600 font-bold mt-1.5 flex items-center gap-1">
+                  <AlertTriangleIcon className="w-3.5 h-3.5 shrink-0" />
+                  {errors.observaciones}
+                </p>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Sticky Bottom Actions Bar (idéntica a Registrar Nueva Solicitud) */}
-        <div className="sticky bottom-4 mt-8 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200/80 shadow-lg flex items-center justify-between gap-4">
+        <div className="sticky bottom-4 mt-8 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200/80 shadow-lg flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={onCancel}
             disabled={isBusy}
-            className="px-6 h-12 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition cursor-pointer disabled:opacity-50"
+            className="w-full sm:w-auto px-6 h-12 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition cursor-pointer disabled:opacity-50"
           >
             Cancelar
           </button>
@@ -1728,10 +1799,10 @@ export default function IncidentRegisterView({
           <button
             type="submit"
             disabled={isBusy}
-            className={`px-8 h-12 rounded-xl border-0 text-white text-sm font-bold transition flex items-center gap-2 cursor-pointer shadow-md ${
+            className={`w-full sm:w-auto justify-center px-8 h-12 rounded-xl border-0 text-white text-sm font-bold transition flex items-center gap-2 cursor-pointer shadow-md ${
               isBusy
                 ? "bg-slate-400 cursor-not-allowed"
-                : "bg-[#ff9a2f] hover:bg-[#f08c23] shadow-[0_4px_14px_rgba(255,154,47,0.35)]"
+                : "bg-[#F4A261] hover:bg-[#f08c23] shadow-[0_4px_14px_rgba(244, 162, 97,0.35)]"
             }`}
           >
             {isBusy ? (

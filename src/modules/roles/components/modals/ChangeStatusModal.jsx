@@ -367,11 +367,11 @@ export default function ChangeStatusModal({
               background:
                 isActive
                   ? '#dc2626'
-                  : '#ff9a2f',
+                  : '#F4A261',
               boxShadow:
                 isActive
                   ? 'none'
-                  : '0 8px 16px rgba(255, 154, 47, 0.28)',
+                  : '0 8px 16px rgba(244, 162, 97, 0.28)',
               opacity: saving ? 0.7 : 1,
             }}
           >
