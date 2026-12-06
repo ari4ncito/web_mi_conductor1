@@ -38,7 +38,7 @@ export default function Hero() {
 
           <div className="mc-hero__fade mt-7 flex flex-col sm:flex-row gap-3 sm:gap-4">
             <Link
-              to="/register"
+              to="/registro-app"
               data-magnetic
               className="group inline-flex items-center justify-center gap-3 bg-accent text-primary-dark font-semibold text-sm sm:text-base pl-6 pr-2 py-1.5 rounded-full no-underline shadow-[0_20px_50px_-15px_rgba(251,152,51,0.6)]"
             >

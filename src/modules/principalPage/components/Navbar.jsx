@@ -107,7 +107,7 @@ export default function Navbar({ variant = 'solid' }) {
           ) : (
             <>
               <Link
-                to="/register"
+                to="/registro-app"
                 className="hidden sm:inline text-sm font-medium text-white/80 hover:text-white transition-colors no-underline"
               >
                 Regístrate
@@ -172,7 +172,7 @@ export default function Navbar({ variant = 'solid' }) {
                   Iniciar sesión
                 </button>
                 <Link
-                  to="/register"
+                  to="/registro-app"
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-full text-center py-3 text-sm font-medium text-white border border-white/20 rounded-full no-underline"
                 >
