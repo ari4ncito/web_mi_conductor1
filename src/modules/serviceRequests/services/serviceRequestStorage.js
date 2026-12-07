@@ -544,6 +544,13 @@ export async function saveServiceRequest(form) {
 
         // Si no existe en la base de datos, creamos el nuevo vehículo asociado al usuario/cliente
         if (!finalVehicleId && (placaBuscada || form.vehicleMarca)) {
+            const defaultNextYearIso = new Date(
+                Date.now() + 365 * 24 * 60 * 60 * 1000
+            ).toISOString();
+            const soatIso = form.vehicleFechaSoat
+                ? new Date(form.vehicleFechaSoat).toISOString()
+                : defaultNextYearIso;
+
             const vehiclePayload = {
                 cliente: finalClientId,
                 marca: form.vehicleMarca?.trim() || "Sin marca",
@@ -557,6 +564,9 @@ export async function saveServiceRequest(form) {
                 tipoCombustible: "Gasolina",
                 estadoSeguro: "Activo",
                 companiaAseguradora: "N/A",
+                fechaVencimientoSoat: soatIso,
+                fechaVencimientoTecnomecanica: defaultNextYearIso,
+                fechaRevisionTecnicoMecanica: defaultNextYearIso,
                 estado: true
             };
 
