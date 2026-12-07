@@ -18,6 +18,7 @@ import {
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import logoIcon from '../../../assets/logo-mi-conductor-icon.png';
+import qrApp from '../../../assets/qr-app.png';
 import '../landing.css';
 
 const ROLE_HIGHLIGHTS = {
@@ -307,7 +308,7 @@ export default function RegistroAppPage() {
                       Escanea para registrarte
                     </div>
                     <span className="shrink-0 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-accent/20 border border-accent/40 text-[10px] font-bold uppercase tracking-wider text-accent">
-                      QR Demo
+                      App Móvil
                     </span>
                   </div>
 
@@ -317,7 +318,11 @@ export default function RegistroAppPage() {
                     <span className="absolute bottom-2.5 left-2.5 w-4 h-4 border-b-[3px] border-l-[3px] border-accent rounded-bl-md" aria-hidden />
                     <span className="absolute bottom-2.5 right-2.5 w-4 h-4 border-b-[3px] border-r-[3px] border-accent rounded-br-md" aria-hidden />
 
-                    <DemoQrCode />
+                    <img
+                      src={qrApp}
+                      alt="Código QR para descargar la app Mi Conductor"
+                      className="w-44 h-44 sm:w-48 sm:h-48 mx-auto object-contain select-none"
+                    />
 
                     <p className="mt-3 pt-2.5 border-t border-slate-100 text-center text-xs font-bold text-primary-dark m-0">
                       Apunta con la cámara de tu celular
