@@ -569,6 +569,8 @@ export async function saveServiceRequest(form) {
             const soatIso = form.vehicleFechaSoat
                 ? new Date(form.vehicleFechaSoat).toISOString()
                 : defaultNextYearIso;
+            const defaultGuestImageUrl =
+                "https://res.cloudinary.com/xjdyjmmt/image/upload/v1/vehiculos/invitado_default.png";
 
             const vehiclePayload = {
                 cliente: finalClientId,
@@ -586,6 +588,10 @@ export async function saveServiceRequest(form) {
                 fechaVencimientoSoat: soatIso,
                 fechaVencimientoTecnomecanica: defaultNextYearIso,
                 fechaRevisionTecnicoMecanica: defaultNextYearIso,
+                tarjetaPropiedad: defaultGuestImageUrl,
+                foto1: defaultGuestImageUrl,
+                foto: defaultGuestImageUrl,
+                fotos: [defaultGuestImageUrl],
                 estado: true
             };
 
