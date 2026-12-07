@@ -1,11 +1,11 @@
 import axios from 'axios';
 
 /**
- * Configuración de Cloudinary
- * Permite usar variables de entorno con fallback a las credenciales configuradas.
+ * Configuración de Cloudinary (carga unsigned desde frontend con variables de Vite).
+ * Se aplica .trim() para evitar errores por espacios o saltos de línea en Vercel.
  */
-const CLOUD_NAME = import.meta.env?.VITE_CLOUDINARY_CLOUD_NAME || 'tsovzwez';
-const UPLOAD_PRESET = import.meta.env?.VITE_CLOUDINARY_UPLOAD_PRESET || 'reportes';
+const CLOUD_NAME = (import.meta.env?.VITE_CLOUDINARY_CLOUD_NAME || 'xjdyjmmt').trim();
+const UPLOAD_PRESET = (import.meta.env?.VITE_CLOUDINARY_UPLOAD_PRESET || 'reportes').trim();
 const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
 
 /**
@@ -31,19 +31,24 @@ class CloudinaryService {
       return { secure_url: file, public_id: '', format: '', width: 0, height: 0, bytes: 0 };
     }
 
+    const activePreset = (options.uploadPreset || UPLOAD_PRESET || '').trim();
+    if (!CLOUD_NAME || !activePreset) {
+      throw new Error(
+        'Configuración de Cloudinary incompleta. Verifica VITE_CLOUDINARY_CLOUD_NAME y VITE_CLOUDINARY_UPLOAD_PRESET en las variables de entorno.'
+      );
+    }
+
     const formData = new FormData();
     formData.append('file', file);
-    formData.append('upload_preset', options.uploadPreset || UPLOAD_PRESET);
+    formData.append('upload_preset', activePreset);
 
     if (options.folder) {
       formData.append('folder', options.folder);
     }
 
     try {
+      // No forzar Content-Type manual para que el navegador genere el boundary correcto de FormData
       const response = await axios.post(CLOUDINARY_UPLOAD_URL, formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
         onUploadProgress: (progressEvent) => {
           if (options.onUploadProgress && progressEvent.total) {
             const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
@@ -64,11 +69,23 @@ class CloudinaryService {
         original_filename: data.original_filename,
       };
     } catch (error) {
-      const serverMessage = error.response?.data?.error?.message;
-      const errorMessage = serverMessage
-        ? `Error de Cloudinary: ${serverMessage}`
-        : (error.message || 'Error al subir la imagen a Cloudinary');
-      console.error('CloudinaryService uploadImage error:', errorMessage, error);
+      const status = error.response?.status;
+      const serverMessage = error.response?.data?.error?.message || '';
+      let errorMessage;
+
+      if (status === 401 || /unknown api key/i.test(serverMessage)) {
+        errorMessage =
+          'No se pudo autenticar la carga en Cloudinary (401). Verifica en Vercel que VITE_CLOUDINARY_CLOUD_NAME sea correcto y que el preset configurado en VITE_CLOUDINARY_UPLOAD_PRESET exista en modo Unsigned.';
+      } else if (status === 400 && /upload preset/i.test(serverMessage)) {
+        errorMessage =
+          'El Upload Preset de Cloudinary no es válido o no existe. Verifica VITE_CLOUDINARY_UPLOAD_PRESET en Vercel y que esté configurado como Unsigned.';
+      } else {
+        errorMessage = serverMessage
+          ? `Error de Cloudinary: ${serverMessage}`
+          : (error.message || 'Error al subir la imagen a Cloudinary');
+      }
+
+      console.error('CloudinaryService uploadImage error:', errorMessage);
       throw new Error(errorMessage);
     }
   }
