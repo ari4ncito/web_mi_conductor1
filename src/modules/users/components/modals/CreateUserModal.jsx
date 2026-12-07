@@ -410,12 +410,31 @@ export default function CreateUserModal({
 
       console.log("Enviando usuario al backend para activación por correo:", payload);
 
-      await UsuarioService.create(payload);
+      const createdResponse = await UsuarioService.create(payload);
+      const createdUser =
+        createdResponse?.data?.usuario ||
+        createdResponse?.data ||
+        createdResponse?.usuario ||
+        createdResponse;
+
+      const selectedRoleObj = roles.find((r) => String(r._id) === String(form.rol));
+      const hydratedUser =
+        createdUser && typeof createdUser === "object" && (createdUser._id || createdUser.id)
+          ? {
+              ...payload,
+              ...createdUser,
+              rol:
+                typeof createdUser.rol === "object" && createdUser.rol
+                  ? createdUser.rol
+                  : selectedRoleObj || createdUser.rol || form.rol,
+            }
+          : null;
 
       await onCreated({
         success: true,
         nombre: form.nombreCompleto,
         correo: form.correo,
+        user: hydratedUser,
       });
 
       onClose();

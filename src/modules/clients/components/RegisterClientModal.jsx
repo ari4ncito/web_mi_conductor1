@@ -554,10 +554,19 @@ export default function RegisterClientModal({ onSuccess, onError }) {
         rol: roleId,
       };
 
-      await ClienteService.create(payload);
+      const createdResp = await ClienteService.create(payload);
+      const createdClient =
+        createdResp?.data?.cliente ||
+        createdResp?.data?.data ||
+        createdResp?.data ||
+        createdResp?.cliente ||
+        createdResp;
 
       if (onSuccess) {
-        onSuccess('Cliente registrado correctamente.');
+        onSuccess('Cliente registrado correctamente.', {
+          ...payload,
+          ...(createdClient && typeof createdClient === 'object' ? createdClient : {}),
+        });
       }
 
       navigate('/clients', { replace: true });

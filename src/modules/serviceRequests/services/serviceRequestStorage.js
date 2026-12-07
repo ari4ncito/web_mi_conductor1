@@ -608,25 +608,59 @@ export async function saveServiceRequest(form) {
             solicitudPayload.conductorAsignado = cleanDriverId;
         }
 
+        let savedResp;
         if (form.id) {
-            await solicitudApi.update(form.id, solicitudPayload);
+            savedResp = await solicitudApi.update(form.id, solicitudPayload);
         } else {
-            await solicitudApi.create(solicitudPayload);
+            savedResp = await solicitudApi.create(solicitudPayload);
         }
 
-        return getServiceRequests();
+        const savedDoc =
+            savedResp?.data?.solicitud ||
+            savedResp?.data?.data ||
+            savedResp?.data ||
+            savedResp;
+        return { item: mapSolicitudToFrontend(savedDoc, form.code || ""), list: null };
     }
 
     // Modo estándar
     const payload = mapRequestToBackend(form);
-
+    let savedResp;
     if (form.id) {
-        await solicitudApi.update(form.id, payload);
+        savedResp = await solicitudApi.update(form.id, payload);
     } else {
-        await solicitudApi.create(payload);
+        savedResp = await solicitudApi.create(payload);
     }
 
-    return getServiceRequests();
+    const savedDoc =
+        savedResp?.data?.solicitud ||
+        savedResp?.data?.data ||
+        savedResp?.data ||
+        savedResp;
+    return { item: mapSolicitudToFrontend(savedDoc, form.code || ""), list: null };
+}
+
+export async function saveSingleServiceRequest(form) {
+    const result = await saveServiceRequest(form);
+    return result?.item || null;
+}
+
+export async function assignSingleDriver(solicitudId, driverId, shortCode = "") {
+    const resp = await solicitudApi.assignDriver(solicitudId, driverId);
+    const doc = resp?.data?.solicitud || resp?.data?.data || resp?.data || resp;
+    return mapSolicitudToFrontend(doc, shortCode);
+}
+
+export async function cancelSingleServiceRequest(id, shortCode = "") {
+    const resp = await solicitudApi.cancel(id);
+    const doc = resp?.data?.solicitud || resp?.data?.data || resp?.data || resp;
+    return mapSolicitudToFrontend(doc, shortCode);
+}
+
+export async function completeSingleServiceRequest(id, shortCode = "") {
+    const resp = await solicitudApi.complete(id);
+    const doc = resp?.data?.solicitud || resp?.data?.data || resp?.data || resp;
+    return mapSolicitudToFrontend(doc, shortCode);
 }
 
 export async function deleteServiceRequest(id) {

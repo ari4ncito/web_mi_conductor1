@@ -226,6 +226,9 @@ export default function DriversPage() {
     setCurrentPage(1);
   }, [search, statusFilter]);
 
+  const totalDriverPages = Math.max(1, Math.ceil(filteredDrivers.length / pageSize));
+  const safeCurrentPage = Math.min(currentPage, totalDriverPages);
+
   // Navegación en el main
   const handleViewDetails = (driver) => {
     const driverId = driver._id || driver.id;
@@ -275,14 +278,21 @@ export default function DriversPage() {
       return;
     }
 
-    const nuevaDisponibilidad = !driver.disponible;
+    const estadoPrevio = Boolean(driver.disponible);
+    const nuevaDisponibilidad = !estadoPrevio;
     const driverId = driver._id || driver.id;
+
+    // Optimistic UI: actualizar el interruptor inmediatamente
+    setDrivers((prev) =>
+      prev.map((d) =>
+        d._id === driverId || d.id === driverId
+          ? { ...d, disponible: nuevaDisponibilidad }
+          : d
+      )
+    );
 
     try {
       await driverService.updateDisponibilidad(driverId, nuevaDisponibilidad);
-      setDrivers((prev) =>
-        prev.map((d) => (d._id === driverId || d.id === driverId ? { ...d, disponible: nuevaDisponibilidad } : d))
-      );
 
       addAlert({
         type: 'success',
@@ -293,6 +303,14 @@ export default function DriversPage() {
       });
     } catch (err) {
       console.error('Error al cambiar disponibilidad:', err);
+      // Revertir cambio optimista si la API falla
+      setDrivers((prev) =>
+        prev.map((d) =>
+          d._id === driverId || d.id === driverId
+            ? { ...d, disponible: estadoPrevio }
+            : d
+        )
+      );
       const msg = err.response?.data?.message || 'No fue posible cambiar la disponibilidad.';
       addAlert({
         type: 'error',
@@ -611,7 +629,7 @@ export default function DriversPage() {
             ) : (
               <DriverTable
                 drivers={filteredDrivers}
-                currentPage={currentPage}
+                currentPage={safeCurrentPage}
                 pageSize={pageSize}
                 onPageChange={setCurrentPage}
                 onViewDetails={handleViewDetails}
