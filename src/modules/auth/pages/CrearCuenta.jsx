@@ -966,8 +966,7 @@ export default function CrearCuenta() {
                     <FormField
                         compact
                         id="direccion"
-                        label="Dirección"
-                        requiredMark
+                        label="Dirección (opcional)"
                         icon={<MapPinIcon className="h-4 w-4" />}
                         type="text"
                         maxLength={FIELD_LIMITS.direccion.max}
