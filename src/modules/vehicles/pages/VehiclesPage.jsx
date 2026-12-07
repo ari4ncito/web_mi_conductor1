@@ -120,10 +120,14 @@ export default function VehiclesPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [statusModalVehicle, setStatusModalVehicle] = useState(null);
 
-  const fetchVehicles = async () => {
+  const fetchVehicles = async (activeFilter = filter) => {
     try {
       setLoading(true);
-      const res = await VehiculoService.getAll();
+      const params = { limit: 1000 };
+      if (activeFilter === 'vendido') {
+        params.estado = 'vendido';
+      }
+      const res = await VehiculoService.getAll(params);
       const data = res.data || res;
       setVehicles(Array.isArray(data) ? data : (data.vehiculos || data.rows || []));
     } catch (err) {
@@ -135,8 +139,8 @@ export default function VehiclesPage() {
   };
 
   useEffect(() => {
-    fetchVehicles();
-  }, []);
+    fetchVehicles(filter);
+  }, [filter]);
 
   useEffect(() => {
     if (location.state?.successMessage) {
@@ -180,7 +184,20 @@ const formatExpDateForSearch = (dateValue) => {
     const searchWords = normalizeSearchText(search).split(/\s+/).filter(Boolean);
 
     return vehicles.filter((v) => {
-      const vStatus = (v.estadoVehiculo || (v.estado === false ? 'inactivo' : 'activo')).toLowerCase();
+      const rawStatus = String(v.estadoVehiculo || (v.estado === false ? 'inactivo' : 'activo'))
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, '_');
+      const vStatus =
+        rawStatus === 'mantenimiento' || rawStatus === 'en_mantenimiento'
+          ? 'en_mantenimiento'
+          : rawStatus === 'vendido' || rawStatus === 'vendidos'
+          ? 'vendido'
+          : rawStatus === 'inactivo' || rawStatus === 'inactiva' || rawStatus === 'desactivado'
+          ? 'inactivo'
+          : 'activo';
 
       // 1. Filtro por estatus (dropdown)
       if (filter === 'active' && vStatus !== 'activo') return false;
