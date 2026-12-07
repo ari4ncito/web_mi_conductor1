@@ -469,11 +469,15 @@ export async function saveServiceRequest(form) {
             const nombre = nameParts[0] || "Cliente";
             const apellido = nameParts.slice(1).join(" ") || nombre;
 
+            const tipoDoc = form.tipoDocumento || "CC";
+            const defaultFechaNacimiento = "1990-01-01";
+
             const clientPayload = {
                 nombre,
                 apellido,
-                tipoDocumento: form.tipoDocumento || "CC",
+                tipoDocumento: tipoDoc,
                 documento: form.documento?.trim(),
+                fechaNacimiento: form.fechaNacimiento || defaultFechaNacimiento,
                 correo: form.clientEmail?.trim().toLowerCase(),
                 telefono: form.clientPhone?.trim() || "",
                 password: `Cliente*${form.documento?.trim() || "12345"}`,

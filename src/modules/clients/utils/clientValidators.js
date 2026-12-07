@@ -163,23 +163,10 @@ export function validateFechaNacimientoYEdad(fechaStr, tipoDoc = 'CC') {
     };
   }
 
-  const tipo = normalizeTipoDocumento(tipoDoc);
-  const permiteTI = tipo === 'TI';
-
-  if (edad < 16) {
+  if (edad < 18) {
     return {
       isValid: false,
-      error: `El cliente debe tener mínimo 16 años con Tarjeta de identidad o 18 años con otros documentos (edad calculada: ${edad} año${edad === 1 ? '' : 's'}).`,
-      edad,
-      label: `${edad} años (Menor de edad)`,
-      esMayorDeEdad: false,
-    };
-  }
-
-  if (edad < 18 && !permiteTI) {
-    return {
-      isValid: false,
-      error: `Para clientes de 16 o 17 años debes seleccionar Tarjeta de identidad (edad calculada: ${edad} años).`,
+      error: `El cliente debe ser mayor de edad (mínimo 18 años; edad calculada: ${edad} año${edad === 1 ? '' : 's'}).`,
       edad,
       label: `${edad} años (Menor de edad)`,
       esMayorDeEdad: false,

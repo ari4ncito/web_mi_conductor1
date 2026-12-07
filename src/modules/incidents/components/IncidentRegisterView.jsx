@@ -370,6 +370,18 @@ function esSolicitudCancelada(sol) {
   return norm === "cancelado" || norm === "cancelada";
 }
 
+function esSolicitudCompletada(sol) {
+  const norm = normalizarTexto(sol?.estado);
+  return (
+    norm === "completado" ||
+    norm === "completada" ||
+    norm === "finalizado" ||
+    norm === "finalizada" ||
+    norm === "terminado" ||
+    norm === "terminada"
+  );
+}
+
 function formatearEstadoSolicitud(estado) {
   const norm = normalizarTexto(estado).replace(/\s+/g, "_");
   if (norm === "en_proceso") return "En Proceso";
@@ -588,7 +600,7 @@ function SolicitudSearchField({
   );
 
   const solicitudesActivas = useMemo(
-    () => solicitudes.filter((s) => !esSolicitudCancelada(s)),
+    () => solicitudes.filter((s) => !esSolicitudCancelada(s) && !esSolicitudCompletada(s)),
     [solicitudes]
   );
 

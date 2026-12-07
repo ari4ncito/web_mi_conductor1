@@ -1001,7 +1001,7 @@ export default function VehicleFormPage({ mode: propMode }) {
   const todayDate = new Date();
   const tomorrowDate = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate() + 1);
   const tomorrowStr = `${tomorrowDate.getFullYear()}-${String(tomorrowDate.getMonth() + 1).padStart(2, '0')}-${String(tomorrowDate.getDate()).padStart(2, '0')}`;
-  const PLACA_REGEX = /^(?:[A-Z]{3}[0-9]{3}|[A-Z]{3}[0-9]{2}[A-Z])$/;
+  const PLACA_REGEX = /^[A-Z]{3}[0-9]{3}$/;
 
   const brandNames = Object.keys(VEHICLE_BRANDS_MODELS);
   const isKnownBrand = Boolean(
@@ -1138,7 +1138,7 @@ export default function VehicleFormPage({ mode: propMode }) {
     const val = rawVal.toUpperCase();
     if (!val) return "La placa del vehículo es obligatoria.";
     if (!PLACA_REGEX.test(val)) {
-      return "La placa debe estar en mayúsculas con formato ABC123 (carro) o ABC12D (moto).";
+      return "La placa debe estar en mayúsculas con formato ABC123.";
     }
     const repeatedInList = existingVehicles.some((v) => {
       const vid = String(v._id || v.id || '');
@@ -1645,7 +1645,7 @@ export default function VehicleFormPage({ mode: propMode }) {
                           handleCheckPlaca(formData.placa);
                         }
                       }}
-                      placeholder="Ej. ABC123 o ABC12D"
+                      placeholder="Ej. ABC123"
                       rightElement={
                         !isReadOnly && PLACA_REGEX.test(formData.placa || '') ? (
                           <button

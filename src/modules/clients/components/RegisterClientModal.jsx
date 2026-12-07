@@ -730,11 +730,6 @@ export default function RegisterClientModal({ onSuccess, onError }) {
                   <option value="CE">Cédula de extranjería</option>
                   <option value="PPT">Permiso por Protección Temporal (PPT)</option>
                   <option value="PAS">Pasaporte</option>
-                  <option value="TI" disabled={!canUseTI}>
-                    {canUseTI
-                      ? 'Tarjeta de identidad'
-                      : 'Tarjeta de identidad (Solo 16 años o más)'}
-                  </option>
                 </select>
                 {touched.tipoDocumento && errors.tipoDocumento && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 4, color: '#dc2626', fontSize: 12, fontWeight: 500 }}>
@@ -835,7 +830,7 @@ export default function RegisterClientModal({ onSuccess, onError }) {
                   value={form.fechaNacimiento}
                   onChange={handleChange}
                   onBlur={handleBlur}
-                  max={form.tipoDocumento === 'TI' ? maxTiDate : maxAdultDate}
+                  max={maxAdultDate}
                   style={{
                     ...getInputStyle('fechaNacimiento'),
                     color: form.fechaNacimiento ? '#1b1b1b' : '#94a3b8',
@@ -849,9 +844,7 @@ export default function RegisterClientModal({ onSuccess, onError }) {
                 )}
                 {!errors.fechaNacimiento && (
                   <span style={{ fontSize: 11, color: '#64748b', marginTop: 3, display: 'block' }}>
-                    {form.tipoDocumento === 'TI'
-                      ? 'Requisito legal: Mínimo 16 años para Tarjeta de identidad.'
-                      : 'Requisito legal: Mayor de edad (18 años o más).'}
+                    Requisito legal: Mayor de edad (18 años o más).
                   </span>
                 )}
               </div>

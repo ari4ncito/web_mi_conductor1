@@ -323,6 +323,5 @@ export const VEHICLE_TYPES = [
   "Camión",
   "Furgón",
   "Van / Microbús",
-  "Minivan",
-  "Motocicleta"
+  "Minivan"
 ];

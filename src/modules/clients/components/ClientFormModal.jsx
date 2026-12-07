@@ -704,7 +704,6 @@ export default function ClientFormModal({
                   <option value="PPT">Permiso por Protección Temporal (PPT)</option>
                   <option value="PAS">Pasaporte</option>
                   <option value="PA">Pasaporte</option>
-                  <option value="TI">Tarjeta de identidad</option>
                 </select>
               </div>
 

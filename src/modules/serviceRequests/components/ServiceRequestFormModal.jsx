@@ -12,7 +12,7 @@ import {
   VEHICLE_TYPES,
 } from "../../vehicles/data/vehicleData.js";
 
-const VEHICLE_PLACA_REGEX = /^[A-Z]{3}\d{2}[0-9A-Z]$/;
+const VEHICLE_PLACA_REGEX = /^[A-Z]{3}\d{3}$/;
 const VEHICLE_BRAND_NAMES = Object.keys(VEHICLE_BRANDS_MODELS).sort();
 
 function useDireccionRealtimeValidation(direccion = "", { enabled = true } = {}) {
@@ -2081,7 +2081,7 @@ export default function ServiceRequestFormModal({
         if (!trimmed) return "La placa del vehículo es obligatoria.";
         const placaUpper = trimmed.toUpperCase();
         if (!VEHICLE_PLACA_REGEX.test(placaUpper)) {
-          return "La placa debe estar en mayúsculas con formato ABC123 (carro) o ABC12D (moto).";
+          return "La placa debe estar en mayúsculas con formato ABC123.";
         }
         if (busyVehiclePlacas.has(placaUpper)) {
           return "Este vehículo se encuentra actualmente en servicio.";
@@ -2567,7 +2567,7 @@ export default function ServiceRequestFormModal({
       const modeloErr = validarCampoEnTiempoReal("vehicleModelo", form.vehicleModelo, form);
       if (modeloErr) siguientesErrores.vehicleModelo = modeloErr;
 
-      // 9. Placa del vehículo (formato RUNT ABC123 / ABC12D + verificación de propietario y servicio activo)
+      // 9. Placa del vehículo (formato RUNT ABC123 + verificación de propietario y servicio activo)
       const placaErr = validarCampoEnTiempoReal("vehiclePlaca", form.vehiclePlaca, form);
       if (placaErr) siguientesErrores.vehiclePlaca = placaErr;
 
@@ -3199,7 +3199,7 @@ export default function ServiceRequestFormModal({
                       value={form.vehiclePlaca}
                       onChange={handleGuestVehiclePlacaChange}
                       onBlur={handleFieldBlur("vehiclePlaca")}
-                      placeholder="Ej. ABC123 o ABC12D"
+                      placeholder="Ej. ABC123"
                       error={errors.vehiclePlaca}
                       icon={<PlateIcon />}
                       required
@@ -4110,7 +4110,7 @@ export default function ServiceRequestFormModal({
                   value={form.vehiclePlaca}
                   onChange={handleGuestVehiclePlacaChange}
                   onBlur={handleFieldBlur("vehiclePlaca")}
-                  placeholder="Ej. ABC123 o ABC12D"
+                  placeholder="Ej. ABC123"
                   error={errors.vehiclePlaca}
                   icon={<PlateIcon />}
                   required

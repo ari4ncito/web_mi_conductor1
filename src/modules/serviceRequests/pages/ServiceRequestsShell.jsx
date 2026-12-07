@@ -74,38 +74,164 @@ function obtenerLista(response, nombreAlternativo) {
 
 function ErrorModal({ mensaje, onClose }) {
     return (
-        <div className="mc-modal-overlay" style={{ zIndex: 1300 }}>
+        <div
+            role="presentation"
+            onClick={onClose}
+            style={{
+                position: "fixed",
+                inset: 0,
+                zIndex: 1300,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: 16,
+                backgroundColor: "rgba(1, 37, 56, 0.48)",
+                backdropFilter: "blur(3px)"
+            }}
+        >
             <div
-                className="mc-modal mc-modal--sm"
                 role="alertdialog"
                 aria-modal="true"
                 aria-labelledby="sr-general-error-title"
+                onClick={(e) => e.stopPropagation()}
                 style={{
-                    maxWidth: 480,
-                    width: "calc(100% - 32px)"
+                    width: "100%",
+                    maxWidth: 430,
+                    backgroundColor: "#ffffff",
+                    borderRadius: 16,
+                    boxShadow: "0 22px 45px -12px rgba(1, 37, 56, 0.30)",
+                    border: "1px solid rgba(1, 37, 56, 0.08)",
+                    overflow: "hidden",
+                    fontFamily: "Arial, Helvetica, sans-serif"
                 }}
             >
-                <div className="mc-modal-header">
-                    <p className="mc-modal-subtitle">
-                        No se pudo completar la operación
-                    </p>
+                <div
+                    style={{
+                        padding: "22px 24px 18px",
+                        display: "flex",
+                        alignItems: "flex-start",
+                        justifyContent: "space-between",
+                        gap: 12
+                    }}
+                >
+                    <div style={{ display: "flex", alignItems: "flex-start", gap: 14, minWidth: 0 }}>
+                        <div
+                            style={{
+                                width: 42,
+                                height: 42,
+                                borderRadius: 12,
+                                backgroundColor: "rgba(244, 162, 97, 0.16)",
+                                border: "1px solid rgba(244, 162, 97, 0.35)",
+                                color: "#E76F51",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                flexShrink: 0
+                            }}
+                        >
+                            <svg
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2.2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                            >
+                                <circle cx="12" cy="12" r="10" />
+                                <line x1="12" y1="8" x2="12" y2="12" />
+                                <line x1="12" y1="16" x2="12.01" y2="16" />
+                            </svg>
+                        </div>
 
-                    <h2
-                        id="sr-general-error-title"
-                        className="mc-modal-title"
-                    >
-                        Revisa la información
-                    </h2>
+                        <div style={{ minWidth: 0 }}>
+                            <p
+                                style={{
+                                    margin: 0,
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    color: "#E76F51",
+                                    textTransform: "uppercase",
+                                    letterSpacing: "0.05em"
+                                }}
+                            >
+                                No se pudo completar la operación
+                            </p>
+                            <h2
+                                id="sr-general-error-title"
+                                style={{
+                                    margin: "4px 0 6px",
+                                    fontSize: 17,
+                                    fontWeight: 700,
+                                    color: "#012538",
+                                    lineHeight: 1.25
+                                }}
+                            >
+                                Revisa la información
+                            </h2>
+                            <p
+                                style={{
+                                    margin: 0,
+                                    fontSize: 13.5,
+                                    color: "#475569",
+                                    lineHeight: 1.5
+                                }}
+                            >
+                                {mensaje}
+                            </p>
+                        </div>
+                    </div>
 
-                    <p className="mc-modal-desc">{mensaje}</p>
-                </div>
-
-                <div className="mc-modal-footer">
                     <button
                         type="button"
-                        className="mc-btn-primary"
+                        onClick={onClose}
+                        aria-label="Cerrar"
+                        style={{
+                            width: 30,
+                            height: 30,
+                            borderRadius: 8,
+                            border: "none",
+                            backgroundColor: "transparent",
+                            color: "#64748b",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            cursor: "pointer",
+                            flexShrink: 0
+                        }}
+                    >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M18 6L6 18M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div
+                    style={{
+                        padding: "14px 24px 18px",
+                        borderTop: "1px solid #f1f5f9",
+                        backgroundColor: "#f8fafc",
+                        display: "flex",
+                        justifyContent: "flex-end"
+                    }}
+                >
+                    <button
+                        type="button"
                         onClick={onClose}
                         autoFocus
+                        style={{
+                            height: 38,
+                            padding: "0 20px",
+                            borderRadius: 10,
+                            border: "none",
+                            backgroundColor: "#012538",
+                            color: "#ffffff",
+                            fontSize: 13,
+                            fontWeight: 700,
+                            cursor: "pointer"
+                        }}
                     >
                         Volver
                     </button>
