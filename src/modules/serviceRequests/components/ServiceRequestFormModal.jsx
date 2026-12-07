@@ -1560,8 +1560,7 @@ export default function ServiceRequestFormModal({
       vehiclePlaca: request?.vehiclePlaca || "",
       vehicleAnio: request?.vehicleAnio || "",
       vehicleColor: request?.vehicleColor || "",
-      vehicleTipoVehiculo: request?.vehicleTipoVehiculo || "",
-      vehicleFechaSoat: request?.vehicleFechaSoat || ""
+      vehicleTipoVehiculo: request?.vehicleTipoVehiculo || ""
     };
   });
 
@@ -1772,7 +1771,6 @@ export default function ServiceRequestFormModal({
       vehicleAnio: "",
       vehicleColor: "",
       vehicleTipoVehiculo: "",
-      vehicleFechaSoat: "",
       serviceType: "Transporte Ejecutivo",
       priority: "Media",
       description: "",
@@ -2586,11 +2584,6 @@ export default function ServiceRequestFormModal({
       // 12. Tipo de vehículo
       const tipoVehErr = validarCampoEnTiempoReal("vehicleTipoVehiculo", form.vehicleTipoVehiculo, form);
       if (tipoVehErr) siguientesErrores.vehicleTipoVehiculo = tipoVehErr;
-
-      // 13. Fecha de vencimiento del SOAT
-      if (!form.vehicleFechaSoat?.trim()) {
-        siguientesErrores.vehicleFechaSoat = "La fecha de vencimiento del SOAT es obligatoria.";
-      }
     } else {
       // Validaciones formulario estándar
       if (!form.clientId) {
@@ -2815,7 +2808,6 @@ export default function ServiceRequestFormModal({
           vehicleAnio: form.vehicleAnio,
           vehicleColor: form.vehicleColor?.trim(),
           vehicleTipoVehiculo: form.vehicleTipoVehiculo?.trim(),
-          vehicleFechaSoat: form.vehicleFechaSoat?.trim(),
           serviceType: form.serviceType?.trim() || "Transporte Ejecutivo",
           priority: form.priority || "Media",
           origin: originNormalizado,
@@ -3286,22 +3278,6 @@ export default function ServiceRequestFormModal({
                       placeholder="Selecciona o busca el color..."
                       customPlaceholder="Escribe el color (ej. Blanco perlado)..."
                       icon={<ColorIcon />}
-                    />
-                  </div>
-
-                  {/* Vencimiento SOAT */}
-                  <div ref={el => { fieldRefs.current.vehicleFechaSoat = el; }} className="md:col-span-2">
-                    <FormField
-                      id="sr-guest-soat"
-                      name="vehicleFechaSoat"
-                      label="VENCIMIENTO SOAT"
-                      type="date"
-                      value={form.vehicleFechaSoat}
-                      onChange={updateField("vehicleFechaSoat")}
-                      onBlur={handleFieldBlur("vehicleFechaSoat")}
-                      error={errors.vehicleFechaSoat}
-                      required
-                      icon={<CalendarIcon />}
                     />
                   </div>
                 </div>
@@ -4209,21 +4185,6 @@ export default function ServiceRequestFormModal({
                   placeholder="Selecciona o busca el color..."
                   customPlaceholder="Escribe el color (ej. Blanco perlado)..."
                   icon={<ColorIcon />}
-                />
-              </div>
-
-              <div ref={el => { fieldRefs.current.vehicleFechaSoat = el; }} style={{ gridColumn: "1 / -1" }}>
-                <FormField
-                  id="sr-modal-guest-soat"
-                  name="vehicleFechaSoat"
-                  label="VENCIMIENTO SOAT"
-                  type="date"
-                  value={form.vehicleFechaSoat}
-                  onChange={updateField("vehicleFechaSoat")}
-                  onBlur={handleFieldBlur("vehicleFechaSoat")}
-                  error={errors.vehicleFechaSoat}
-                  required
-                  icon={<CalendarIcon />}
                 />
               </div>
 
