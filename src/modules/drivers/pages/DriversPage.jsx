@@ -347,36 +347,31 @@ export default function DriversPage() {
     } catch (err) {
       console.error('Error al cambiar estado administrativo:', err);
       const msg = err.response?.data?.message || 'No se pudo actualizar el estado administrativo.';
+      setShowStatusModal(false);
+      setDriverToChangeStatus(null);
+      setError(msg);
       addAlert({
         type: 'error',
-        title: 'Error al cambiar estado',
+        title: 'No se puede desactivar el conductor',
         message: msg,
+        duration: 7000,
       });
     } finally {
       setActionLoading(false);
     }
   };
 
-  // REQUERIMIENTO: Borrar conductor SOLO en la tabla (no en la base de datos)
-  const handleConfirmDelete = () => {
+  // REQUERIMIENTO: Desactivar y quitar conductor SOLO de la tabla (no borrar de la base de datos)
+  const handleConfirmDelete = async () => {
     if (!driverToDelete) return;
     const driverId = driverToDelete._id || driverToDelete.id;
 
     try {
-      // 1. Guardar ID en localStorage para persistir la exclusión visual de la tabla
-      let hiddenIds = [];
-      try {
-        hiddenIds = JSON.parse(localStorage.getItem('miconductor_hidden_drivers') || '[]');
-      } catch {
-        hiddenIds = [];
-      }
+      setActionLoading(true);
+      setError('');
+      await driverService.delete(driverId);
 
-      if (!hiddenIds.includes(String(driverId))) {
-        hiddenIds.push(String(driverId));
-        localStorage.setItem('miconductor_hidden_drivers', JSON.stringify(hiddenIds));
-      }
-
-      // 2. Filtrar el conductor de la tabla local inmediatamente
+      // Filtrar el conductor de la tabla local inmediatamente
       setDrivers((prev) => prev.filter((d) => d._id !== driverId && d.id !== driverId));
 
       setShowDeleteModal(false);
@@ -384,16 +379,23 @@ export default function DriversPage() {
 
       addAlert({
         type: 'success',
-        title: 'Conductor quitado de la tabla',
-        message: 'El conductor fue removido de la vista de la tabla. Sus datos se conservan íntegros en la base de datos.',
+        title: 'Conductor desactivado y quitado de la tabla',
+        message: 'El conductor fue removido de la tabla y su cuenta quedó desactivada. Sus datos se conservan íntegros en la base de datos.',
       });
     } catch (err) {
       console.error('Error quitando conductor de la tabla:', err);
+      const msg = err.response?.data?.message || 'No fue posible desactivar ni remover el conductor de la tabla.';
+      setShowDeleteModal(false);
+      setDriverToDelete(null);
+      setError(msg);
       addAlert({
         type: 'error',
-        title: 'Error',
-        message: 'No fue posible remover el conductor de la tabla.',
+        title: 'No se puede eliminar el conductor',
+        message: msg,
+        duration: 7000,
       });
+    } finally {
+      setActionLoading(false);
     }
   };
 
