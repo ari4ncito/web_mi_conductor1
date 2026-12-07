@@ -1441,9 +1441,18 @@ function normalizarViaPrincipal(direccionNorm) {
     .trim();
 }
 
+function normalizarDireccionParaValidacion(raw = "") {
+  let dir = String(raw || "").trim().replace(/\s+/g, " ");
+  if (!dir) return "";
+  dir = dir.replace(/\s*#\s*/g, " # ");
+  dir = dir.replace(/(#\s*\d+[a-zA-Z]+)(\d{1,3})\b/g, "$1-$2");
+  dir = dir.replace(/(#\s*\d+[a-zA-Z]?)\s+(\d{1,3})\b/g, "$1-$2");
+  return dir.replace(/\s+/g, " ").trim();
+}
+
 function sonDireccionesIguales(origen, destino) {
-  const normOrigen = normalizarDireccionComparacion(origen);
-  const normDestino = normalizarDireccionComparacion(destino);
+  const normOrigen = normalizarDireccionComparacion(normalizarDireccionParaValidacion(origen));
+  const normDestino = normalizarDireccionComparacion(normalizarDireccionParaValidacion(destino));
   if (!normOrigen || !normDestino) return false;
   if (normOrigen === normDestino) return true;
 
