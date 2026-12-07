@@ -255,7 +255,7 @@ export function validateTelefonoColombiano(val) {
 export function validateDireccionColombiana(val) {
     const trimmed = (val || '').toString().trim()
     if (!trimmed) {
-        return 'La dirección es obligatoria.'
+        return ''
     }
     if (trimmed.length < FIELD_LIMITS.direccion.min) {
         return `La dirección debe tener al menos ${FIELD_LIMITS.direccion.min} caracteres.`
