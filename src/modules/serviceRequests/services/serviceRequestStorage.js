@@ -253,6 +253,26 @@ export function mapSolicitudToFrontend(solicitud, shortCode) {
     };
 }
 
+export function normalizarDireccionColombiana(direccion) {
+    if (!direccion || typeof direccion !== "string") return "";
+    let clean = direccion.trim().replace(/\s+/g, " ");
+    if (!clean) return "";
+
+    clean = clean.replace(/\s*#\s*/g, " # ");
+    clean = clean.replace(/\b(no\.?|nro\.?|n[°º])\s*(\d)/gi, "# $2");
+    clean = clean.replace(/(#\s*\d{1,3}[a-zA-Z])(\d{1,4})(?=\b|$|,|\s)/g, "$1-$2");
+    clean = clean.replace(
+        /(#\s*\d{1,3}[a-zA-Z]?)\s*(bis|sur|norte|este|oeste|oriente|occidente)\s*-?\s*(\d{1,4})(?=\b|$|,|\s)/gi,
+        "$1 $2-$3"
+    );
+    clean = clean.replace(
+        /(#\s*\d{1,3}[a-zA-Z]?(?:\s+(?:bis|sur|norte|este|oeste|oriente|occidente))?)\s*-\s*(\d{1,4})/gi,
+        "$1-$2"
+    );
+
+    return clean.replace(/\s+/g, " ").trim();
+}
+
 export function mapRequestToBackend(form) {
     const cleanClientId = extractObjectId(form.clientId);
     const cleanVehicleId = extractObjectId(form.vehicleId);
@@ -262,8 +282,8 @@ export function mapRequestToBackend(form) {
         correoCliente: form.clientEmail?.trim().toLowerCase(),
         tipoServicio: form.serviceType?.trim() || "Transporte Ejecutivo",
         descripcion: formatearDescripcionParaBackend(form.description),
-        origen: form.origin?.trim(),
-        destino: form.destination?.trim(),
+        origen: normalizarDireccionColombiana(form.origin),
+        destino: normalizarDireccionColombiana(form.destination),
         prioridad:
             PRIORIDAD_FRONTEND_TO_BACKEND[form.priority] || "MEDIA"
     };
@@ -481,8 +501,7 @@ export async function saveServiceRequest(form) {
                 correo: form.clientEmail?.trim().toLowerCase(),
                 telefono: form.clientPhone?.trim() || "",
                 password: `Cliente*${form.documento?.trim() || "12345"}`,
-                rol: clienteRoleId,
-                direccion: form.origin?.trim() || ""
+                rol: clienteRoleId
             };
 
             const nuevoClienteRes = await clienteApi.create(clientPayload);
@@ -602,8 +621,8 @@ export async function saveServiceRequest(form) {
 
         const solicitudPayload = {
             cliente: cleanClientId,
-            origen: form.origin?.trim(),
-            destino: form.destination?.trim(),
+            origen: normalizarDireccionColombiana(form.origin),
+            destino: normalizarDireccionColombiana(form.destination),
             tipoServicio: form.serviceType?.trim() || "Transporte Ejecutivo",
             prioridad: PRIORIDAD_FRONTEND_TO_BACKEND[form.priority] || "MEDIA",
             descripcion: formatearDescripcionParaBackend(form.description),
