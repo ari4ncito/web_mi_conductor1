@@ -1,5 +1,24 @@
 import { Suspense, lazy, useEffect, useState } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+
+function SpaNavigationBridge() {
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        const handleSpaNavigate = (event) => {
+            const to = event?.detail?.to;
+            const replace = Boolean(event?.detail?.replace);
+            if (typeof to === "string" && to.startsWith("/")) {
+                navigate(to, { replace });
+            }
+        };
+
+        window.addEventListener("mc:navigate", handleSpaNavigate);
+        return () => window.removeEventListener("mc:navigate", handleSpaNavigate);
+    }, [navigate]);
+
+    return null;
+}
 
 function PageLoader({ onDone } = {}) {
     const [progress, setProgress] = useState(1);
@@ -91,6 +110,7 @@ export default function AppRoutes() {
 
     return (
         <BrowserRouter>
+            <SpaNavigationBridge />
             {showInitialLoader && <PageLoader onDone={() => setShowInitialLoader(false)} />}
             <Suspense fallback={<PageLoader />}>
                 <Routes>

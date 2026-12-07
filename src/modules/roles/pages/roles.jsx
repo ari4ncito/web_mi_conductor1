@@ -142,39 +142,8 @@ export default function Roles() {
   }, [location.state]);
 
   /* =========================================================
-     CARGA DE DATOS
+     CARGA INICIAL DE DATOS
   ========================================================= */
-  const loadRoles = async (permisosActuales = permisos) => {
-    try {
-      setLoading(true);
-      setError('');
-
-      const rolesResponse = await roleService.getAll();
-      const rolesBackend = Array.isArray(rolesResponse?.data)
-        ? rolesResponse.data
-        : Array.isArray(rolesResponse)
-        ? rolesResponse
-        : [];
-
-      const rolesAdaptados = rolesBackend.map((rol) =>
-        adaptarRol(rol, permisosActuales)
-      );
-
-      setRoles(rolesAdaptados);
-    } catch (err) {
-      console.error('Error cargando roles:', err);
-      const msg = err?.response?.data?.message || 'No se pudieron cargar los roles.';
-      setError(msg);
-      addAlert({
-        type: 'error',
-        title: 'Error al cargar',
-        message: msg,
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
     const cargarDatos = async () => {
       try {
@@ -317,10 +286,13 @@ export default function Roles() {
     });
   }, [roles, search]);
 
+  const totalRolePages = Math.max(1, Math.ceil(filteredRoles.length / PAGE_SIZE));
+  const safeCurrentPage = Math.min(currentPage, totalRolePages);
+
   const pagedRoles = useMemo(() => {
-    const from = (currentPage - 1) * PAGE_SIZE;
+    const from = (safeCurrentPage - 1) * PAGE_SIZE;
     return filteredRoles.slice(from, from + PAGE_SIZE);
-  }, [filteredRoles, currentPage]);
+  }, [filteredRoles, safeCurrentPage]);
 
   /* =========================================================
      ACCIONES
@@ -361,20 +333,21 @@ export default function Roles() {
     }
 
     const isCurrentlyActive = role.status === 'active';
+    const previousStatusStr = role.status;
     const nuevoActivo = !isCurrentlyActive;
     const nuevoStatusStr = nuevoActivo ? 'active' : 'inactive';
+
+    // Optimistic UI: actualizar el interruptor al instante
+    setRoles((prev) =>
+      prev.map((r) =>
+        r.id === role.id ? { ...r, status: nuevoStatusStr } : r
+      )
+    );
 
     try {
       // Actualización en API
       await roleService.update(role.id, { activo: nuevoActivo });
       await refreshPermissions?.();
-
-      // Actualización optimista local inmediata
-      setRoles((prev) =>
-        prev.map((r) =>
-          r.id === role.id ? { ...r, status: nuevoStatusStr } : r
-        )
-      );
 
       addAlert({
         type: 'success',
@@ -383,6 +356,12 @@ export default function Roles() {
       });
     } catch (err) {
       console.error('Error al cambiar estado del rol:', err);
+      // Revertir el cambio optimista en caso de fallo
+      setRoles((prev) =>
+        prev.map((r) =>
+          r.id === role.id ? { ...r, status: previousStatusStr } : r
+        )
+      );
       addAlert({
         type: 'error',
         title: 'Error al guardar',
@@ -390,7 +369,6 @@ export default function Roles() {
           err?.response?.data?.message ||
           'No se pudo actualizar el estado del rol en el servidor.',
       });
-      loadRoles();
     }
   };
 
@@ -449,15 +427,12 @@ export default function Roles() {
         prevRoles.filter((r) => r.id !== roleId && r._id !== roleId)
       );
 
-      // 4. Notificación push de éxito
+      // 4. Notificación push de éxito (sin recargar la tabla completa)
       addAlert({
         type: 'success',
         title: '¡Rol eliminado con éxito!',
         message: `El rol "${roleName}" ha sido eliminado correctamente del sistema.`,
       });
-
-      // 5. Recargar la lista desde el servidor
-      await loadRoles();
     } catch (err) {
       console.error('Error al eliminar rol:', err);
       const errorMsg =
@@ -623,7 +598,7 @@ export default function Roles() {
                 onDetails={canViewRole ? handleDetails : undefined}
                 onToggleStatus={canEditRole ? handleToggleStatus : undefined}
                 onDelete={canDeleteRole ? handleDeleteClick : undefined}
-                currentPage={currentPage}
+                currentPage={safeCurrentPage}
                 totalRoles={filteredRoles.length}
                 pageSize={PAGE_SIZE}
                 onPageChange={setCurrentPage}

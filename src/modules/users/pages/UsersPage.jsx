@@ -234,9 +234,26 @@ export default function UsersPage() {
             setActionLoading(true);
             setError("");
 
-            await UsuarioService.update(updatedUser._id, updatedUser);
+            const savedResp = await UsuarioService.update(updatedUser._id, updatedUser);
+            const savedUser = savedResp?.data || savedResp;
             await refreshPermissions?.();
-            await loadUsers();
+
+            setUsers((prev) =>
+                prev.map((u) => {
+                    if (String(u._id || u.id) !== String(updatedUser._id || updatedUser.id)) {
+                        return u;
+                    }
+                    const nextUser =
+                        savedUser && typeof savedUser === "object"
+                            ? { ...u, ...updatedUser, ...savedUser }
+                            : { ...u, ...updatedUser };
+                    // Conservar objeto rol populado si el API devolvió solo el ID
+                    if (typeof nextUser.rol === "string" && typeof u.rol === "object" && u.rol?._id === nextUser.rol) {
+                        nextUser.rol = u.rol;
+                    }
+                    return nextUser;
+                })
+            );
 
             setShowEdit(false);
             setSelectedUser(null);
@@ -260,8 +277,19 @@ export default function UsersPage() {
         }
     };
 
-    const handleUserCreated = async () => {
-        await loadUsers();
+    const handleUserCreated = async (result) => {
+        const created = result?.user;
+        if (created && (created._id || created.id)) {
+            const r = created.rol;
+            const nombreRol = typeof r === "string" ? r : (r?.nombre || r?.name || r?.slug || "");
+            const nombreMayus = String(nombreRol).toUpperCase();
+            if (nombreMayus !== "CLIENTE" && nombreMayus !== "CONDUCTOR") {
+                setUsers((prev) => {
+                    const exists = prev.some((u) => String(u._id || u.id) === String(created._id || created.id));
+                    return exists ? prev : [created, ...prev];
+                });
+            }
+        }
         setShowCreate(false);
 
         addAlert({
@@ -279,8 +307,10 @@ export default function UsersPage() {
             setActionLoading(true);
             setError("");
 
-            await UsuarioService.delete(selectedUser._id);
-            await loadUsers();
+            const deletedId = selectedUser._id || selectedUser.id;
+            await UsuarioService.delete(deletedId);
+
+            setUsers((prev) => prev.filter((u) => String(u._id || u.id) !== String(deletedId)));
 
             const nombreEliminado =
                 selectedUser.nombreCompleto ||
@@ -344,25 +374,39 @@ export default function UsersPage() {
     const confirmChangeStatus = async () => {
         if (!userToChangeStatus) return;
 
+        const targetUser = userToChangeStatus;
+        const targetId = targetUser._id || targetUser.id;
+        const estadoAnterior = targetUser.estado;
+        const nuevoEstado = !estadoAnterior;
+
+        // Optimistic UI: actualizar inmediatamente y cerrar modal sin parpadeo
+        setUsers((prev) =>
+            prev.map((u) =>
+                String(u._id || u.id) === String(targetId)
+                    ? { ...u, estado: nuevoEstado }
+                    : u
+            )
+        );
+        setShowStatusModal(false);
+        setUserToChangeStatus(null);
+
         try {
             setActionLoading(true);
-            const nuevoEstado = !userToChangeStatus.estado;
 
             const usuarioActualizado = await UsuarioService.cambiarEstado(
-                userToChangeStatus._id,
+                targetId,
                 nuevoEstado
             );
 
-            setUsers((prev) =>
-                prev.map((u) =>
-                    u._id === userToChangeStatus._id
-                        ? { ...u, estado: usuarioActualizado.estado }
-                        : u
-                )
-            );
-
-            setShowStatusModal(false);
-            setUserToChangeStatus(null);
+            if (usuarioActualizado && typeof usuarioActualizado.estado === "boolean") {
+                setUsers((prev) =>
+                    prev.map((u) =>
+                        String(u._id || u.id) === String(targetId)
+                            ? { ...u, estado: usuarioActualizado.estado }
+                            : u
+                    )
+                );
+            }
 
             addAlert({
                 type: "success",
@@ -373,6 +417,14 @@ export default function UsersPage() {
             });
         } catch (err) {
             console.error("Error cambiando estado del usuario:", err);
+            // Revertir cambio optimista si la API falla
+            setUsers((prev) =>
+                prev.map((u) =>
+                    String(u._id || u.id) === String(targetId)
+                        ? { ...u, estado: estadoAnterior }
+                        : u
+                )
+            );
             const msg = err.response?.data?.message || "No se pudo cambiar el estado del usuario.";
             addAlert({
                 type: "error",
@@ -574,6 +626,7 @@ export default function UsersPage() {
                         ) : (
                             <UserTable
                                 users={filteredUsers}
+                                searchKey={search}
                                 currentUserId={currentUser?.id || currentUser?._id}
                                 currentUserEmail={currentUser?.correo}
                                 onToggleState={handleToggleStateRequest}

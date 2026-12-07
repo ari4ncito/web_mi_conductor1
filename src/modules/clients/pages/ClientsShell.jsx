@@ -1,14 +1,29 @@
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import UsuarioService from '../../users/services/usuarioService.js'
 import ClienteService from '../services/ClienteService.js'
+import { mergeListById, useSmartPolling } from '../../../hooks/useSmartPolling.js'
 
 import ClientConfirmDialog from '../components/ClientConfirmDialog.jsx'
 import ClientFormModal from '../components/ClientFormModal.jsx'
 import RegisterClientModal from '../components/RegisterClientModal.jsx'
 
 import ClientsPage from './ClientsPage.jsx'
+
+function mapClientRecord(c) {
+  if (!c || typeof c !== 'object') return c;
+  return {
+    ...c,
+    ...(c.usuario && typeof c.usuario === 'object' ? c.usuario : {}),
+    _id: c._id || c.id,
+    usuarioId: c.usuario?._id || c.usuarioId,
+    rol: c.usuario?.rol || c.rol,
+    estado: c.estado !== undefined ? c.estado : c.usuario?.estado,
+    foto: c.foto || c.usuario?.foto || null,
+    direccion: c.direccion || c.usuario?.direccion || '',
+  };
+}
 
 export default function ClientsShell() {
   const location = useLocation()
@@ -22,7 +37,7 @@ export default function ClientsShell() {
   const [error, setError] = useState("")
   const [success, setSuccess] = useState("")
 
-  const loadClients = async (silent = false) => {
+  const loadClients = useCallback(async (silent = false) => {
     try {
       if (!silent) setLoading(true)
       const data = await ClienteService.getAll()
@@ -33,36 +48,28 @@ export default function ClientsShell() {
       else if (data && Array.isArray(data.rows)) clientesData = data.rows;
       else if (data && Array.isArray(data.clientes)) clientesData = data.clientes;
       
-      const mapped = clientesData.map(c => ({
-         ...c,
-         ...c.usuario,
-         _id: c._id, // Keep the Cliente ID as the primary ID
-         usuarioId: c.usuario?._id,
-         rol: c.usuario?.rol,
-         foto: c.foto || c.usuario?.foto || null,
-         direccion: c.direccion || c.usuario?.direccion || ''
-      }))
+      const mapped = clientesData.map(mapClientRecord)
       
-      setClients(mapped)
+      setClients((prev) =>
+        silent ? mergeListById(prev, mapped, (item) => String(item?._id || item?.id || '')) : mapped
+      )
     } catch (err) {
       console.error("Error cargando clientes:", err)
       if (!silent) setError("No se pudieron cargar los clientes")
     } finally {
       if (!silent) setLoading(false)
     }
-  }
+  }, [])
 
-  // Cargar cada vez que cambie la ruta y refrescar en segundo plano para reflejar fotos subidas desde móvil
+  // Carga inicial única (sin recargar al abrir/cerrar modales) + polling inteligente pausado en segundo plano
   useEffect(() => {
-    loadClients()
-    const onFocus = () => loadClients(true)
-    const interval = setInterval(() => loadClients(true), 8000)
-    window.addEventListener('focus', onFocus)
-    return () => {
-      clearInterval(interval)
-      window.removeEventListener('focus', onFocus)
-    }
-  }, [location.pathname])
+    const timer = setTimeout(() => {
+      void loadClients(false)
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [loadClients])
+
+  useSmartPolling(() => loadClients(true), { intervalMs: 12000, enabled: true })
 
   const [togglingClient, setTogglingClient] = useState(null)
   const [deletingClient, setDeletingClient] = useState(null)
@@ -86,43 +93,61 @@ export default function ClientsShell() {
 
   const handleDeleteConfirm = async () => {
     if (deletingClient) {
+      const targetId = deletingClient._id
+      setDeletingClient(null)
       try {
         setError("")
         setSuccess("")
-        await ClienteService.delete(deletingClient._id)
+        await ClienteService.delete(targetId)
         
+        // Retirar solo el cliente eliminado en memoria (sin recargar toda la tabla)
+        setClients((prev) => prev.filter((c) => String(c._id) !== String(targetId)))
+
         setSuccess("Cliente eliminado correctamente. Su acceso móvil ha sido revocado.")
         setTimeout(() => setSuccess(""), 4000)
-        
-        await loadClients()
       } catch (err) {
         console.error("Error al eliminar cliente", err)
         const backendMsg = err.response?.data?.message || err.response?.data?.error || err.message || "Error al eliminar el cliente"
         setError(backendMsg)
         setTimeout(() => setError(""), 5000)
-        await loadClients()
       }
     }
-    setDeletingClient(null)
   }
 
   const handleToggleStatusConfirm = async () => {
     if (togglingClient) {
+      const target = togglingClient
+      const targetId = target._id
+      const currentlyActive =
+        target.estado !== false &&
+        (target.usuario ? target.usuario.estado !== false : true)
+      const nextEstado = !currentlyActive
+
+      // Optimistic UI: actualizar inmediatamente y cerrar modal
+      setTogglingClient(null)
+      setClients((prev) =>
+        prev.map((c) =>
+          String(c._id) === String(targetId)
+            ? {
+                ...c,
+                estado: nextEstado,
+                usuario: c.usuario ? { ...c.usuario, estado: nextEstado } : c.usuario,
+              }
+            : c
+        )
+      )
+
       try {
         setError("")
         setSuccess("")
-        const currentlyActive =
-          togglingClient.estado !== false &&
-          (togglingClient.usuario ? togglingClient.usuario.estado !== false : true)
-        const nextEstado = !currentlyActive
 
         const payload = { estado: nextEstado }
-        await ClienteService.update(togglingClient._id, payload)
+        await ClienteService.update(targetId, payload)
         
         // También desactivamos/activamos su usuario vinculado para mantener la consistencia
-        if (togglingClient.usuarioId) {
-          const userPayload = { estado: nextEstado, rol: togglingClient.rol?._id || togglingClient.rol }
-          await UsuarioService.update(togglingClient.usuarioId, userPayload).catch(() => {})
+        if (target.usuarioId) {
+          const userPayload = { estado: nextEstado, rol: target.rol?._id || target.rol }
+          await UsuarioService.update(target.usuarioId, userPayload).catch(() => {})
         }
         
         setSuccess(
@@ -131,15 +156,16 @@ export default function ClientsShell() {
             : "Cliente activado correctamente."
         )
         setTimeout(() => setSuccess(""), 4000)
-        
-        await loadClients()
       } catch (err) {
         console.error("Error al cambiar estado del cliente", err)
+        // Revertir el estado optimista si el API falla
+        setClients((prev) =>
+          prev.map((c) => (String(c._id) === String(targetId) ? target : c))
+        )
         setError("Error al cambiar el estado del cliente")
         setTimeout(() => setError(""), 4000)
       }
     }
-    setTogglingClient(null)
   }
 
   const handleSave = async (nextClient) => {
@@ -172,11 +198,29 @@ export default function ClientsShell() {
         fechaNacimiento: nextClient.fechaNacimiento,
         edad: nextClient.edad,
       }
-      await ClienteService.update(nextClient._id, clientPayload)
+      const updatedResp = await ClienteService.update(nextClient._id, clientPayload)
+      const updatedData = updatedResp?.data || updatedResp
+
+      // Reemplazar solo ese cliente en memoria sin recargar la tabla completa
+      setClients((prev) =>
+        prev.map((c) => {
+          if (String(c._id) !== String(nextClient._id)) return c
+          const merged = {
+            ...c,
+            ...nextClient,
+            ...(updatedData && typeof updatedData === 'object' ? mapClientRecord(updatedData) : {}),
+            _id: c._id,
+            usuarioId: c.usuarioId,
+            usuario: c.usuario
+              ? { ...c.usuario, ...userPayload }
+              : c.usuario,
+          }
+          return merged
+        })
+      )
+
       setSuccess("Cliente actualizado correctamente.")
       setTimeout(() => setSuccess(""), 4000)
-      
-      await loadClients()
       closeModal()
     } catch (err) {
       console.error("Error al guardar cliente", err)
@@ -228,7 +272,19 @@ export default function ClientsShell() {
 
       {isRegisterRoute ? (
         <RegisterClientModal 
-          onSuccess={(msg) => { setSuccess(msg); setTimeout(() => setSuccess(""), 4000); }}
+          onSuccess={(msg, createdClient) => {
+            if (createdClient && (createdClient._id || createdClient.id)) {
+              const mapped = mapClientRecord(createdClient)
+              setClients((prev) => {
+                const exists = prev.some((c) => String(c._id) === String(mapped._id))
+                return exists ? prev : [mapped, ...prev]
+              })
+            } else {
+              void loadClients(true)
+            }
+            setSuccess(msg)
+            setTimeout(() => setSuccess(""), 4000)
+          }}
           onError={(msg) => { setError(msg); setTimeout(() => setError(""), 4000); }}
         />
       ) : null}

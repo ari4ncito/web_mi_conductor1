@@ -8,6 +8,8 @@ import IncidentDetailMainView from "../components/IncidentDetailMainView.jsx";
 import IncidentRegisterView from "../components/IncidentRegisterView.jsx";
 
 import incidentsData from "../data/incidentsData.js";
+import { mergeListById, useSmartPolling } from "../../../hooks/useSmartPolling.js";
+import { socket, subscribeSocketConsumer } from "../../../services/websocket/socketClient.js";
 
 function obtenerMensajeError(error, mensajePredeterminado) {
     return (
@@ -407,7 +409,11 @@ export default function IncidentManagementPage() {
                 .map(normalizarNovedad)
                 .filter(novedad => novedad.id);
 
-            setIncidents(novedadesNormalizadas);
+            setIncidents((prev) =>
+                mostrarCarga
+                    ? novedadesNormalizadas
+                    : mergeListById(prev, novedadesNormalizadas, (item) => String(item?.id || item?._id || ""))
+            );
 
             setSelectedIncidentOverride(actual => {
                 if (!actual) return actual;
@@ -415,7 +421,7 @@ export default function IncidentManagementPage() {
                 return (
                     novedadesNormalizadas.find(
                         novedad => novedad.id === actual.id
-                    ) || null
+                    ) || actual
                 );
             });
         } catch (err) {
@@ -452,6 +458,30 @@ export default function IncidentManagementPage() {
         };
     }, [cargarNovedades]);
 
+    // Escuchar nuevas novedades desde Socket.IO (reportes en tiempo real desde la app móvil)
+    useEffect(() => {
+        const unsubscribe = subscribeSocketConsumer();
+
+        const handleNotif = (notif) => {
+            const tipo = String(notif?.tipo || "").toUpperCase();
+            if (tipo === "NOVEDAD_REPORTADA" || notif?.novedad) {
+                void cargarNovedades({ mostrarCarga: false, limpiarError: false });
+            }
+        };
+
+        socket.on("notificacion:nueva", handleNotif);
+        return () => {
+            socket.off("notificacion:nueva", handleNotif);
+            unsubscribe();
+        };
+    }, [cargarNovedades]);
+
+    // Respaldo de polling inteligente cada 12s (pausado cuando document.hidden === true)
+    useSmartPolling(
+        () => cargarNovedades({ mostrarCarga: false, limpiarError: false }),
+        { intervalMs: 12000, enabled: !isRegistering }
+    );
+
     const handleOpenDetail = (incident) => {
         setOperationError("");
         setSuccessMessage("");
@@ -480,28 +510,29 @@ export default function IncidentManagementPage() {
             setSaving(true);
             setOperationError("");
 
-            await incidentsData.updateEstado(
+            const resp = await incidentsData.updateEstado(
                 selectedIncident.id,
                 estadoNovedad,
                 observaciones
             );
+            const rawUpdated = resp?.data || resp;
+            const actualizada = rawUpdated && (rawUpdated._id || rawUpdated.id)
+                ? normalizarNovedad(rawUpdated)
+                : {
+                    ...selectedIncident,
+                    estado: formatearEstado(estadoNovedad),
+                    estadoOriginal: String(estadoNovedad || "").trim().toUpperCase(),
+                    observaciones: observaciones ?? selectedIncident.observaciones,
+                    notasResolucion: observaciones ?? selectedIncident.notasResolucion,
+                };
 
-            // Refrescar lista y actualizar novedad seleccionada para reflejar el nuevo estado y notas
-            const response = await incidentsData.getAll();
-            const lista = obtenerLista(response);
-
-            const novedadesNormalizadas = lista
-                .map(normalizarNovedad)
-                .filter(novedad => novedad.id);
-
-            setIncidents(novedadesNormalizadas);
-
-            const actualizada = novedadesNormalizadas.find(
-                novedad => novedad.id === selectedIncident.id
+            // Actualizar únicamente el registro modificado en memoria (sin recargar la lista completa)
+            setIncidents((prev) =>
+                prev.map((item) =>
+                    String(item.id) === String(selectedIncident.id) ? actualizada : item
+                )
             );
-            if (actualizada) {
-                setSelectedIncidentOverride(actualizada);
-            }
+            setSelectedIncidentOverride(actualizada);
 
             if (String(estadoNovedad || "").trim().toUpperCase() === "REVISADO") {
                 mostrarMensajeExito("Novedad revisada correctamente.");
@@ -580,8 +611,17 @@ export default function IncidentManagementPage() {
         try {
             setSaving(true);
             setOperationError("");
-            await incidentsData.create(payload);
-            await cargarNovedades({ mostrarCarga: false, limpiarError: true });
+            const resp = await incidentsData.create(payload);
+            const createdRaw = resp?.data || resp;
+            if (createdRaw && (createdRaw._id || createdRaw.id)) {
+                const nuevaNovedad = normalizarNovedad(createdRaw);
+                setIncidents((prev) => {
+                    const exists = prev.some((item) => String(item.id) === String(nuevaNovedad.id));
+                    return exists ? prev : [nuevaNovedad, ...prev];
+                });
+            } else {
+                await cargarNovedades({ mostrarCarga: false, limpiarError: true });
+            }
             setIsRegistering(false);
             setSearchParams({}, { replace: false });
             mostrarMensajeExito("Novedad registrada correctamente.");

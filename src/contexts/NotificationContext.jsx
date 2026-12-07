@@ -11,6 +11,7 @@ import {
     socket,
     subscribeSocketConsumer
 } from "../services/websocket/socketClient";
+import { mergeListById, useSmartPolling } from "../hooks/useSmartPolling";
 import { useAuth } from "./AuthContext";
 import { NotificationContext } from "./notificationContextInstance";
 
@@ -98,9 +99,17 @@ export function NotificationProvider({ children }) {
             notif.onclick = () => {
                 window.focus();
                 if (nuevaNotificacion.solicitud) {
-                    window.location.href = "/service-requests";
+                    window.dispatchEvent(
+                        new CustomEvent("mc:navigate", {
+                            detail: { to: "/service-requests" }
+                        })
+                    );
                 } else if (nuevaNotificacion.novedad) {
-                    window.location.href = "/incidents";
+                    window.dispatchEvent(
+                        new CustomEvent("mc:navigate", {
+                            detail: { to: "/incidents" }
+                        })
+                    );
                 }
                 notif.close();
             };
@@ -149,7 +158,9 @@ export function NotificationProvider({ children }) {
                 const resp = await notificacionService.getAll(params);
                 const list = extractNotificationList(resp);
 
-                setNotifications(list);
+                setNotifications((prev) =>
+                    mergeListById(prev, list, (item) => String(item?._id || item?.id || ""))
+                );
 
                 // Sincronizar también el contador en la misma consulta
                 await fetchUnreadCount();
@@ -337,6 +348,12 @@ export function NotificationProvider({ children }) {
             unsubscribeConsumer();
         };
     }, [isAuthenticated, token, fetchNotifications, fetchUnreadCount, triggerDesktopNotification]);
+
+    // Respaldo de sincronización silenciosa cada 15s (pausado si la pestaña está oculta)
+    useSmartPolling(
+        () => fetchNotifications({ silent: true }),
+        { intervalMs: 15000, enabled: Boolean(isAuthenticated && token) }
+    );
 
     // Filtrar notificaciones según tab seleccionado
     const filteredNotifications = useMemo(() => {
