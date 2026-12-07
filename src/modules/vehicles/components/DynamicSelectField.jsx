@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo, useId } from 'react';
 import { FiCheck, FiPlus } from 'react-icons/fi';
 
 function contieneInyeccionCodigo(texto) {
@@ -28,6 +28,7 @@ export default function DynamicSelectField({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const fieldId = useId();
   // Check if current value is known in options
   const isKnown = useMemo(() => {
     if (!value) return true;
@@ -114,6 +115,8 @@ export default function DynamicSelectField({
           )}
 
           <input
+            id={fieldId}
+            name={fieldId}
             type="text"
             value={value}
             onChange={(e) => onChange(e.target.value)}
@@ -147,6 +150,7 @@ export default function DynamicSelectField({
 
           {label && (
             <label
+              htmlFor={fieldId}
               className={`absolute -top-2 left-3 bg-white px-1.5 text-[10px] font-bold uppercase tracking-wider rounded ${
                 error ? 'text-red-500' : 'text-slate-500'
               }`}
@@ -171,6 +175,8 @@ export default function DynamicSelectField({
         )}
 
         <input
+          id={fieldId}
+          name={fieldId}
           ref={inputRef}
           type="text"
           value={isOpen ? searchTerm : value || ''}
@@ -215,6 +221,7 @@ export default function DynamicSelectField({
 
         {label && (
           <label
+            htmlFor={fieldId}
             className={`absolute -top-2 left-3 bg-white px-1.5 text-[10px] font-bold uppercase tracking-wider rounded ${
               error ? 'text-red-500' : 'text-slate-500'
             }`}
