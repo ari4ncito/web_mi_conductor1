@@ -25,7 +25,7 @@ export default function DeleteVehicleModal({ vehicle, open, onClose, onDelete, o
     try {
       setIsDeleting(true);
       await VehiculoService.delete(vehicle._id);
-      onDelete("Vehículo eliminado exitosamente");
+      onDelete("Vehículo eliminado exitosamente", vehicle._id);
     } catch (err) {
       console.error(err);
       if (onError) {

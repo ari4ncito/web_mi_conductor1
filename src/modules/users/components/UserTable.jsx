@@ -25,11 +25,12 @@ function TrashIcon() {
   );
 }
 
-import { useState, useEffect, memo } from 'react';
+import { useState, memo } from 'react';
 import ConfirmStatusModal from '../../../components/common/Modal/ConfirmStatusModal.jsx';
 
 const UserTable = memo(function UserTable({
   users,
+  searchKey = '',
   currentUserId,
   currentUserEmail,
   onViewDetails,
@@ -39,17 +40,25 @@ const UserTable = memo(function UserTable({
   canEdit = true,
   canDelete = true
 }) {
-  const [currentPage, setCurrentPage] = useState(1);
+  const [pageState, setPageState] = useState({ page: 1, key: searchKey });
   const [pendingStatusUser, setPendingStatusUser] = useState(null);
   const pageSize = 5;
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [users]);
+  const rawPage = pageState.key === searchKey ? pageState.page : 1;
+  const totalPages = Math.max(1, Math.ceil(users.length / pageSize));
+  const currentPage = Math.min(rawPage, totalPages);
+  const setCurrentPage = (nextPage) => {
+    setPageState((prev) => {
+      const resolved =
+        typeof nextPage === 'function'
+          ? nextPage(prev.key === searchKey ? prev.page : 1)
+          : nextPage;
+      return { page: resolved, key: searchKey };
+    });
+  };
 
   const startIndex = (currentPage - 1) * pageSize;
   const paginatedUsers = users.slice(startIndex, startIndex + pageSize);
-  const totalPages = Math.ceil(users.length / pageSize);
 
   const showPagination = users.length > 0;
 

@@ -5,13 +5,14 @@ import { useAuth } from "../../../contexts/AuthContext.jsx";
 
 import {
     getServiceRequests,
-    saveServiceRequest,
-    deleteServiceRequest,
-    assignDriver,
-    cancelServiceRequest,
-    completeServiceRequest,
+    saveSingleServiceRequest,
+    assignSingleDriver,
+    cancelSingleServiceRequest,
+    completeSingleServiceRequest,
     createEmptyServiceRequest
 } from "../services/serviceRequestStorage.js";
+import { mergeListById, useSmartPolling } from "../../../hooks/useSmartPolling.js";
+import { socket, subscribeSocketConsumer } from "../../../services/websocket/socketClient.js";
 
 import clienteApi from "../services/clienteApi.js";
 import conductorApi from "../services/conductorApi.js";
@@ -489,6 +490,64 @@ export default function ServiceRequestsShell() {
         filterStatus
     ]);
 
+    // Sincronización silenciosa con diff/merge por ID sin parpadeo ni pérdida de filtros/página
+    const sincronizarSolicitudesSilencioso = useCallback(async () => {
+        try {
+            const [solicitudesData, novedadesRes] = await Promise.allSettled([
+                getServiceRequests(),
+                incidentsData.getAll()
+            ]);
+
+            if (solicitudesData.status === "fulfilled" && Array.isArray(solicitudesData.value)) {
+                setRequests((prev) =>
+                    mergeListById(prev, solicitudesData.value, (item) => String(item?.id || item?._id || ""))
+                );
+            }
+
+            if (novedadesRes.status === "fulfilled") {
+                const listaNovedades = obtenerLista(novedadesRes.value, "novedades");
+                setIncidents((prev) =>
+                    mergeListById(prev, listaNovedades, (item) => String(item?._id || item?.id || ""))
+                );
+            }
+        } catch {
+            // Ignorar fallos temporales en sincronización silenciosa
+        }
+    }, []);
+
+    // Escuchar notificaciones Socket.IO en tiempo real (cambios desde la app móvil)
+    useEffect(() => {
+        const unsubscribe = subscribeSocketConsumer();
+
+        const handleNotif = (notif) => {
+            const tipo = String(notif?.tipo || "").toUpperCase();
+            if (
+                [
+                    "SOLICITUD_CREADA",
+                    "SERVICIO_ASIGNADO",
+                    "CONDUCTOR_EN_CAMINO",
+                    "SERVICIO_COMPLETADO",
+                    "SOLICITUD_CANCELADA",
+                    "NOVEDAD_REPORTADA"
+                ].includes(tipo)
+            ) {
+                void sincronizarSolicitudesSilencioso();
+            }
+        };
+
+        socket.on("notificacion:nueva", handleNotif);
+        return () => {
+            socket.off("notificacion:nueva", handleNotif);
+            unsubscribe();
+        };
+    }, [sincronizarSolicitudesSilencioso]);
+
+    // Respaldo de polling inteligente cada 12s (pausado si document.hidden === true)
+    useSmartPolling(sincronizarSolicitudesSilencioso, {
+        intervalMs: 12000,
+        enabled: !isRegisterRoute && !isEditRoute
+    });
+
     const closeModal = useCallback(() => {
         setOperationError("");
         navigate("/service-requests", { replace: true });
@@ -502,9 +561,27 @@ export default function ServiceRequestsShell() {
         setOperationError("");
 
         try {
-            const updated = await saveServiceRequest(nextRequest);
+            const savedItem = await saveSingleServiceRequest(nextRequest);
 
-            setRequests(updated);
+            if (savedItem && savedItem.id) {
+                setRequests((prev) => {
+                    if (esNuevaSolicitud) {
+                        const nextNumber = prev.length + 1;
+                        const withCode = {
+                            ...savedItem,
+                            code: savedItem.code && savedItem.code.startsWith("SOL-") && savedItem.code.length <= 8
+                                ? savedItem.code
+                                : `SOL-${String(nextNumber).padStart(3, "0")}`
+                        };
+                        return [withCode, ...prev];
+                    }
+                    return prev.map((item) =>
+                        String(item.id) === String(savedItem.id)
+                            ? { ...item, ...savedItem, code: item.code || savedItem.code }
+                            : item
+                    );
+                });
+            }
 
             if (nextRequest.isGuest) {
                 void Promise.allSettled([
@@ -525,9 +602,11 @@ export default function ServiceRequestsShell() {
             }
 
             closeModal();
-            if (esNuevaSolicitud) {
-                mostrarMensajeExito("Solicitud registrada correctamente.");
-            }
+            mostrarMensajeExito(
+                esNuevaSolicitud
+                    ? "Solicitud registrada correctamente."
+                    : "Solicitud actualizada correctamente."
+            );
         } catch (err) {
             setOperationError(
                 obtenerMensajeError(
@@ -556,14 +635,41 @@ export default function ServiceRequestsShell() {
             return;
         }
 
+        const target = deletingRequest;
+        setDeletingRequest(null);
+
+        // Optimistic UI: marcar como Cancelado al instante y revertir si falla
+        setRequests((prev) =>
+            prev.map((item) =>
+                String(item.id) === String(target.id)
+                    ? { ...item, status: "Cancelado" }
+                    : item
+            )
+        );
+
         try {
-            const updated = await deleteServiceRequest(
-                deletingRequest.id
+            const updatedItem = await cancelSingleServiceRequest(
+                target.id,
+                target.code
             );
 
-            setRequests(updated);
-            setDeletingRequest(null);
+            if (updatedItem && updatedItem.id) {
+                setRequests((prev) =>
+                    prev.map((item) =>
+                        String(item.id) === String(target.id)
+                            ? { ...item, ...updatedItem, code: item.code || updatedItem.code }
+                            : item
+                    )
+                );
+            }
+            mostrarMensajeExito(`Solicitud ${target.code} cancelada correctamente.`);
         } catch (err) {
+            // Revertir cambio optimista si la API falla
+            setRequests((prev) =>
+                prev.map((item) =>
+                    String(item.id) === String(target.id) ? target : item
+                )
+            );
             setOperationError(
                 obtenerMensajeError(
                     err,
@@ -576,16 +682,30 @@ export default function ServiceRequestsShell() {
     const handleStatusUpdate = async newStatus => {
         if (!statusChangeRequest) return;
 
+        const target = statusChangeRequest;
+        setStatusChangeRequest(null);
+
+        // Optimistic UI: reflejar el nuevo estado inmediatamente
+        setRequests((prev) =>
+            prev.map((item) =>
+                String(item.id) === String(target.id)
+                    ? { ...item, status: newStatus }
+                    : item
+            )
+        );
+
         try {
-            let updated;
+            let updatedItem;
 
             if (newStatus === "Cancelado") {
-                updated = await cancelServiceRequest(
-                    statusChangeRequest.id
+                updatedItem = await cancelSingleServiceRequest(
+                    target.id,
+                    target.code
                 );
             } else if (newStatus === "Completado") {
-                updated = await completeServiceRequest(
-                    statusChangeRequest.id
+                updatedItem = await completeSingleServiceRequest(
+                    target.id,
+                    target.code
                 );
             } else {
                 throw new Error(
@@ -593,9 +713,22 @@ export default function ServiceRequestsShell() {
                 );
             }
 
-            setRequests(updated);
-            setStatusChangeRequest(null);
+            if (updatedItem && updatedItem.id) {
+                setRequests((prev) =>
+                    prev.map((item) =>
+                        String(item.id) === String(target.id)
+                            ? { ...item, ...updatedItem, code: item.code || updatedItem.code }
+                            : item
+                    )
+                );
+            }
+            mostrarMensajeExito(`Estado de ${target.code} actualizado a ${newStatus}.`);
         } catch (err) {
+            setRequests((prev) =>
+                prev.map((item) =>
+                    String(item.id) === String(target.id) ? target : item
+                )
+            );
             setOperationError(
                 obtenerMensajeError(
                     err,
@@ -608,14 +741,29 @@ export default function ServiceRequestsShell() {
     const handleAssignDriver = async driverInfo => {
         if (!assigningRequest) return;
 
+        const target = assigningRequest;
+
         try {
-            const updated = await assignDriver(
-                assigningRequest.id,
-                driverInfo.driverId
+            const updatedItem = await assignSingleDriver(
+                target.id,
+                driverInfo.driverId,
+                target.code
             );
 
-            setRequests(updated);
+            setRequests((prev) =>
+                prev.map((item) => {
+                    if (String(item.id) !== String(target.id)) return item;
+                    return {
+                        ...item,
+                        ...(updatedItem || {}),
+                        driverId: driverInfo.driverId,
+                        status: updatedItem?.status || "En Proceso",
+                        code: item.code || updatedItem?.code
+                    };
+                })
+            );
             setAssigningRequest(null);
+            mostrarMensajeExito(`Conductor asignado a la solicitud ${target.code}.`);
         } catch (err) {
             setOperationError(
                 obtenerMensajeError(

@@ -239,9 +239,18 @@ const formatExpDateForSearch = (dateValue) => {
     });
   }, [vehicles, search, filter]);
 
-  const handleDeleteVehicle = async (msg) => {
-    await fetchVehicles();
+  const totalVehiclePages = Math.max(1, Math.ceil(filteredVehicles.length / 5));
+  const safeCurrentPage = Math.min(currentPage, totalVehiclePages);
+
+  const handleDeleteVehicle = async (msg, deletedId) => {
+    const idToRemove = deletedId || selectedVehicle?._id || selectedVehicle?.id;
+    if (idToRemove) {
+      setVehicles((prev) =>
+        prev.filter((v) => String(v._id || v.id) !== String(idToRemove))
+      );
+    }
     setShowDeleteModal(false);
+    setSelectedVehicle(null);
     if (msg && typeof msg === 'string') {
       setSuccess(msg);
       setTimeout(() => setSuccess(''), 4000);
@@ -254,13 +263,53 @@ const formatExpDateForSearch = (dateValue) => {
   };
 
   const handleStatusChanged = async (vehicleId, nuevoEstado, motivo) => {
-    await VehiculoService.cambiarEstado(vehicleId, {
-      estadoVehiculo: nuevoEstado,
-      motivo
-    });
-    setSuccess(`Estado del vehículo actualizado correctamente a '${nuevoEstado}'.`);
-    setTimeout(() => setSuccess(''), 4000);
-    await fetchVehicles();
+    const previousVehicle = vehicles.find(
+      (v) => String(v._id || v.id) === String(vehicleId)
+    );
+    const nextActivoBool = String(nuevoEstado || '').toLowerCase() === 'activo';
+
+    // Optimistic UI: reflejar el cambio en memoria al instante
+    setVehicles((prev) =>
+      prev.map((v) =>
+        String(v._id || v.id) === String(vehicleId)
+          ? {
+              ...v,
+              estadoVehiculo: nuevoEstado,
+              estado: nextActivoBool,
+              motivoEstado: motivo ?? v.motivoEstado,
+            }
+          : v
+      )
+    );
+
+    try {
+      const resp = await VehiculoService.cambiarEstado(vehicleId, {
+        estadoVehiculo: nuevoEstado,
+        motivo
+      });
+      const updated = resp?.data || resp;
+      if (updated && typeof updated === 'object' && (updated._id || updated.id)) {
+        setVehicles((prev) =>
+          prev.map((v) =>
+            String(v._id || v.id) === String(vehicleId)
+              ? { ...v, ...updated }
+              : v
+          )
+        );
+      }
+      setSuccess(`Estado del vehículo actualizado correctamente a '${nuevoEstado}'.`);
+      setTimeout(() => setSuccess(''), 4000);
+    } catch (err) {
+      // Revertir si la API falla
+      if (previousVehicle) {
+        setVehicles((prev) =>
+          prev.map((v) =>
+            String(v._id || v.id) === String(vehicleId) ? previousVehicle : v
+          )
+        );
+      }
+      throw err;
+    }
   };
 
   const handleViewDetails = (vehicle) => {
@@ -401,7 +450,7 @@ const formatExpDateForSearch = (dateValue) => {
         <div className="p-3 sm:p-4 lg:p-6 overflow-hidden">
           <VehicleTable
             vehicles={filteredVehicles}
-            currentPage={currentPage}
+            currentPage={safeCurrentPage}
             pageSize={5}
             onPageChange={setCurrentPage}
             onViewDetails={handleViewDetails}

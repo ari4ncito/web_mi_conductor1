@@ -12,7 +12,13 @@ axiosInstance.interceptors.response.use(
 
             localStorage.removeItem("token");
 
-            window.location.href = "/login";
+            if (typeof window !== "undefined" && window.location.pathname !== "/login") {
+                window.dispatchEvent(
+                    new CustomEvent("mc:navigate", {
+                        detail: { to: "/login", replace: true }
+                    })
+                );
+            }
         }
 
         return Promise.reject(error);

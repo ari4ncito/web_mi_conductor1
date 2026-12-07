@@ -18,6 +18,7 @@ import solicitudApi from '../../serviceRequests/services/solicitudApi.js';
 import incidentsData from '../../incidents/data/incidentsData.js';
 import { formatRelativeTime } from '../../../utils/formatDate.js';
 import { socket, subscribeSocketConsumer } from '../../../services/websocket/socketClient.js';
+import { mergeListById, useSmartPolling } from '../../../hooks/useSmartPolling.js';
 
 // Colores oficiales de Mi Conductor
 const brandColors = {
@@ -310,15 +311,43 @@ export default function DashboardPage() {
         return tieneUsuarioValido || tieneNombrePropio;
       });
 
-      const freshStats = {
-        conductores: rawConductores,
-        solicitudes: extractList(solicitudesRes),
-        novedades: extractList(novedadesRes),
-      };
+      const nextConductores = rawConductores;
+      const nextSolicitudes = extractList(solicitudesRes);
+      const nextNovedades = extractList(novedadesRes);
 
-      setStats(freshStats);
+      setStats((prev) => {
+        if (!silent) {
+          return {
+            conductores: nextConductores,
+            solicitudes: nextSolicitudes,
+            novedades: nextNovedades,
+          };
+        }
+        const mergedConductores = mergeListById(prev.conductores, nextConductores);
+        const mergedSolicitudes = mergeListById(prev.solicitudes, nextSolicitudes);
+        const mergedNovedades = mergeListById(prev.novedades, nextNovedades);
+        if (
+          mergedConductores === prev.conductores &&
+          mergedSolicitudes === prev.solicitudes &&
+          mergedNovedades === prev.novedades
+        ) {
+          return prev;
+        }
+        return {
+          conductores: mergedConductores,
+          solicitudes: mergedSolicitudes,
+          novedades: mergedNovedades,
+        };
+      });
       try {
-        localStorage.setItem(DASHBOARD_CACHE_KEY, JSON.stringify(freshStats));
+        localStorage.setItem(
+          DASHBOARD_CACHE_KEY,
+          JSON.stringify({
+            conductores: nextConductores,
+            solicitudes: nextSolicitudes,
+            novedades: nextNovedades,
+          })
+        );
       } catch {
         // Ignorar error de escritura en localStorage
       }
@@ -354,6 +383,7 @@ export default function DashboardPage() {
     };
 
     if (socket) {
+      socket.on('notificacion:nueva', handleSolicitudEvents);
       socket.on('solicitud:creada', handleSolicitudEvents);
       socket.on('solicitud:actualizada', handleSolicitudEvents);
       socket.on('solicitud:completada', handleSolicitudEvents);
@@ -369,6 +399,7 @@ export default function DashboardPage() {
       clearTimeout(initialFetchTimer);
       unsubscribe();
       if (socket) {
+        socket.off('notificacion:nueva', handleSolicitudEvents);
         socket.off('solicitud:creada', handleSolicitudEvents);
         socket.off('solicitud:actualizada', handleSolicitudEvents);
         socket.off('solicitud:completada', handleSolicitudEvents);
@@ -381,6 +412,12 @@ export default function DashboardPage() {
       }
     };
   }, [fetchAllModuleData]);
+
+  // Polling inteligente cada 15s (pausado cuando document.hidden === true) para mantener contadores al día
+  useSmartPolling(() => fetchAllModuleData({ silent: true }), {
+    intervalMs: 15000,
+    enabled: true,
+  });
 
   // Métricas reales del módulo Solicitudes agrupadas por día, semana, mes o año
   const solicitudesWeeklyStats = useMemo(() => {
