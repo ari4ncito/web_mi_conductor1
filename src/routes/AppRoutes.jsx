@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 
 function SpaNavigationBridge() {
@@ -20,54 +20,14 @@ function SpaNavigationBridge() {
     return null;
 }
 
-function PageLoader({ onDone } = {}) {
-    const [progress, setProgress] = useState(1);
-    const [fading, setFading] = useState(false);
-
-    useEffect(() => {
-        const timer = setInterval(() => {
-            setProgress((prev) => {
-                if (prev >= 100) {
-                    clearInterval(timer);
-                    return 100;
-                }
-                const step = prev < 60 ? 3 : prev < 90 ? 2 : 1;
-                return Math.min(100, prev + step);
-            });
-        }, 30);
-        return () => clearInterval(timer);
-    }, []);
-
-    useEffect(() => {
-        if (progress < 100 || !onDone) return;
-        const fadeTimer = setTimeout(() => setFading(true), 150);
-        const doneTimer = setTimeout(() => onDone(), 550);
-        return () => {
-            clearTimeout(fadeTimer);
-            clearTimeout(doneTimer);
-        };
-    }, [progress, onDone]);
-
+function PageLoader() {
     return (
         <div
-            className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#012538] px-6 select-none transition-opacity duration-400 ${
-                fading ? "opacity-0 pointer-events-none" : "opacity-100"
-            }`}
+            className="min-h-screen w-full flex items-center justify-center bg-[#F8FAFC]"
+            aria-busy="true"
+            aria-label="Cargando contenido"
         >
-            <span className="font-display text-3xl sm:text-5xl font-normal tracking-[-0.02em] text-[#F4A261]">
-                Mi Conductor
-            </span>
-
-            <div className="mt-6 w-56 sm:w-64 h-1.5 rounded-full bg-white/15 overflow-hidden">
-                <div
-                    className="h-full rounded-full bg-[#F4A261] transition-all duration-150 ease-out"
-                    style={{ width: `${progress}%` }}
-                />
-            </div>
-
-            <span className="mt-3 text-sm font-bold tabular-nums tracking-widest text-white/85">
-                {progress}%
-            </span>
+            <div className="w-8 h-8 rounded-full border-3 border-[#1B768E]/20 border-t-[#1B768E] animate-spin" />
         </div>
     );
 }
@@ -105,12 +65,9 @@ const TerminosServicioPage = lazy(() => import("../modules/principalPage/page/Te
 const PoliticaPrivacidadPage = lazy(() => import("../modules/principalPage/page/PoliticaPrivacidadPage.jsx"));
 
 export default function AppRoutes() {
-    const [showInitialLoader, setShowInitialLoader] = useState(true);
-
     return (
         <BrowserRouter>
             <SpaNavigationBridge />
-            {showInitialLoader && <PageLoader onDone={() => setShowInitialLoader(false)} />}
             <Suspense fallback={<PageLoader />}>
                 <Routes>
 
@@ -159,7 +116,7 @@ export default function AppRoutes() {
 
                             <Route
                                 path="/register"
-                                element={<RegistroAppPage />}
+                                element={<Navigate to="/login" replace />}
                             />
 
                             <Route

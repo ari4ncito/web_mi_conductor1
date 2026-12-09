@@ -12,6 +12,7 @@ import { adaptarPermisosBackend } from '../components/PermissionTree';
 
 import roleService from '../services/roleService';
 import permisoService from '../services/permisoService.js';
+import { mergeListById, useSmartPolling } from '../../../hooks/useSmartPolling.js';
 
 const PAGE_SIZE = 5;
 
@@ -142,38 +143,42 @@ export default function Roles() {
   }, [location.state]);
 
   /* =========================================================
-     CARGA INICIAL DE DATOS
+     CARGA INICIAL Y SINCRONIZACIÓN AUTOMÁTICA DE DATOS
   ========================================================= */
-  useEffect(() => {
-    const cargarDatos = async () => {
-      try {
+  const cargarDatos = useCallback(async (silent = false) => {
+    try {
+      if (!silent) {
         setLoading(true);
         setError('');
+      }
 
-        const [permisosResponse, rolesResponse] = await Promise.all([
-          permisoService.getAll().catch(() => ({ data: [] })),
-          roleService.getAll().catch((err) => { throw err; }),
-        ]);
+      const [permisosResponse, rolesResponse] = await Promise.all([
+        permisoService.getAll().catch(() => ({ data: [] })),
+        roleService.getAll().catch((err) => { throw err; }),
+      ]);
 
-        const permisosBackend = Array.isArray(permisosResponse?.data)
-          ? permisosResponse.data
-          : Array.isArray(permisosResponse)
-          ? permisosResponse
-          : [];
-        setPermisos(permisosBackend);
+      const permisosBackend = Array.isArray(permisosResponse?.data)
+        ? permisosResponse.data
+        : Array.isArray(permisosResponse)
+        ? permisosResponse
+        : [];
+      setPermisos(permisosBackend);
 
-        const rolesBackend = Array.isArray(rolesResponse?.data)
-          ? rolesResponse.data
-          : Array.isArray(rolesResponse)
-          ? rolesResponse
-          : [];
+      const rolesBackend = Array.isArray(rolesResponse?.data)
+        ? rolesResponse.data
+        : Array.isArray(rolesResponse)
+        ? rolesResponse
+        : [];
 
-        const rolesAdaptados = rolesBackend.map((rol) =>
-          adaptarRol(rol, permisosBackend)
-        );
+      const rolesAdaptados = rolesBackend.map((rol) =>
+        adaptarRol(rol, permisosBackend)
+      );
 
-        setRoles(rolesAdaptados);
-      } catch (err) {
+      setRoles((prev) =>
+        silent ? mergeListById(prev, rolesAdaptados, (item) => String(item?._id || item?.id || '')) : rolesAdaptados
+      );
+    } catch (err) {
+      if (!silent) {
         console.error('Error cargando información:', err);
         const msg = err?.response?.data?.message || 'No se pudo cargar la información de roles.';
         setError(msg);
@@ -182,13 +187,20 @@ export default function Roles() {
           title: 'Error de conexión',
           message: msg,
         });
-      } finally {
-        setLoading(false);
       }
-    };
-
-    cargarDatos();
+    } finally {
+      if (!silent) setLoading(false);
+    }
   }, [addAlert]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void cargarDatos(false);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [cargarDatos]);
+
+  useSmartPolling(() => cargarDatos(true), { intervalMs: 10000, enabled: true });
 
   const handleSearchChange = (value) => {
     setSearch(value);

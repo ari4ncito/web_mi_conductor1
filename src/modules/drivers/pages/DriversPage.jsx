@@ -4,10 +4,9 @@ import { useAuth } from '../../../contexts/AuthContext.jsx';
 import ModulePage from '../../../components/common/ModulePage/ModulePage.jsx';
 import DriverTable from '../components/DriverTable.jsx';
 import PushAlertContainer from '../../../components/common/Toast/PushAlert.jsx';
-import StatusAlert from '../../../components/common/Alert/StatusAlert.jsx';
 import driverService from '../services/driverService.js';
+import { mergeListById, useSmartPolling } from '../../../hooks/useSmartPolling.js';
 import { exportDriversToExcel } from '../utils/exportDriversExcel.js';
-import { MdSearch } from 'react-icons/md';
 
 const ViewLicensesModal = lazy(() => import('../components/modals/ViewLicensesModal.jsx'));
 const ChangeDriverStatusModal = lazy(() => import('../components/modals/ChangeDriverStatusModal.jsx'));
@@ -60,7 +59,6 @@ export default function DriversPage() {
 
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
-  const [error, setError] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 5;
 
@@ -78,21 +76,23 @@ export default function DriversPage() {
 
   // Notificación que provenga de navegación
   useEffect(() => {
-    if (location.state?.successMessage) {
+    if (!location.state?.successMessage) return undefined;
+    const msg = location.state.successMessage;
+    window.history.replaceState({}, document.title);
+    const timer = setTimeout(() => {
       addAlert({
         type: 'success',
         title: 'Operación exitosa',
-        message: location.state.successMessage,
+        message: msg,
         duration: 5000,
       });
-      window.history.replaceState({}, document.title);
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [location.state, addAlert]);
 
-  const loadDrivers = async () => {
+  const loadDrivers = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
-      setError('');
+      if (!silent) setLoading(true);
       const data = await driverService.getAll();
       const allDrivers = Array.isArray(data) ? data : data?.data || [];
 
@@ -105,24 +105,32 @@ export default function DriversPage() {
       }
 
       const visible = allDrivers.filter((d) => !hiddenIds.includes(String(d._id || d.id)));
-      setDrivers(visible);
+      setDrivers((prev) =>
+        silent ? mergeListById(prev, visible, (item) => String(item?._id || item?.id || '')) : visible
+      );
     } catch (err) {
-      console.error('Error al cargar conductores:', err);
-      const msg = err.response?.data?.message || 'No fue posible cargar el listado de conductores.';
-      setError(msg);
-      addAlert({
-        type: 'error',
-        title: 'Error al cargar conductores',
-        message: msg,
-      });
+      if (!silent) {
+        console.error('Error al cargar conductores:', err);
+        const msg = err.response?.data?.message || 'No fue posible cargar el listado de conductores.';
+        addAlert({
+          type: 'error',
+          title: 'Error al cargar conductores',
+          message: msg,
+        });
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, [addAlert]);
 
   useEffect(() => {
-    loadDrivers();
-  }, []);
+    const timer = setTimeout(() => {
+      void loadDrivers(false);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadDrivers]);
+
+  useSmartPolling(() => loadDrivers(true), { intervalMs: 8000, enabled: true });
 
   // BÚSQUEDA MULTICOLUMNA Y FILTRADO POR 'TODOS LOS ESTADOS'
   const filteredDrivers = useMemo(() => {
@@ -221,10 +229,6 @@ export default function DriversPage() {
       return true;
     });
   }, [drivers, search, statusFilter]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search, statusFilter]);
 
   const totalDriverPages = Math.max(1, Math.ceil(filteredDrivers.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalDriverPages);
@@ -349,7 +353,6 @@ export default function DriversPage() {
       const msg = err.response?.data?.message || 'No se pudo actualizar el estado administrativo.';
       setShowStatusModal(false);
       setDriverToChangeStatus(null);
-      setError(msg);
       addAlert({
         type: 'error',
         title: 'No se puede desactivar el conductor',
@@ -368,7 +371,6 @@ export default function DriversPage() {
 
     try {
       setActionLoading(true);
-      setError('');
       await driverService.delete(driverId);
 
       // Filtrar el conductor de la tabla local inmediatamente
@@ -383,11 +385,22 @@ export default function DriversPage() {
         message: 'El conductor fue removido de la tabla y su cuenta quedó desactivada. Sus datos se conservan íntegros en la base de datos.',
       });
     } catch (err) {
-      console.error('Error quitando conductor de la tabla:', err);
-      const msg = err.response?.data?.message || 'No fue posible desactivar ni remover el conductor de la tabla.';
       setShowDeleteModal(false);
       setDriverToDelete(null);
-      setError(msg);
+
+      // Si el backend devuelve 404, el conductor ya no existe en BD: quitarlo de la tabla local
+      if (err.response?.status === 404) {
+        setDrivers((prev) => prev.filter((d) => d._id !== driverId && d.id !== driverId));
+        addAlert({
+          type: 'info',
+          title: 'Conductor ya eliminado',
+          message: 'El conductor ya no existía en la base de datos y fue removido de la tabla.',
+        });
+        return;
+      }
+
+      console.error('Error quitando conductor de la tabla:', err);
+      const msg = err.response?.data?.message || 'No fue posible desactivar ni remover el conductor de la tabla.';
       addAlert({
         type: 'error',
         title: 'No se puede eliminar el conductor',
@@ -433,15 +446,6 @@ export default function DriversPage() {
       <PushAlertContainer alerts={alerts} onDismiss={dismissAlert} />
 
       <div style={{ display: 'grid', gap: 24 }}>
-        {/* MENSAJE DE ERROR SUPERIOR (si existe) */}
-        {error && (
-          <StatusAlert
-            type="error"
-            message={error}
-            onClose={() => setError('')}
-          />
-        )}
-
         {/* CONTENEDOR PRINCIPAL */}
         <section
           style={{
