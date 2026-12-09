@@ -9,7 +9,7 @@ export default function Photo({ id, alt, className = "", sizes = "100vw", eager 
       srcSet={WIDTHS.map((w) => `${unsplash(id, w)} ${w}w`).join(", ")}
       sizes={sizes}
       alt={alt}
-      loading={eager ? "eager" : "lazy"}
+      loading="eager"
       fetchPriority={eager ? "high" : undefined}
       decoding="async"
       className={className}

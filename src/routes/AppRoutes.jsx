@@ -79,7 +79,6 @@ import ProtectedRoute from "./ProtectedRoute.jsx";
 import PublicRoute from "./PublicRoute.jsx";
 
 const Login = lazy(() => import("../modules/auth/pages/Login.jsx"));
-const CrearCuenta = lazy(() => import("../modules/auth/pages/CrearCuenta.jsx"));
 const RecoverPassword = lazy(() => import("../modules/auth/pages/RecoverPassword.jsx"));
 const ResetPassword = lazy(() => import("../modules/auth/pages/ResetPassword.jsx"));
 const ActivarCuenta = lazy(() => import("../modules/auth/pages/ActivarCuenta.jsx"));
@@ -160,7 +159,7 @@ export default function AppRoutes() {
 
                             <Route
                                 path="/register"
-                                element={<CrearCuenta />}
+                                element={<Navigate to="/login" replace />}
                             />
 
                             <Route

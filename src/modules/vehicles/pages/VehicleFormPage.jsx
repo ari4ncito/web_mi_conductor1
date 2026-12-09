@@ -279,7 +279,7 @@ function DocumentDropzone({ label, file, onFileChange, readOnly = false, require
                   {...getRootProps()}
                   className="px-3 py-1.5 rounded-lg bg-white/20 backdrop-blur-sm hover:bg-white/30 text-white text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer"
                 >
-                  <input {...getInputProps()} />
+                  <input {...getInputProps()} id="vehicle-tarjeta-propiedad-change" name="tarjetaPropiedad" aria-label="Cambiar tarjeta de propiedad" />
                   <AttachIcon className="w-3.5 h-3.5" />
                   Cambiar
                 </div>
@@ -309,7 +309,7 @@ function DocumentDropzone({ label, file, onFileChange, readOnly = false, require
                   : 'border-slate-200 bg-slate-50/50 hover:bg-orange-50/20 hover:border-orange-300 cursor-pointer'
           }`}
         >
-          {!readOnly && <input {...getInputProps()} />}
+          {!readOnly && <input {...getInputProps()} id="vehicle-tarjeta-propiedad" name="tarjetaPropiedad" aria-label="Subir tarjeta de propiedad" />}
           <div className="flex flex-col items-center gap-2">
             <div className="w-12 h-12 rounded-2xl bg-white shadow-xs border border-slate-100 flex items-center justify-center text-slate-400">
               <DocumentIcon className="w-6 h-6" />
@@ -452,7 +452,7 @@ function MultiPhotoDropzone({ photos = [], onPhotosChange, readOnly = false, max
                 : 'border-slate-200 bg-slate-50/50 hover:bg-orange-50/20 hover:border-orange-300'
           }`}
         >
-          <input {...getInputProps()} />
+          <input {...getInputProps()} id="vehicle-fotos" name="fotos" aria-label="Subir fotos del vehículo" />
           <div className="flex flex-col items-center gap-2">
             <div className="w-11 h-11 rounded-2xl bg-white shadow-xs border border-slate-100 flex items-center justify-center text-slate-400">
               <CameraIcon className="w-5 h-5" />
@@ -671,6 +671,9 @@ function ClientOwnerSearchField({
         )}
 
         <input
+          id="vehicle-cliente"
+          name="cliente"
+          aria-label={label || "Cliente propietario"}
           type="text"
           value={inputValue}
           onChange={handleInputChange}
@@ -818,6 +821,9 @@ function FormField({ label, icon, type = "text", value, onChange, onBlur, placeh
           </select>
         ) : (
           <input
+            id={label ? `vehicle-${String(label).toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : undefined}
+            name={label ? String(label).toLowerCase().replace(/[^a-z0-9]+/g, '_') : undefined}
+            aria-label={label}
             type={type}
             value={value}
             onChange={onChange}

@@ -11,24 +11,13 @@ import {
   VEHICLE_COLORS,
   VEHICLE_TYPES,
 } from "../../vehicles/data/vehicleData.js";
+import { normalizarDireccionColombiana } from "../services/serviceRequestStorage.js";
 
 const VEHICLE_PLACA_REGEX = /^[A-Z]{3}\d{3}$/;
 const VEHICLE_BRAND_NAMES = Object.keys(VEHICLE_BRANDS_MODELS).sort();
 
-function normalizarDireccionParaValidacion(raw = "") {
-  let dir = String(raw || "").trim().replace(/\s+/g, " ");
-  if (!dir) return "";
-  // Normalizar espacios alrededor de # (ej: "calle 47c#102b44" -> "calle 47c # 102b44")
-  dir = dir.replace(/\s*#\s*/g, " # ");
-  // Insertar guión si después de # viene número+letra+número pegado (ej: "# 102b44" -> "# 102b-44")
-  dir = dir.replace(/(#\s*\d+[a-zA-Z]+)(\d{1,3})\b/g, "$1-$2");
-  // Insertar guión si después de # viene número espacio número (ej: "# 102 44" -> "# 102-44")
-  dir = dir.replace(/(#\s*\d+[a-zA-Z]?)\s+(\d{1,3})\b/g, "$1-$2");
-  return dir.replace(/\s+/g, " ").trim();
-}
-
 function useDireccionRealtimeValidation(direccion = "", { enabled = true } = {}) {
-  const normalized = normalizarDireccionParaValidacion(direccion);
+  const normalized = normalizarDireccionColombiana(direccion);
   const syncResult = validarSintaxisDireccion(normalized, { required: false });
   const shouldCheck = Boolean(enabled && normalized && syncResult.isValid);
 
@@ -1452,9 +1441,18 @@ function normalizarViaPrincipal(direccionNorm) {
     .trim();
 }
 
+function normalizarDireccionParaValidacion(raw = "") {
+  let dir = String(raw || "").trim().replace(/\s+/g, " ");
+  if (!dir) return "";
+  dir = dir.replace(/\s*#\s*/g, " # ");
+  dir = dir.replace(/(#\s*\d+[a-zA-Z]+)(\d{1,3})\b/g, "$1-$2");
+  dir = dir.replace(/(#\s*\d+[a-zA-Z]?)\s+(\d{1,3})\b/g, "$1-$2");
+  return dir.replace(/\s+/g, " ").trim();
+}
+
 function sonDireccionesIguales(origen, destino) {
-  const normOrigen = normalizarDireccionComparacion(origen);
-  const normDestino = normalizarDireccionComparacion(destino);
+  const normOrigen = normalizarDireccionComparacion(normalizarDireccionParaValidacion(origen));
+  const normDestino = normalizarDireccionComparacion(normalizarDireccionParaValidacion(destino));
   if (!normOrigen || !normDestino) return false;
   if (normOrigen === normDestino) return true;
 
@@ -2162,13 +2160,14 @@ export default function ServiceRequestFormModal({
           ? "El origen es obligatorio."
           : "El destino es obligatorio.";
       }
-      const check = validarSintaxisDireccion(value, { required: true });
+      const normalizedAddress = normalizarDireccionColombiana(value);
+      const check = validarSintaxisDireccion(normalizedAddress, { required: true });
       if (!check.isValid) {
         return check.error;
       }
       const otherValue =
         field === "origin" ? nextForm.destination : nextForm.origin;
-      if (sonDireccionesIguales(value, otherValue)) {
+      if (sonDireccionesIguales(normalizedAddress, normalizarDireccionColombiana(otherValue))) {
         return field === "origin"
           ? ERROR_ORIGEN_IGUAL_DESTINO
           : ERROR_DESTINO_IGUAL_ORIGEN;
@@ -2659,7 +2658,7 @@ export default function ServiceRequestFormModal({
     } else if (contieneCodigo(form.origin)) {
       siguientesErrores.origin = "No se permite ingresar código en la dirección.";
     } else {
-      const originCheck = validarSintaxisDireccion(normalizarDireccionParaValidacion(form.origin), { required: true });
+      const originCheck = validarSintaxisDireccion(normalizarDireccionColombiana(form.origin), { required: true });
       if (!originCheck.isValid) {
         siguientesErrores.origin = originCheck.error;
       } else if (originValidation.status === "invalid" && originValidation.error) {
@@ -2673,7 +2672,7 @@ export default function ServiceRequestFormModal({
     } else if (contieneCodigo(form.destination)) {
       siguientesErrores.destination = "No se permite ingresar código en la dirección.";
     } else {
-      const destCheck = validarSintaxisDireccion(normalizarDireccionParaValidacion(form.destination), { required: true });
+      const destCheck = validarSintaxisDireccion(normalizarDireccionColombiana(form.destination), { required: true });
       if (!destCheck.isValid) {
         siguientesErrores.destination = destCheck.error;
       } else if (destinationValidation.status === "invalid" && destinationValidation.error) {
@@ -2732,10 +2731,13 @@ export default function ServiceRequestFormModal({
     setSubmitting(true);
 
     try {
+      const originNormalizado = normalizarDireccionColombiana(form.origin);
+      const destinationNormalizado = normalizarDireccionColombiana(form.destination);
+
       // 1. Validar origen
       let originGeo = null;
       try {
-        originGeo = await obtenerCoordenadasDireccion(normalizarDireccionParaValidacion(form.origin));
+        originGeo = await obtenerCoordenadasDireccion(originNormalizado);
       } catch (error) {
         if (esDireccionNoEncontrada(error)) {
           setGeocodeError({ campo: "Origen", direccion: form.origin.trim() });
@@ -2752,7 +2754,7 @@ export default function ServiceRequestFormModal({
       // 2. Validar destino
       let destGeo = null;
       try {
-        destGeo = await obtenerCoordenadasDireccion(normalizarDireccionParaValidacion(form.destination));
+        destGeo = await obtenerCoordenadasDireccion(destinationNormalizado);
       } catch (error) {
         if (esDireccionNoEncontrada(error)) {
           setGeocodeError({ campo: "Destino", direccion: form.destination.trim() });
@@ -2817,8 +2819,8 @@ export default function ServiceRequestFormModal({
           vehicleTipoVehiculo: form.vehicleTipoVehiculo?.trim(),
           serviceType: form.serviceType?.trim() || "Transporte Ejecutivo",
           priority: form.priority || "Media",
-          origin: form.origin.trim(),
-          destination: form.destination.trim(),
+          origin: originNormalizado,
+          destination: destinationNormalizado,
           description: form.description?.trim() || ""
         });
       } else {
@@ -2827,8 +2829,8 @@ export default function ServiceRequestFormModal({
           isGuest: false,
           serviceType: form.serviceType?.trim() || "Transporte Ejecutivo",
           priority: form.priority || "Media",
-          origin: form.origin.trim(),
-          destination: form.destination.trim(),
+          origin: originNormalizado,
+          destination: destinationNormalizado,
           description: form.description?.trim() || "",
           clientEmail: form.clientEmail.trim().toLowerCase()
         });

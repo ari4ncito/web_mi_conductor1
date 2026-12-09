@@ -1,16 +1,27 @@
 import axiosInstance from "./axiosInstance";
 
+const AUTH_EXCLUDED_PATHS = [
+    "/auth/login",
+    "/login",
+    "/auth/register",
+    "/auth/recover-password",
+    "/auth/reset-password"
+];
 
-axiosInstance.interceptors.response.use(
-    (response) => {
-        return response;
-    },
+export function handleUnauthorizedResponse(error) {
+    if (error?.response?.status === 401) {
+        const requestUrl = String(error?.config?.url || "").toLowerCase();
+        const isAuthRequest = AUTH_EXCLUDED_PATHS.some((path) => requestUrl.includes(path));
 
-    (error) => {
-
-        if (error.response?.status === 401) {
-
-            localStorage.removeItem("token");
+        if (!isAuthRequest) {
+            if (typeof localStorage !== "undefined") {
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+            }
+            if (typeof sessionStorage !== "undefined") {
+                sessionStorage.removeItem("token");
+                sessionStorage.removeItem("user");
+            }
 
             if (typeof window !== "undefined" && window.location.pathname !== "/login") {
                 window.dispatchEvent(
@@ -20,9 +31,14 @@ axiosInstance.interceptors.response.use(
                 );
             }
         }
-
-        return Promise.reject(error);
     }
+
+    return Promise.reject(error);
+}
+
+axiosInstance.interceptors.response.use(
+    (response) => response,
+    handleUnauthorizedResponse
 );
 
 export default axiosInstance;

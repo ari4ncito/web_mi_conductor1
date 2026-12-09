@@ -326,20 +326,6 @@ export default function Login() {
 
       </form>
 
-      <p className="mt-6 text-center text-sm text-[#FCEFEF]/60 [.auth-light_&]:text-[#4D555B]">
-
-        ¿No tienes una cuenta?{' '}
-
-        <button
-          type="button"
-          className="font-medium text-[#1B768E] transition hover:text-[#F4A261]"
-          onClick={() => navigate('/register')}
-        >
-          Crear una
-        </button>
-
-      </p>
-
     </AuthLayout>
   )
 }
