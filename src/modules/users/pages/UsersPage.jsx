@@ -14,6 +14,7 @@ const DeleteUserModal = lazy(() => import("../components/modals/DeleteUserModal"
 const ChangeUserStatusModal = lazy(() => import("../components/modals/ChangeUserStatusModal"));
 
 import UsuarioService from "../services/usuarioService.js";
+import { mergeListById, useSmartPolling } from "../../../hooks/useSmartPolling.js";
 
 function SearchSVG() {
     return (
@@ -83,10 +84,12 @@ export default function UsersPage() {
         setAlerts((prev) => prev.filter((a) => a.id !== id));
     }, []);
 
-    const loadUsers = async () => {
+    const loadUsers = useCallback(async (silent = false) => {
         try {
-            setLoading(true);
-            setError("");
+            if (!silent) {
+                setLoading(true);
+                setError("");
+            }
 
             const data = await UsuarioService.getAll();
 
@@ -102,24 +105,33 @@ export default function UsersPage() {
                 return nombreMayus !== "CLIENTE" && nombreMayus !== "CONDUCTOR";
             });
 
-            setUsers(usuarios);
+            setUsers((prev) =>
+                silent ? mergeListById(prev, usuarios, (item) => String(item?._id || item?.id || "")) : usuarios
+            );
         } catch (err) {
-            console.error("Error al cargar usuarios:", err);
-            const msg = err.response?.data?.message || "No se pudieron cargar los usuarios.";
-            setError(msg);
-            addAlert({
-                type: "error",
-                title: "Error al cargar usuarios",
-                message: msg,
-            });
+            if (!silent) {
+                console.error("Error al cargar usuarios:", err);
+                const msg = err.response?.data?.message || "No se pudieron cargar los usuarios.";
+                setError(msg);
+                addAlert({
+                    type: "error",
+                    title: "Error al cargar usuarios",
+                    message: msg,
+                });
+            }
         } finally {
-            setLoading(false);
+            if (!silent) setLoading(false);
         }
-    };
+    }, [addAlert]);
 
     useEffect(() => {
-        loadUsers();
-    }, []);
+        const timer = setTimeout(() => {
+            void loadUsers(false);
+        }, 0);
+        return () => clearTimeout(timer);
+    }, [loadUsers]);
+
+    useSmartPolling(() => loadUsers(true), { intervalMs: 8000, enabled: true });
 
     const filteredUsers = useMemo(() => {
         const value = search.toLowerCase();

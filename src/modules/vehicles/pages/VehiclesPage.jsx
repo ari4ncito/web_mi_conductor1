@@ -1,14 +1,14 @@
-import { useState, useMemo, useEffect, lazy, Suspense } from 'react';
+import { useState, useMemo, useEffect, useCallback, lazy, Suspense } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext.jsx';
 import VehicleTable from '../components/VehicleTable';
 const DeleteVehicleModal = lazy(() => import('../components/modals/DeleteVehicleModal'));
-const VehicleConfirmDialog = lazy(() => import('../components/modals/VehicleConfirmDialog'));
 const VehicleImagesModal = lazy(() => import('../components/modals/VehicleImagesModal'));
 const ChangeVehicleStatusModal = lazy(() => import('../components/modals/ChangeVehicleStatusModal'));
 import VehiculoService from '../services/VehiculoService';
 import exportVehiclesExcel from '../utils/exportVehiclesExcel';
 import StatusAlert from '../../../components/common/Alert/StatusAlert.jsx';
+import { mergeListById, useSmartPolling } from '../../../hooks/useSmartPolling.js';
 
 const colors = {
   background: '#f3f6fb',
@@ -108,9 +108,8 @@ export default function VehiclesPage() {
   const { hasPermission } = useAuth();
 
   const [vehicles, setVehicles] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [success, setSuccess] = useState(() => location.state?.successMessage || '');
   
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -120,36 +119,42 @@ export default function VehiclesPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [statusModalVehicle, setStatusModalVehicle] = useState(null);
 
-  const fetchVehicles = async (activeFilter = filter) => {
+  const fetchVehicles = useCallback(async (activeFilter = filter, silent = false) => {
     try {
-      setLoading(true);
       const params = { limit: 1000 };
       if (activeFilter === 'vendido') {
         params.estado = 'vendido';
       }
       const res = await VehiculoService.getAll(params);
       const data = res.data || res;
-      setVehicles(Array.isArray(data) ? data : (data.vehiculos || data.rows || []));
+      const list = Array.isArray(data) ? data : (data.vehiculos || data.rows || []);
+      setVehicles((prev) =>
+        silent ? mergeListById(prev, list, (item) => String(item?._id || item?.id || '')) : list
+      );
     } catch (err) {
-      console.error(err);
-      setError('Error al cargar vehículos');
-    } finally {
-      setLoading(false);
+      if (!silent) {
+        console.error(err);
+        setError('Error al cargar vehículos');
+      }
     }
-  };
-
-  useEffect(() => {
-    fetchVehicles(filter);
   }, [filter]);
 
   useEffect(() => {
+    const timer = setTimeout(() => {
+      void fetchVehicles(filter, false);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [filter, fetchVehicles]);
+
+  useSmartPolling(() => fetchVehicles(filter, true), { intervalMs: 8000, enabled: true });
+
+  useEffect(() => {
     if (location.state?.successMessage) {
-      setSuccess(location.state.successMessage);
-      const timer = setTimeout(() => setSuccess(''), 4000);
-      // Clean history state so reload doesn't re-show the message
       window.history.replaceState({}, document.title);
+      const timer = setTimeout(() => setSuccess(''), 4000);
       return () => clearTimeout(timer);
     }
+    return undefined;
   }, [location.state]);
 
 const formatExpDateForSearch = (dateValue) => {
@@ -341,14 +346,6 @@ const formatExpDateForSearch = (dateValue) => {
     setSelectedVehicle(vehicle);
     setShowDeleteModal(true);
   };
-
-  const stats = useMemo(() => {
-    const listable = vehicles.filter(v => (v.estadoVehiculo || (v.estado ? 'activo' : 'inactivo')) !== 'vendido');
-    const total = listable.length;
-    const active = listable.filter(v => (v.estadoVehiculo || (v.estado ? 'activo' : 'inactivo')) === 'activo').length;
-    const maintenance = listable.filter(v => (v.estadoVehiculo || (v.estado ? 'activo' : 'inactivo')) === 'en_mantenimiento').length;
-    return { total, active, maintenance };
-  }, [vehicles]);
 
   return (
     <main className="p-3 sm:p-5 lg:p-6" style={{ flex: 1, minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}>
