@@ -159,7 +159,7 @@ export default function AppRoutes() {
 
                             <Route
                                 path="/register"
-                                element={<RegistroAppPage />}
+                                element={<Navigate to="/login" replace />}
                             />
 
                             <Route
