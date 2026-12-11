@@ -28,6 +28,22 @@ function obtenerDatosRespuesta(response) {
     return response?.data ?? response;
 }
 
+function extractPhotoUrls(list) {
+    if (!Array.isArray(list)) return [];
+    return list
+        .map((item) => {
+            if (!item) return "";
+            if (typeof item === "string") return item.trim();
+            if (typeof item === "object") {
+                return String(
+                    item.secure_url || item.url || item.src || item.uri || ""
+                ).trim();
+            }
+            return "";
+        })
+        .filter(Boolean);
+}
+
 function obtenerListaRespuesta(response) {
     const data = obtenerDatosRespuesta(response);
 
@@ -244,9 +260,27 @@ export function mapSolicitudToFrontend(solicitud, shortCode) {
         calificacionConductor: solicitud.calificacionConductor ?? solicitud.calificacion ?? null,
         comentarioCliente: solicitud.comentarioCliente || "",
         comentarioConductor: solicitud.comentarioConductor || "",
-        fotosIniciales: solicitud.fotosIniciales || solicitud.servicio?.fotosIniciales || [],
-        fotosEntrega: solicitud.fotosEntrega || solicitud.servicio?.fotosEntrega || [],
-        imagenesServicio: solicitud.imagenesServicio || (solicitud.servicio?.imagenes || []).map(img => typeof img === 'object' && img.url ? img.url : String(img)),
+        fotosIniciales: extractPhotoUrls(
+            solicitud.fotosIniciales ||
+            solicitud.fotosInicio ||
+            solicitud.servicio?.fotosIniciales ||
+            solicitud.servicio?.fotosInicio ||
+            []
+        ),
+        fotosEntrega: extractPhotoUrls(
+            solicitud.fotosEntrega ||
+            solicitud.fotosFinales ||
+            solicitud.fotosFin ||
+            solicitud.servicio?.fotosEntrega ||
+            solicitud.servicio?.fotosFinales ||
+            solicitud.servicio?.fotosFin ||
+            []
+        ),
+        imagenesServicio: extractPhotoUrls(
+            solicitud.imagenesServicio ||
+            solicitud.servicio?.imagenes ||
+            []
+        ),
         createdBy: "Admin",
         createdAt: solicitud.createdAt || "",
         updatedAt: solicitud.updatedAt || ""

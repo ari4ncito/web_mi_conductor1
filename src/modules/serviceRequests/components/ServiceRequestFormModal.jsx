@@ -3636,106 +3636,60 @@ export default function ServiceRequestFormModal({
 
 
               {/* Card 5: Fotografías de Evidencia e Inspección del Vehículo */}
-              {readOnly && ((form.fotosIniciales && form.fotosIniciales.length > 0) || (form.fotosEntrega && form.fotosEntrega.length > 0) || (form.imagenesServicio && form.imagenesServicio.length > 0)) && (
-                <div className="col-span-1 lg:col-span-2 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs space-y-6">
-                  <div className="flex items-center gap-2 mb-1">
-                    <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
-                    <h2 className="text-base font-bold text-slate-800">Fotografías del Vehículo (Inspección y Entrega)</h2>
-                  </div>
-                  <p className="text-xs text-slate-500 -mt-4 ml-3.5">
-                    Evidencias fotográficas tomadas por el conductor desde la aplicación móvil
-                  </p>
+              {readOnly && (() => {
+                const fotosIniciales = Array.isArray(request?.fotosIniciales)
+                  ? request.fotosIniciales
+                  : (Array.isArray(form.fotosIniciales) ? form.fotosIniciales : []);
+                const fotosEntrega = Array.isArray(request?.fotosEntrega)
+                  ? request.fotosEntrega
+                  : (Array.isArray(form.fotosEntrega) ? form.fotosEntrega : []);
+                const imagenesServicio = Array.isArray(request?.imagenesServicio)
+                  ? request.imagenesServicio
+                  : (Array.isArray(form.imagenesServicio) ? form.imagenesServicio : []);
 
-                  {/* Fotos Iniciales */}
-                  {form.fotosIniciales && form.fotosIniciales.length > 0 && (
-                    <div>
-                      <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
-                        Fotos de Inspección Inicial (Punto de Recogida)
-                      </h3>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                        {form.fotosIniciales.map((url, idx) => (
-                          <div
-                            key={`foto-ini-${idx}`}
-                            onClick={() => window.open(url, '_blank')}
-                            className="group relative aspect-4/3 rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 cursor-pointer shadow-xs hover:shadow-md transition"
-                            title="Clic para ver en tamaño completo"
-                          >
-                            <img
-                              src={url}
-                              alt={`Inspección inicial ${idx + 1}`}
-                              className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                              loading="lazy"
-                            />
-                            <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-                              <span className="bg-black/60 text-white text-[11px] px-2.5 py-1 rounded-full font-medium backdrop-blur-xs flex items-center gap-1">
-                                Ampliar
-                              </span>
-                            </div>
-                            <div className="absolute bottom-1.5 left-1.5 bg-black/50 backdrop-blur-xs text-[10px] text-white px-2 py-0.5 rounded-md font-semibold">
-                              Foto {idx + 1}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Fotos de Entrega */}
-                  {form.fotosEntrega && form.fotosEntrega.length > 0 && (
-                    <div>
-                      <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-[#F4A261] inline-block"></span>
-                        Fotos de Entrega del Vehículo (Punto de Llegada)
-                      </h3>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                        {form.fotosEntrega.map((url, idx) => (
-                          <div
-                            key={`foto-ent-${idx}`}
-                            onClick={() => window.open(url, '_blank')}
-                            className="group relative aspect-4/3 rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 cursor-pointer shadow-xs hover:shadow-md transition"
-                            title="Clic para ver en tamaño completo"
-                          >
-                            <img
-                              src={url}
-                              alt={`Entrega ${idx + 1}`}
-                              className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                              loading="lazy"
-                            />
-                            <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-                              <span className="bg-black/60 text-white text-[11px] px-2.5 py-1 rounded-full font-medium backdrop-blur-xs flex items-center gap-1">
-                                Ampliar
-                              </span>
-                            </div>
-                            <div className="absolute bottom-1.5 left-1.5 bg-black/50 backdrop-blur-xs text-[10px] text-white px-2 py-0.5 rounded-md font-semibold">
-                              Foto {idx + 1}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Otras imágenes del servicio si no estuvieran en iniciales ni entrega */}
-                  {(!form.fotosIniciales || form.fotosIniciales.length === 0) &&
-                    (!form.fotosEntrega || form.fotosEntrega.length === 0) &&
-                    form.imagenesServicio && form.imagenesServicio.length > 0 && (
+                return (
+                  <div className="col-span-1 lg:col-span-2 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs space-y-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-blue-500 inline-block"></span>
-                          Fotos registradas del servicio
+                        <div className="flex items-center gap-2 mb-1">
+                          <div className="w-1.5 h-4 bg-[#F4A261] rounded-full" />
+                          <h2 className="text-base font-bold text-slate-800">
+                            Fotografías del Vehículo (Inicio y Finalización)
+                          </h2>
+                        </div>
+                        <p className="text-xs text-slate-500 ml-3.5">
+                          Registro fotográfico tomado desde la app móvil al comenzar y al finalizar el servicio para verificar el estado del vehículo
+                        </p>
+                      </div>
+                      <span className="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-600">
+                        {fotosIniciales.length + fotosEntrega.length + (fotosIniciales.length === 0 && fotosEntrega.length === 0 ? imagenesServicio.length : 0)} foto(s)
+                      </span>
+                    </div>
+
+                    {/* Fotos al Comenzar el Servicio */}
+                    <div className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 sm:p-5">
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+                          Al Comenzar el Servicio (Inspección Inicial)
                         </h3>
+                        <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${fotosIniciales.length > 0 ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-500"}`}>
+                          {fotosIniciales.length > 0 ? `${fotosIniciales.length} registrada(s)` : "Pendiente"}
+                        </span>
+                      </div>
+
+                      {fotosIniciales.length > 0 ? (
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                          {form.imagenesServicio.map((url, idx) => (
+                          {fotosIniciales.map((url, idx) => (
                             <div
-                              key={`foto-srv-${idx}`}
-                              onClick={() => window.open(url, '_blank')}
-                              className="group relative aspect-4/3 rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 cursor-pointer shadow-xs hover:shadow-md transition"
+                              key={`foto-ini-${idx}`}
+                              onClick={() => window.open(url, "_blank", "noopener,noreferrer")}
+                              className="group relative aspect-4/3 rounded-2xl overflow-hidden border border-slate-200 bg-white cursor-pointer shadow-xs hover:shadow-md transition"
                               title="Clic para ver en tamaño completo"
                             >
                               <img
                                 src={url}
-                                alt={`Servicio ${idx + 1}`}
+                                alt={`Inspección inicial ${idx + 1}`}
                                 className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                                 loading="lazy"
                               />
@@ -3744,13 +3698,104 @@ export default function ServiceRequestFormModal({
                                   Ampliar
                                 </span>
                               </div>
+                              <div className="absolute bottom-1.5 left-1.5 bg-black/50 backdrop-blur-xs text-[10px] text-white px-2 py-0.5 rounded-md font-semibold">
+                                Inicio #{idx + 1}
+                              </div>
                             </div>
                           ))}
                         </div>
+                      ) : (
+                        <div className="rounded-xl border border-dashed border-slate-300 bg-white/80 py-6 px-4 text-center">
+                          <p className="text-xs font-medium text-slate-500">
+                            Aún no se han agregado fotos del vehículo al iniciar el servicio desde la aplicación móvil.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Fotos al Finalizar el Servicio */}
+                    <div className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 sm:p-5">
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-[#F4A261] inline-block"></span>
+                          Al Finalizar el Servicio (Entrega del Vehículo)
+                        </h3>
+                        <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${fotosEntrega.length > 0 ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-slate-100 text-slate-500"}`}>
+                          {fotosEntrega.length > 0 ? `${fotosEntrega.length} registrada(s)` : "Pendiente"}
+                        </span>
                       </div>
-                    )}
-                </div>
-              )}
+
+                      {fotosEntrega.length > 0 ? (
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                          {fotosEntrega.map((url, idx) => (
+                            <div
+                              key={`foto-ent-${idx}`}
+                              onClick={() => window.open(url, "_blank", "noopener,noreferrer")}
+                              className="group relative aspect-4/3 rounded-2xl overflow-hidden border border-slate-200 bg-white cursor-pointer shadow-xs hover:shadow-md transition"
+                              title="Clic para ver en tamaño completo"
+                            >
+                              <img
+                                src={url}
+                                alt={`Entrega ${idx + 1}`}
+                                className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                                loading="lazy"
+                              />
+                              <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                                <span className="bg-black/60 text-white text-[11px] px-2.5 py-1 rounded-full font-medium backdrop-blur-xs flex items-center gap-1">
+                                  Ampliar
+                                </span>
+                              </div>
+                              <div className="absolute bottom-1.5 left-1.5 bg-black/50 backdrop-blur-xs text-[10px] text-white px-2 py-0.5 rounded-md font-semibold">
+                                Final #{idx + 1}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="rounded-xl border border-dashed border-slate-300 bg-white/80 py-6 px-4 text-center">
+                          <p className="text-xs font-medium text-slate-500">
+                            Aún no se han agregado fotos del vehículo al finalizar el servicio desde la aplicación móvil.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Otras imágenes del servicio si no estuvieran en iniciales ni entrega */}
+                    {fotosIniciales.length === 0 &&
+                      fotosEntrega.length === 0 &&
+                      imagenesServicio.length > 0 && (
+                        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 sm:p-5">
+                          <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-blue-500 inline-block"></span>
+                            Otras Fotos Registradas del Servicio
+                          </h3>
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                            {imagenesServicio.map((url, idx) => (
+                              <div
+                                key={`foto-srv-${idx}`}
+                                onClick={() => window.open(url, "_blank", "noopener,noreferrer")}
+                                className="group relative aspect-4/3 rounded-2xl overflow-hidden border border-slate-200 bg-white cursor-pointer shadow-xs hover:shadow-md transition"
+                                title="Clic para ver en tamaño completo"
+                              >
+                                <img
+                                  src={url}
+                                  alt={`Servicio ${idx + 1}`}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                                  loading="lazy"
+                                />
+                                <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                                  <span className="bg-black/60 text-white text-[11px] px-2.5 py-1 rounded-full font-medium backdrop-blur-xs flex items-center gap-1">
+                                    Ampliar
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                  </div>
+                );
+              })()}
 
               {/* Card 4: Tiempos y Estado del Servicio (Solo lectura) */}
               {readOnly && (
